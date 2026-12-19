@@ -85,6 +85,9 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
   expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool-плитки рисуются тоже
   expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
+  // §5.8: Kick Switchboard — оператор возвращается через ~2 с
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(2), { timeout: 5000 });
   await page.close();
 });
 
