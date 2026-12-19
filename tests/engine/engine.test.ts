@@ -36,13 +36,21 @@ beforeAll(async () => {
   await build({
     stdin: { resolveDir: root, contents: `
       import { startEngine } from './src/modules/engine/core.ts';
-      const log = window.log = []; const kicks = {}; let n = 0;
-      window.kick = (key) => kicks[key]('moderator');
+      const log = window.log = []; const hooks = {}; let n = 0;
+      window.kick = (key) => hooks[key].kick('moderator');
+      window.mute = (key, m) => hooks[key].mute(m, 'moderator');
+      window.chat = (key, text, priv) => hooks[key].chat(text, 'human', priv);
+      const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
+        say: (t) => log.push('say ' + id + ' ' + t),
+        onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
+        onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
         container: document.body.appendChild(document.createElement('main')),
-        join: async ({ spec }) => {
-          const id = 'p' + n++; log.push('join ' + spec.key);
-          return { participantId: id, leave: async () => { log.push('leave ' + spec.key); }, onKicked: (cb) => { kicks[spec.key] = cb; } };
+        join: async ({ spec }) => { log.push('join ' + spec.key); return mk(spec.key); },
+        knock: async ({ knock }) => {
+          log.push('knock ' + knock.toolId + ' ' + knock.displayName);
+          if (knock.toolId === 'reddit-1') throw new Error('denied');
+          return mk(knock.toolId);
         } });`, loader: 'ts' },
     bundle: true, format: 'esm', platform: 'browser', outfile: join(out, 'engine.js'),
   });
@@ -61,7 +69,7 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   await page.goto(`http://localhost:${hub.port}/engine.html`);
   // view/operator-плитки scenario-a; tool-роль (U3b) ботов не создаёт
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5), { timeout: 10_000 });
-  const joined = await logOf(page);
+  const joined = (await logOf(page)).filter((l) => l.startsWith('join'));
   expect(joined[0]).toBe('join switchboard');
   expect(joined.slice(1).sort()).toEqual(['join airpods', 'join bose', 'join sony', 'join verdict']);
   // фикстура убирает airpods (kicked), тест добавляет remove sony
@@ -74,6 +82,31 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
   await page.close();
 });
+
+it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mute/Kick/чат → события протокола', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const call = (f: string, ...a: unknown[]) => page.evaluate(([n, args]) => (window as unknown as Record<string, (...x: unknown[]) => void>)[n as string]!(...(args as unknown[])), [f, a]);
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.denied')).toBe(true), { timeout: 10_000 });
+  expect(evs.filter((e) => e.t === 'lobby.denied').map((e) => e.t === 'lobby.denied' && e.toolId)).toEqual(['reddit-1']);
+  expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
+  expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join bose'));
+  await call('mute', 'prices-1', true);
+  await call('kick', 'prices-1');
+  await call('mute', 'switchboard', true);
+  await call('chat', 'switchboard', 'compare headphones', false);
+  await call('chat', 'bose', 'off', true);
+  await call('chat', 'bose', 'hi everyone', false); // публичное — только от оператора
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(2));
+  expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
+  expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
+  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }]);
+  await page.close(); await h.close();
+}, 20_000);
 
 it('mirror: настоящий dist/engine.html?mirror=1 без session показывает плитки и не входит ботами', async (ctx) => {
   if (!browser) return ctx.skip();
