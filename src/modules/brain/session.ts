@@ -62,6 +62,8 @@ export function createSession(d: SessionDeps) {
     clearTimeout(ttl);
     clearTimeout(goneTimer);
     send({ t: 'session.end', reason });
+    dead = true; // после session.end generate не пушит в host, boardTimer не стреляет
+    clearTimeout(boardTimer);
     d.onEnd?.(reason);
   };
   const ttl = setTimeout(() => end('ttl'), d.ttlMs ?? 600_000);
