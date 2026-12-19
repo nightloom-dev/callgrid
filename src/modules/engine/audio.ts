@@ -8,6 +8,8 @@ export interface Voice {
   /** Обрыв «на полуслове» (Mute, speak.stop). */
   stop(): void;
   speaking(): boolean;
+  /** Освобождает AudioContext (шум, речь); после leave бота. */
+  close(): void;
   /** Громкость сейчас, 0…1 (RMS по AnalyserNode). */
   level(): number;
 }
@@ -42,6 +44,7 @@ export function createVoice(ac: AudioContext = new AudioContext()): Voice {
   return {
     stream: dest.stream,
     stop,
+    close: () => { stop(); hum.stop(); void ac.close().catch(() => undefined); },
     speaking: () => current !== undefined,
     level: () => {
       analyser.getFloatTimeDomainData(samples);

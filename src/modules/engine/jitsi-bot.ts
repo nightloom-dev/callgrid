@@ -10,7 +10,7 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
     participantId: conf.myUserId(),
     ...(voice ? { voice } : {}),
     // leave без disconnect оставляет XMPP-соединение висеть (0fi.37/0fi.41)
-    leave: async () => { try { await conf.leave(); } finally { await conn?.disconnect(); } },
+    leave: async () => { try { await conf.leave(); } finally { voice?.close(); await conn?.disconnect(); } },
     onKicked: (cb) => conf.on(ev.KICKED, (actor: any) => cb(name(actor))),
     // Mute чужой рукой: у трека есть актор. Своё включение/выключение (актора нет) — не событие.
     onMuted: (cb) => conf.on(ev.TRACK_MUTE_CHANGED, (track: any, actor: any) => {

@@ -59,15 +59,6 @@ const EXIT_MS = 650; // «👋» ≤ 600 мс (SPEC §6.3) + запас на п�
 
 const REJOIN_MS = 2000;
 
-/** Волна голоса поверх плитки (§6.4): столбики по громкости AnalyserNode. */
-function drawWave(ctx: CanvasRenderingContext2D, level: number, now: number): void {
-  ctx.fillStyle = '#7cf';
-  for (let i = 0; i < 24; i++) {
-    const h = 6 + level * 90 * (0.5 + 0.5 * Math.sin(now / 90 + i * 0.9));
-    ctx.fillRect(40 + i * 10, 340 - h, 6, h);
-  }
-}
-
 function drawPrice(ctx: CanvasRenderingContext2D, name: string): void {
   ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
   ctx.fillStyle = '#fff'; ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, 320, 190);
@@ -240,8 +231,8 @@ export function startEngine(d: EngineDeps): () => void {
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
     else if (m.t === 'tool.leave') leaveTool(m.toolId);
-    else if (m.t === 'speak') void entries.get(m.key)?.voice?.speak(m.audioUrl).catch((err) => console.error('speak failed', m.key, err));
-    else if (m.t === 'speak.stop') entries.get(m.key)?.voice?.stop();
+    else if (m.t === 'speak') void entries.get(m.key)?.bot?.then((b) => b?.voice?.speak(m.audioUrl)).catch((err) => console.error('speak failed', m.key, err));
+    else if (m.t === 'speak.stop') void entries.get(m.key)?.bot?.then((b) => b?.voice?.stop());
     else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
@@ -273,7 +264,11 @@ export function startEngine(d: EngineDeps): () => void {
       const r = d.renderers[spec.kind] as TileRenderer | undefined;
       if (r) r.draw(ctx, spec, now); else drawGeneric(ctx, spec);
     };
-    for (const e of entries.values()) { draw(e.ctx, e.spec); if (e.voice?.speaking()) drawWave(e.ctx, e.voice.level(), now); }
+    for (const e of entries.values()) {
+      // волна FilterToggle (tiles/toggle.ts) идёт, пока бот говорит и звук слышен в AnalyserNode (§6.4)
+      const talk = e.voice !== undefined && e.voice.speaking() && e.voice.level() > 0.02;
+      draw(e.ctx, e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec);
+    }
     for (const t of tools.values()) {
       const spec = entries.get(t.key)?.spec;
       if (spec) draw(t.ctx, spec); else drawPrice(t.ctx, t.name); // до плитки — камера-ценник
