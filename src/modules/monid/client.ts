@@ -35,12 +35,12 @@ const TERMINAL = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OU
 
 const money = (v: { value: number } | number | undefined): number => (typeof v === 'number' ? v : (v?.value ?? 0));
 
-/** Цена для ценника и maxCost (SPEC §5.3). PER_UNIT/METERED — amount × units (оценка длины, по умолчанию 1). */
+/** Цена для ценника и maxCost (SPEC §5.3). PER_UNIT/METERED — amount/per × units (оценка длины, по умолчанию 1). */
 export function estimatePrice(p: Price, limit = 10, units = 1): number {
   if (p.type === 'TIERED' && p.default) return estimatePrice(p.default, limit, units);
   const a = p.amount.value;
   if (p.type === 'PER_RESULT') return a * limit + money(p.flatFee);
-  if (p.type === 'PER_UNIT' || p.type === 'METERED') return a * units;
+  if (p.type === 'PER_UNIT' || p.type === 'METERED') return (a / (p.per ?? 1)) * units;
   return a;
 }
 

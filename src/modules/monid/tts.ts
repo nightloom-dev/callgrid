@@ -22,7 +22,7 @@ export function createSynth(m: Monid, f: typeof fetch = fetch) {
     const input = text.slice(0, MAX_CHARS);
     const v = c.price.variants?.find((x) => x.when.model === MODEL)?.price;
     if (!v) return null; // нет ставки модели — не тратим вслепую
-    const estimate = estimatePrice(v, 1, Math.ceil(input.length / (v.per ?? 1)));
+    const estimate = estimatePrice(v, 1, input.length);
     const r = await m.run({ provider: PROVIDER, endpoint: ENDPOINT, input: { body: { model: MODEL, input, voice: VOICE } },
       maxCost: estimate * 2, idempotencyKey: `tts-${++seq}-${text}` });
     const label = `🔊 ${c.providerName ?? c.provider}`;

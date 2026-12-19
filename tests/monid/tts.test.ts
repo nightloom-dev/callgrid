@@ -16,7 +16,7 @@ describe('TTS через Monid (записанный ответ stepfun)', () =>
     const r = await synth('Hello there');
     expect(run.mock.calls[0]![0]).toMatchObject({ provider: 'stepfun', endpoint: '/text-to-speech',
       input: { body: { model: 'stepaudio-3-tts', input: 'Hello there' } } });
-    expect(run.mock.calls[0]![0].maxCost).toBeCloseTo(0.36 / 10000 * 2);
+    expect(run.mock.calls[0]![0].maxCost).toBeCloseTo(0.36 / 10000 * 'Hello there'.length * 2);
     expect(r).toMatchObject({ mime: 'audio/mpeg', costUsd: 0.000216, label: '🔊 StepFun' });
     expect(Buffer.from(r!.audio!).equals(mp3)).toBe(true);
     await synth('ещё');
