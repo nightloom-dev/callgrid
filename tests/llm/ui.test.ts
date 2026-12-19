@@ -44,7 +44,14 @@ describe('generateUi', () => {
   it('edit mode: текущая программа в запросе, system и лимит передаются', async () => {
     let seen: Parameters<LlmProvider['stream']>[0] | undefined;
     const spy: LlmProvider = { stream: (r) => ((seen = r), replayFile('fixtures/llm/plan-4.jsonl').stream(r)) };
-    await all(generateUi(spy, { ...req, current: 'root = Call([a])' }));
+    process.env.LLM_MODEL_UI = 'claude-sonnet-5-5';
+    try {
+      await all(generateUi(spy, { ...req, current: 'root = Call([a])' }));
+    } finally {
+      delete process.env.LLM_MODEL_UI;
+    }
+    expect(seen?.model).toBe('claude-sonnet-5-5');
+    expect(seen?.maxTokens).toBe(2500);
     expect(seen?.system).toBe('SYS');
     expect(seen?.user).toContain('Текущая программа (верни патч):\nroot = Call([a])');
   });
@@ -73,6 +80,8 @@ describe('mapArgs', () => {
     const ok = replayProvider('{"t":0,"chunk":"{\\"queryParams\\":{\\"query\\":\\"Sony XM5\\"}}"}');
     expect(await mapArgs(ok, { items: ['Sony XM5'] }, {})).toEqual({ queryParams: { query: 'Sony XM5' } });
     expect(await mapArgs(replayProvider('{"t":0,"chunk":"[1]"}'), {}, {})).toBeNull();
+    const fenced = JSON.stringify({ t: 0, chunk: '```json\n{"body":{"q":1}}\n```' });
+    expect(await mapArgs(replayProvider(fenced), {}, {})).toEqual({ body: { q: 1 } });
     expect(await mapArgs(replayProvider('{"t":0,"chunk":"oops"}'), {}, {})).toBeNull();
   });
 });

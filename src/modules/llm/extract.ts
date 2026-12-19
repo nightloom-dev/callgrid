@@ -32,7 +32,8 @@ const rowsSchema = (cap: Capability) => ({
 async function collect(llm: LlmProvider, req: Parameters<LlmProvider['stream']>[0]): Promise<unknown> {
   let text = '';
   for await (const c of llm.stream(req)) text += c;
-  return JSON.parse(text);
+  // ponytail: допущение — без strict structured output (схемы inspect с anyOf/pattern его не проходят), поэтому снимаем ```json-ограждение Haiku
+  return JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
 }
 
 /** Маппинг args способности на входную схему инструмента: `{body?, queryParams?, pathParams?}`; null — не вышло. */

@@ -30,5 +30,6 @@ export const uiPrompt = ({ query, plan, offered, current }: UiRequest): string =
 
 /** Чанки программы как приходят от модели; хост парсит их стримом. */
 export function generateUi(llm: LlmProvider, req: UiRequest, maxTokens = 2500): AsyncIterable<string> {
-  return llm.stream({ system: req.system, user: uiPrompt(req), maxTokens });
+  // LLM_MODEL_UI — запасной план R-17 (Sonnet); не задан → provider берёт FAST
+  return llm.stream({ system: req.system, user: uiPrompt(req), maxTokens, model: process.env.LLM_MODEL_UI });
 }
