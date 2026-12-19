@@ -1,0 +1,10 @@
+# Приложение рядом с Jitsi. Ключи — из /opt/callgrid/app.env, в образ не попадают.
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/vm/Dockerfile
+    env_file: ${APP_ENV:-/opt/callgrid/app.env}
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+    shm_size: 1gb # Chromium падает на 64 МБ /dev/shm
