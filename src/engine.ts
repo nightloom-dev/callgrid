@@ -27,6 +27,7 @@ container.style.cssText = mirror
 await loadFonts().catch(() => undefined);
 
 const POOL_SIZE = 8; // view-боты (SPEC §6.1)
+const dead = new WeakSet<object>(); // соединения пула, упавшие в простое
 let pool: ReturnType<typeof createPool> | undefined;
 
 startEngine({
@@ -39,15 +40,26 @@ startEngine({
     prepare: async (init) => {
       await loadScript(init.jitsi.libUrl);
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
-      pool = createPool(() => openConnection({ ...cfg, jwt: init.tokens.view }), POOL_SIZE);
+      const J = JitsiMeetJS;
+      pool = createPool(async () => {
+        const c = await openConnection({ ...cfg, jwt: init.tokens.view });
+        const drop = (): void => { dead.add(c); };
+        c.addEventListener(J.events.connection.CONNECTION_FAILED, drop);
+        c.addEventListener(J.events.connection.CONNECTION_DISCONNECTED, drop);
+        return c;
+      }, POOL_SIZE, (c: any) => c.disconnect(), (c) => !dead.has(c));
     },
+    release: () => { void pool?.closeAll(); },
     join: async ({ init, spec, canvas }): Promise<Bot> => {
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
       const operator = spec.role === 'operator';
       const jwt = operator ? init.tokens.operator : init.tokens.view;
       const pooled = operator ? undefined : await pool?.take();
-      const { conf, conn } = await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator,
-        ...(pooled ? { conn: Promise.resolve(pooled) } : {}) });
+      const args = { ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator };
+      // сбой на соединении из пула — одна попытка с новым (joinAsCanvasBot уже закрыл упавшее)
+      const { conf, conn } = pooled
+        ? await joinAsCanvasBot({ ...args, conn: Promise.resolve(pooled) }).catch(() => joinAsCanvasBot(args))
+        : await joinAsCanvasBot(args);
       return wrapConference(JitsiMeetJS, conf, conn);
     },
     knock: async ({ init, knock, canvas }): Promise<Bot> => {

@@ -38,6 +38,8 @@ export interface EngineDeps {
   knock?: (a: { init: Init; knock: Knock; canvas: HTMLCanvasElement }) => Promise<Bot>;
   /** Один раз на session.init до первого входа бота (загрузка lib-jitsi-meet). */
   prepare?: (init: Init) => Promise<void>;
+  /** На session.end и при stop(): освободить то, что не принадлежит ботам (нетронутые соединения пула). */
+  release?: () => void;
   container: HTMLElement;
   renderers: Partial<Record<TileSpec['kind'], TileRenderer<never>>>;
   exit?: { start(key: string, now: number): void; forget(key: string): void };
@@ -224,6 +226,7 @@ export function startEngine(d: EngineDeps): () => void {
       for (const k of [...entries.keys()]) remove(k);
       for (const t of tools.values()) void t.bot.leave();
       tools.clear();
+      d.release?.();
     }
   }
 
@@ -259,5 +262,5 @@ export function startEngine(d: EngineDeps): () => void {
     frames = 0; frameMs = 0; lastEventToFrameMs = undefined;
   }, 1000);
 
-  return () => { stopped = true; clearTimeout(reconnect); clearInterval(frame); clearInterval(metrics); ws.close(); };
+  return () => { stopped = true; clearTimeout(reconnect); clearInterval(frame); clearInterval(metrics); ws.close(); d.release?.(); };
 }

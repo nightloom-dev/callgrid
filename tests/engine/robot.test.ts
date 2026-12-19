@@ -37,12 +37,23 @@ it('Mute (аудио) и Kick по имени участника', async () => {
   await expect(robot.kick('Nobody')).rejects.toThrow('в комнате нет');
 });
 
-it('пул: открывается заранее size раз, отдаёт по одному, упавшее и лишнее — undefined', async () => {
+it('пул: открывается заранее size раз, отдаёт по одному, упавшее пропускается, лишнее — undefined', async () => {
   let n = 0;
   const open = vi.fn(async () => { if (++n === 2) throw new Error('down'); return n; });
   const pool = createPool(open, 3);
   expect(open).toHaveBeenCalledTimes(3);
-  expect([await pool.take(), await pool.take(), await pool.take(), await pool.take()]).toEqual([1, undefined, 3, undefined]);
+  expect([await pool.take(), await pool.take(), await pool.take(), await pool.take()]).toEqual([1, 3, undefined, undefined]);
+});
+
+it('пул: умершее в простое пропускается и закрывается, closeAll закрывает нетронутое', async () => {
+  const closed: number[] = [];
+  let n = 0;
+  const pool = createPool(async () => ++n, 3, (c) => { closed.push(c); }, (c) => c !== 1);
+  expect(await pool.take()).toBe(2);
+  expect(closed).toEqual([1]);
+  await pool.closeAll();
+  expect(closed).toEqual([1, 3]);
+  expect(await pool.take()).toBeUndefined();
 });
 
 it('answer: отвечает на последний опрос выбранным вариантом', async () => {
