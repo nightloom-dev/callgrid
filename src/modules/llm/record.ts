@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const MODELS: Record<string, object> = {
   'claude-haiku-5-5': { type: 'disabled' },
-  'claude-sonnet-5-5': { type: 'between_tools' },
+  'claude-sonnet-5-5': { type: 'between_tools' }, // API: на Sonnet 5.5 «мышление выключено» = between_tools, disabled даёт 400
 };
 
 const SYSTEM = `Ты генерируешь UI на OpenUI Lang. Только программа, без прозы и без markdown-ограждений.
