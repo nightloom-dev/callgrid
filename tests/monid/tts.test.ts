@@ -32,7 +32,7 @@ describe('TTS через Monid (записанный ответ stepfun)', () =>
   it('сбой или не-2xx скачивания ссылки — оплаченная цена возвращается без аудио', async () => {
     const monid = createFakeMonid();
     for (const f of [async () => { throw new Error('net'); }, async () => new Response('no', { status: 403 })]) {
-      const r = await createSynth(monid, f as unknown as typeof fetch)('x');
+      const r = await createSynth(monid, f as unknown as typeof fetch)('Hello there'); // записанный run — для этого текста
       expect(r).toMatchObject({ costUsd: 0.000216, label: '🔊 StepFun' });
       expect(r!.audio).toBeUndefined();
     }
@@ -53,8 +53,8 @@ describe('TTS через Monid (записанный ответ stepfun)', () =>
     const monid = createFakeMonid();
     const inspect = vi.spyOn(monid, 'inspect').mockRejectedValueOnce(new Error('net'));
     const synth = createSynth(monid, download as unknown as typeof fetch);
-    await expect(synth('x')).rejects.toThrow('net');
-    expect((await synth('x'))!.audio).toBeDefined();
+    await expect(synth('Hello there')).rejects.toThrow('net');
+    expect((await synth('Hello there'))!.audio).toBeDefined();
     expect(inspect).toHaveBeenCalledTimes(2);
   });
 });
