@@ -1,6 +1,6 @@
 // Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick; ledger.
 import type { BrainToBody, Capability, CapabilityArgs } from '../../contracts/index.ts';
-import { knockData, pickPlan } from './client.ts';
+import { estimatePrice, knockData, pickPlan } from './client.ts';
 import type { DiscoverItem, Inspect, Monid, RunOutcome } from './client.ts';
 
 type Out = BrainToBody extends infer M ? (M extends { t: infer T } ? Omit<M, 'ts'> & { t: T } : never) : never;
@@ -19,6 +19,11 @@ export interface LobbyDeps {
   /** spend cap §5.4: можно ли тратить estimate сейчас */
   canSpend(estimateUsd: number): boolean;
   perRunMaxUsd: number;
+  /** $0-only: стучатся только кандидаты с ценой 0 */
+  zeroOnly?(): boolean;
+  /** холд estimate на время run и учёт факта после (spend.hold/settle) */
+  hold?(estimateUsd: number): void;
+  settle?(estimateUsd: number, costUsd: number): void;
   progressMs?: number;
 }
 
@@ -44,7 +49,9 @@ export function createLobby(d: LobbyDeps) {
   /** Постучать кандидатом; resolve — строки или null («no source»). */
   async function knock(need: Need, settle: (v: Row[] | null) => void, pick?: DiscoverItem): Promise<void> {
     if (need.settled) return; // строки уже отданы — альтернативы закрытому need не стучатся
-    const c = pick ?? need.queue.shift();
+    let c = pick;
+    if (!c) do c = need.queue.shift(); while (c && d.zeroOnly?.() && estimatePrice(c.price) > 0);
+    if (c && pick && d.zeroOnly?.() && estimatePrice(c.price) > 0) c = undefined;
     if (need.denied) return settle(null);
     if (!c) return need.live ? undefined : settle(null); // «no source» — только когда никто не ждёт Admit/run
     need.live++;
@@ -73,6 +80,7 @@ export function createLobby(d: LobbyDeps) {
       return failover(a);
     }
     a.ac = new AbortController();
+    d.hold?.(est);
     d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: 0 });
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
     let o: RunOutcome | undefined;
@@ -104,6 +112,7 @@ export function createLobby(d: LobbyDeps) {
       leave(a, a.kicked ? 'stopped' : 'failed', o?.costUsd ?? 0, o?.ms ?? 0, 0, a.kicked ? 'kicked' : 'failed');
     } finally {
       clearInterval(tick);
+      d.settle?.(est, o?.costUsd ?? 0);
     }
     await failover(a);
   }
