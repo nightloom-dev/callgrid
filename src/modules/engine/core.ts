@@ -76,11 +76,13 @@ export function startEngine(d: EngineDeps): () => void {
   let frameMs = 0; // самый долгий кадр за секунду
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
   let lastEventToFrameMs: number | undefined;
+  let trigger = 0; // момент Mute/Kick от бота: K4 меряет до кадра с ответом brain, а не только с его upsert
+  const touch = (): void => { lastEvent = trigger || performance.now(); trigger = 0; };
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
-    bot.onKicked((by) => { onKicked?.(); void bot.leave().catch(() => undefined); send({ t: 'tile.kicked', ...target, by }); });
-    bot.onMuted((muted, by) => send({ t: 'tile.muted', ...target, muted, by }));
+    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); void bot.leave().catch(() => undefined); send({ t: 'tile.kicked', ...target, by }); });
+    bot.onMuted((muted, by) => { trigger = performance.now(); send({ t: 'tile.muted', ...target, muted, by }); });
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
       else if (publicChat) send({ t: 'chat.received', text, from });
@@ -96,7 +98,7 @@ export function startEngine(d: EngineDeps): () => void {
   }
 
   function upsert(spec: TileSpec): void {
-    lastEvent = performance.now();
+    touch();
     const old = entries.get(spec.key);
     if (old) old.spec = spec;
     else newEntry(spec);
@@ -133,6 +135,7 @@ export function startEngine(d: EngineDeps): () => void {
     clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove отменяет перезаход после Kick
     const e = entries.get(key);
     if (!e) return;
+    touch();
     d.exit?.start(key, Date.now());
     setTimeout(() => {
       if (entries.get(key) !== e) return;
@@ -186,7 +189,7 @@ export function startEngine(d: EngineDeps): () => void {
       const e = key === undefined ? undefined : entries.get(key);
       if (!e || e.spec.kind !== 'Tool') continue;
       e.spec = { ...e.spec, props: { ...e.spec.props, state: m.state, ...(m.badge === undefined ? {} : { badge: m.badge }) } };
-      lastEvent = performance.now();
+      touch();
     }
   }
 
