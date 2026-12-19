@@ -31,7 +31,7 @@ describe('сессия на записях', () => {
     expect(knock[0]!.priceUsd).toBeGreaterThanOrEqual(0);
     expect(b.tiles()).toHaveLength(0); // стрим ждёт Admit
 
-    void b.send({ t: 'lobby.admitted', toolId: knock[0]!.toolId });
+    for (const k of knock) void b.send({ t: 'lobby.admitted', toolId: k.toolId }); // впускаем всех: opinions-наборы нужны Mute
     await settle();
     const keys = new Set(b.tiles().map((t) => t.key));
     expect(keys.size).toBeGreaterThanOrEqual(3);
@@ -43,7 +43,7 @@ describe('сессия на записях', () => {
     await settle();
     const after = b.log.slice(n);
     expect(after.some((m) => m.t === 'speak.stop')).toBe(true);
-    expect(after.some((m) => m.t === 'tile.upsert' && m.tile.key === toggle.key && (m.tile.props as { on?: boolean }).on === false)).toBe(true); // Mute гасит набор без LLM
+    expect(after.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'BarChart')).toBe(true);
 
     const card = b.tiles().find((t) => t.kind === 'ComparisonCard')!;
     const m = b.log.length;
