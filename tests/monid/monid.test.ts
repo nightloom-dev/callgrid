@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMonid, estimatePrice, knockCandidates, knockData, pickCandidates } from '../../src/modules/monid/client.ts';
+import { createMonid, estimatePrice, knockData, pickCandidates } from '../../src/modules/monid/client.ts';
 import type { DiscoverItem } from '../../src/modules/monid/client.ts';
 import { createFakeMonid, monidFromEnv } from '../../src/modules/monid/fake.ts';
 
@@ -46,7 +46,12 @@ describe('цены и кандидаты', () => {
 
 describe('fake-monid читает fixtures', () => {
   it('knockCandidates: 3–5 кандидатов, цена и p50 из inspect, имя стука', async () => {
-    const k = await knockCandidates(createFakeMonid(), 'weather', 'weather forecast', 0.01);
+    const m = createFakeMonid();
+    const picked = pickCandidates(await m.discover('weather forecast', 8), 0.01);
+    const k = await Promise.all(picked.map(async (c) => {
+      const inspect = await m.inspect(c.provider, c.endpoint);
+      return { candidate: c, inspect, ...knockData('weather', inspect) };
+    }));
     expect(k.length).toBeGreaterThanOrEqual(3);
     const open = k.find((x) => x.candidate.provider === 'crawl4ai')!;
     expect(open.priceUsd).toBe(estimatePrice(open.inspect.price));

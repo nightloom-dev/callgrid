@@ -135,12 +135,3 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
     },
   };
 }
-
-/** discover → кандидаты → inspect каждого параллельно → данные стука с ценой/p50 из inspect (SPEC §5.3). */
-export async function knockCandidates(m: Monid, cap: Capability, query: string, perRunMaxUsd: number) {
-  const picked = pickCandidates(await m.discover(query, 8), perRunMaxUsd);
-  return Promise.all(picked.map(async (c) => {
-    const ins = await m.inspect(c.provider, c.endpoint);
-    return { candidate: c, inspect: ins, ...knockData(cap, ins) };
-  }));
-}
