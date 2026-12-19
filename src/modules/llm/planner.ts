@@ -1,8 +1,8 @@
 // Planner (SPEC §5.2): один вызов LLM_MODEL_FAST со structured output; невалидный ответ → один повтор.
 import type { LlmProvider } from './provider.ts';
 
-export const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as const;
-export type Capability = (typeof CAPABILITIES)[number];
+const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as const;
+type Capability = (typeof CAPABILITIES)[number];
 
 export interface Plan {
   mode: 'new' | 'patch';
@@ -12,7 +12,7 @@ export interface Plan {
   items?: string[];
 }
 
-export const PLAN_SCHEMA = {
+const PLAN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['mode', 'domain', 'title', 'needs'],

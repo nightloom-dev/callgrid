@@ -2,7 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { readFileSync } from 'node:fs';
 
-export interface LlmRequest {
+interface LlmRequest {
   system: string;
   user: string;
   model?: string;
@@ -15,7 +15,7 @@ export interface LlmProvider {
   stream(req: LlmRequest): AsyncIterable<string>;
 }
 
-export const MODEL_FAST = process.env.LLM_MODEL_FAST ?? 'claude-haiku-5-5';
+const MODEL_FAST = process.env.LLM_MODEL_FAST ?? 'claude-haiku-5-5';
 
 // Haiku — мышление выключено; Sonnet 5.5 — `between_tools` (research §1)
 const thinkingFor = (model: string) => (model.includes('sonnet') ? { type: 'between_tools' } : { type: 'disabled' });
