@@ -82,7 +82,7 @@ export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
   return cleanup(conf, conn, async () => {
     let knocked = false;
     const j = joined(conf, (e, fail) => {
-      if (e === JitsiMeetJS.errors.conference.CONFERENCE_ACCESS_DENIED) return fail(new LobbyDenied('lobby denied'));
+      if (knocked && e === JitsiMeetJS.errors.conference.CONFERENCE_ACCESS_DENIED) return fail(new LobbyDenied('lobby denied'));
       // второй MEMBERS_ONLY после стука — лобби не принимает, это сбой, иначе стук зациклится
       if (e !== JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR || knocked) return fail(e);
       knocked = true;
@@ -90,6 +90,7 @@ export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
     });
     conf.join();
     await j;
+    if (!knocked) throw new Error('joined without knock'); // лобби выключено: вход без стука — не Admit
     await publish(conf, opts.canvas);
     return conf;
   });

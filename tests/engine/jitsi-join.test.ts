@@ -75,3 +75,22 @@ it('enableLobby у оператора упал: бот уходит, вход о
   expect(conf.leave).toHaveBeenCalled();
   expect(conn.disconnect).toHaveBeenCalled();
 });
+
+it('ACCESS_DENIED до стука — сбой, не Deny человека', async () => {
+  const p = knockAsTool(cfg);
+  const r = expect(p).rejects.not.toBeInstanceOf(LobbyDenied);
+  await when(() => conf.join.mock.calls.length > 0);
+  conf.emit('f', 'denied');
+  await r;
+  expect(conn.disconnect).toHaveBeenCalled();
+});
+
+it('вход без стука (лобби выключено) — сбой, не Admit; бот уходит', async () => {
+  const p = knockAsTool(cfg);
+  const r = expect(p).rejects.toThrow('joined without knock');
+  await when(() => conf.join.mock.calls.length > 0);
+  conf.emit('j');
+  await r;
+  expect(conf.leave).toHaveBeenCalled();
+  expect(conn.disconnect).toHaveBeenCalled();
+});

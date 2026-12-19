@@ -65,7 +65,7 @@ describe('сессия на записях', () => {
     const b = fakeBody();
     void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
     await settle();
-    for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId });
+    for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId, by: 'moderator' });
     await settle();
     expect(b.of('tool.status').some((m) => m.state === 'denied')).toBe(true);
   });

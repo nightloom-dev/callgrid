@@ -67,7 +67,7 @@ it('events.jsonl: события дают действия §5.8', async () => {
     expect(p.ok).toBe(true);
     await sess.onEvent((p as { msg: BodyToBrain }).msg);
   }
-  expect(calls).toEqual(expect.arrayContaining(['deny:reviewpro-1', 'admit:', 'kick:', 'poll:vibe_poll,Nightlife', 'zero:true', 'hostKick:airpods', 'mute:reddit_toggle,true']));
+  expect(calls).toEqual(expect.arrayContaining(['deny:reviewpro-1,false', 'admit:', 'kick:', 'poll:vibe_poll,Nightlife', 'zero:true', 'hostKick:airpods', 'mute:reddit_toggle,true']));
   expect(out.filter((m) => m.t === 'speak.stop')).toHaveLength(1);
   expect(out.some((m) => m.t === 'session.end')).toBe(false); // таймер ещё не истёк
   await vi.advanceTimersByTimeAsync(60_000);

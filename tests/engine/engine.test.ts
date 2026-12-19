@@ -46,10 +46,15 @@ beforeAll(async () => {
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
         container: document.body.appendChild(document.createElement('main')),
-        join: async ({ spec }) => { log.push('join ' + spec.key); return mk(spec.key); },
+        join: async ({ spec }) => {
+          log.push('join ' + spec.key);
+          if (spec.role === 'operator' && location.search.includes('opfail')) throw new Error('enableLobby');
+          return mk(spec.key);
+        },
         knock: async ({ knock }) => {
           log.push('knock ' + knock.toolId + ' ' + knock.displayName);
           if (knock.toolId === 'reddit-1') throw new LobbyDenied('denied');
+          if (knock.toolId === 'youtube-1') throw new Error('connection failed');
           return mk(knock.toolId);
         } });`, loader: 'ts' },
     bundle: true, format: 'esm', platform: 'browser', outfile: join(out, 'engine.js'),
@@ -91,7 +96,10 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await page.goto(`http://localhost:${h.port}/engine.html`);
   const call = (f: string, ...a: unknown[]) => page.evaluate(([n, args]) => (window as unknown as Record<string, (...x: unknown[]) => void>)[n as string]!(...(args as unknown[])), [f, a]);
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.denied')).toBe(true), { timeout: 10_000 });
-  expect(evs.filter((e) => e.t === 'lobby.denied')).toMatchObject([{ toolId: 'reddit-1', by: 'moderator' }]);
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'lobby.denied').length).toBeGreaterThanOrEqual(2), { timeout: 10_000 });
+  const denied = evs.filter((e) => e.t === 'lobby.denied') as { toolId: string; by?: string }[];
+  expect(denied.find((e) => e.toolId === 'reddit-1')?.by).toBe('moderator'); // Deny человека
+  expect(denied.find((e) => e.toolId === 'youtube-1')).toEqual(expect.not.objectContaining({ by: expect.anything() })); // сбой входа — без by
   expect(evs.some((e) => e.t === 'lobby.admitted' && e.toolId === 'prices-1')).toBe(true);
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
@@ -107,6 +115,19 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
   expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'tool:prices-1' }]);
+  await page.close(); await h.close();
+}, 20_000);
+
+it('оператор не вошёл (enableLobby упал): ни один tool-бот не стучится, все стуки — lobby.denied без by, engine.ready нет', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  await page.goto(`http://localhost:${h.port}/engine.html?opfail=1`);
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'lobby.denied').length).toBeGreaterThanOrEqual(4), { timeout: 10_000 });
+  expect((evs.filter((e) => e.t === 'lobby.denied') as { by?: string }[]).every((e) => e.by === undefined)).toBe(true);
+  expect((await logOf(page)).some((l) => l.startsWith('knock'))).toBe(false);
+  expect(evs.some((e) => e.t === 'engine.ready' || e.t === 'lobby.admitted')).toBe(false);
   await page.close(); await h.close();
 }, 20_000);
 
