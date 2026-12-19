@@ -18,7 +18,7 @@ export function lineBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: 
   fitText(ctx, `${fmt(Math.round(last * 10) / 10)}${p.unit ?? ''}`, b.x, b.y + 56, b.w - bw - 8, 72, 700, C.text);
   if (p.delta) {
     // красный текст — C.outsiderText (AC-18); минус = аутсайдер
-    const col = p.delta.trim().startsWith('-') ? C.outsiderText : C.leader;
+    const col = /^[-−]/.test(p.delta.trim()) ? C.outsiderText : C.leader;
     ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(b.x + b.w - bw, b.y + 12, bw, 40, 20); ctx.fill();
     fitText(ctx, p.delta, b.x + b.w - bw / 2, b.y + 41, bw - 24, MIN_PX, 700, C.bg, 'center');
   }
@@ -54,13 +54,12 @@ export function donutBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p:
     ctx.strokeStyle = PALETTE[i]!; ctx.beginPath(); ctx.arc(cx, cy, R - th / 2, a, a + Math.max(0, d - 0.03)); ctx.stroke();
     a += d;
   });
-  // центр: большое число (72 → сжимается под внутренний диаметр)
+  // число справа над легендой: в кольце (2*(R-th)-12 = 152 px) 72 px не помещается («$1,200»)
   const center = p.center ?? (total > 0 ? fmt(Math.round(total * 10) / 10) : '');
-  fitText(ctx, center, cx, cy + 26, 2 * (R - th) - 12, 72, 700, C.text, 'center');
-  // легенда
   const lx = cx + R + 28, lw = b.x + b.w - lx;
+  fitText(ctx, center, lx, b.y + 60, lw, 72, 700, C.text);
   p.labels.slice(0, n).forEach((l, i) => {
-    const y = b.y + 48 + i * 40;
+    const y = b.y + 104 + i * 30;
     ctx.fillStyle = PALETTE[i]!; ctx.beginPath(); ctx.arc(lx + 8, y - 8, 8, 0, Math.PI * 2); ctx.fill();
     fitText(ctx, l, lx + 28, y, lw - 28, MIN_PX, 400, C.text);
   });

@@ -6,6 +6,7 @@ import { tileRenderers } from '../../src/modules/tiles/index.ts';
 function recorder() {
   const texts: { text: string; px: number; color: string }[] = [];
   const arcs: number[][] = [];
+  const fills: string[] = [];
   const st: Record<string, unknown> = { font: '', globalAlpha: 1, fillStyle: '' };
   const ctx = new Proxy(st, {
     get: (t, k: string) => {
@@ -13,12 +14,13 @@ function recorder() {
       if (k === 'measureText') return (s: string) => ({ width: s.length * parseInt(String(t.font).split(' ')[1]!) * 0.55 });
       if (k === 'createLinearGradient') return () => ({ addColorStop: () => undefined });
       if (k === 'fillText') return (text: string) => texts.push({ text, px: parseInt(String(t.font).split(' ')[1]!), color: String(t.fillStyle) });
+      if (k === 'fill') return () => fills.push(String(t.fillStyle));
       if (k === 'arc') return (...a: number[]) => arcs.push(a);
       return () => undefined;
     },
     set: (t, k: string, v) => { t[k] = v; return true; },
   }) as unknown as CanvasRenderingContext2D;
-  return { ctx, texts, arcs };
+  return { ctx, texts, arcs, fills };
 }
 
 const line = (over: Partial<TileSpec<'LineChart'>['props']> = {}): TileSpec<'LineChart'> => ({
@@ -27,7 +29,7 @@ const line = (over: Partial<TileSpec<'LineChart'>['props']> = {}): TileSpec<'Lin
 });
 const donut = (over: Partial<TileSpec<'Donut'>['props']> = {}): TileSpec<'Donut'> => ({
   key: 'd', kind: 'Donut', partial: false, displayName: 'Budget', role: 'view', order: 2,
-  props: { title: 'Budget', labels: ['Hotel', 'Food', 'Fun'], values: [600, 300, 100], center: '$1,000', ...over },
+  props: { title: 'Budget', labels: ['Hotel', 'Food', 'Fun'], values: [600, 300, 100], center: '$1,200', ...over },
 });
 
 beforeEach(() => { forget('l'); forget('d'); });
@@ -42,11 +44,16 @@ describe('LineChart / Donut', () => {
     expect(Math.min(...texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
   });
 
-  it('LineChart: минус в дельте — красный текст-бейдж не рисуется #FF5370 (AC-18), без данных не падает', () => {
-    const { ctx, texts } = recorder();
-    tileRenderers.LineChart.draw(ctx, line({ delta: '-2°' }), 1000);
-    tileRenderers.LineChart.draw(ctx, line({ delta: '-2°' }), 2000);
-    expect(texts.find((t) => t.text === '-2°')?.color).toBe('#0B0F1A'); // текст на заливке #FF9BAB
+  it.each([['-2°'], ['−2°']])('LineChart: минус %s — бейдж #FF9BAB, плюс — #22E39B (AC-18), без данных не падает', (d) => {
+    const m = recorder();
+    tileRenderers.LineChart.draw(m.ctx, line({ delta: d }), 1000);
+    tileRenderers.LineChart.draw(m.ctx, line({ delta: d }), 2000);
+    expect(m.texts.find((t) => t.text === d)?.color).toBe('#0B0F1A');
+    expect(m.fills).toContain('#FF9BAB');
+    const pl = recorder();
+    tileRenderers.LineChart.draw(pl.ctx, line(), 1000);
+    tileRenderers.LineChart.draw(pl.ctx, line(), 2000);
+    expect(pl.fills).not.toContain('#FF9BAB');
     expect(() => tileRenderers.LineChart.draw(recorder().ctx, line({ values: [], labels: [] }), 3000)).not.toThrow();
   });
 
@@ -54,7 +61,7 @@ describe('LineChart / Donut', () => {
     const { ctx, texts, arcs } = recorder();
     tileRenderers.Donut.draw(ctx, donut(), 0);
     tileRenderers.Donut.draw(ctx, donut(), 1000);
-    expect(texts.find((t) => t.text === '$1,000')?.px).toBeGreaterThanOrEqual(24);
+    expect(texts.find((t) => t.text === '$1,200')?.px).toBeGreaterThanOrEqual(72);
     expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Hotel', 'Food', 'Fun']));
     expect(Math.min(...texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
     const sweeps = arcs.filter((a) => a[3] !== 0 && a[4]! - a[3]! < Math.PI * 2).map((a) => a[4]! - a[3]!);
