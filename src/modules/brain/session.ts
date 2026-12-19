@@ -144,7 +144,7 @@ export function createSession(d: SessionDeps) {
           humans.delete(e.participantId);
           if (humans.size === 0) {
             clearTimeout(goneTimer);
-            goneTimer = setTimeout(() => end('human-left'), d.humanGoneMs ?? 60_000);
+            goneTimer = setTimeout(() => end('human left'), d.humanGoneMs ?? 60_000);
           }
           break;
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;

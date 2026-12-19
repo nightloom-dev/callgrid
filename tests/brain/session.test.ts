@@ -141,6 +141,6 @@ describe('жизненный цикл', () => {
     expect(b.of('session.end')).toHaveLength(0);
     void b.send({ t: 'human.left', ...h });
     await vi.advanceTimersByTimeAsync(60_001);
-    expect(b.of('session.end')).toMatchObject([{ reason: 'human-left' }]);
+    expect(b.of('session.end')).toMatchObject([{ reason: 'human left' }]);
   });
 });
