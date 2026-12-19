@@ -69,8 +69,10 @@ describe('extractRows', () => {
     expect(await extractRows(spy, 'opinions', 'x'.repeat(50_000))).toEqual([]);
     expect(user.length).toBeLessThan(12 * 1024 + 100);
   });
-  it('мусор или пустой output → []', async () => {
-    expect(await extractRows(replayProvider('{"t":0,"chunk":"не json"}'), 'prices', output)).toEqual([]);
+  it('сбой LLM или мусор бросает (lobby → failover); пустой output → []', async () => {
+    await expect(extractRows(replayProvider('{"t":0,"chunk":"не json"}'), 'prices', output)).rejects.toThrow();
+    const down: LlmProvider = { stream: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error('529')) }) }) };
+    await expect(extractRows(down, 'prices', output)).rejects.toThrow('529');
     expect(await extractRows(replayProvider('{"t":0,"chunk":"{}"}'), 'prices', null)).toEqual([]);
   });
 });
