@@ -11,6 +11,7 @@ function fake() {
   const conf = Object.assign(new EventEmitter(), {
     myUserId: () => 'me', leave: vi.fn(), sendTextMessage: vi.fn(),
     getParticipantById: (id: string) => (id === 'h1' ? person('Alice') : undefined),
+    getParticipants: () => [] as unknown[],
   });
   return { conf, bot: wrapConference(J, conf) };
 }
@@ -75,4 +76,12 @@ it('опрос, реакция, join/left человека', async () => {
   expect(answered.mock.calls).toEqual([['v', 'Museums', 'Alice']]);
   expect(react.mock.calls).toEqual([['🔥', 'Alice']]);
   expect(part.mock.calls).toEqual([[true, { participantId: 'h1', name: 'Alice', moderator: true }], [false, { participantId: 'h1', name: 'Alice', moderator: false }]]);
+});
+
+it('участник, вошедший до подписки, приходит как join (человек раньше оператора)', () => {
+  const { conf, bot } = fake();
+  Object.assign(conf, { getParticipants: () => [{ ...person('Bob'), getId: () => 'h2' }] });
+  const part = vi.fn();
+  bot.onParticipant!(part);
+  expect(part.mock.calls).toEqual([[true, { participantId: 'h2', name: 'Bob', moderator: false }]]);
 });

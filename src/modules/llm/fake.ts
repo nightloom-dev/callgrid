@@ -8,8 +8,10 @@ const read = (n: string) => readFileSync(new URL(`../../../fixtures/llm/${n}`, i
 const lines = (s: string) => s.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, string>);
 
 type Props = Record<string, { type?: string }>;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function createFakeLlm(): LlmProvider {
+/** pace — темп записи (ttft_ms, total_ms из probe): программа идёт по ходу, плитки входят не разом (AC-1). */
+export function createFakeLlm(o: { pace?: boolean } = {}): LlmProvider {
   const probe = lines(read('probe.jsonl')).filter((r) => r.model!.includes('haiku'));
   let cur = 4; // «странный запрос» — пока запрос не узнан
   return {
@@ -25,8 +27,13 @@ export function createFakeLlm(): LlmProvider {
         const names = /items = \[(.*)\]/.exec(probe[cur]!.text!)?.[1]?.split(', ').map((s) => s.replace(/"/g, '')) ?? ['A', 'B', 'C'];
         yield JSON.stringify({ rows: names.map((n, k) => Object.fromEntries(Object.entries(row).map(([key, v]) =>
           [key, key === 'item' || key === 'name' ? n : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
-      } else if (schema) yield '{}';
-      else for (let p = 0; p < probe[cur]!.text!.length; p += 40) yield probe[cur]!.text!.slice(p, p + 40);
+      } else if (schema || user.startsWith('Аргументы:')) yield '{}'; // mapArgs идёт без schema (A-12): не программа UI
+      else {
+        const r = probe[cur]!, text = r.text!;
+        const gap = o.pace ? (Number(r.total_ms) - Number(r.ttft_ms)) / Math.ceil(text.length / 40) : 0;
+        if (o.pace) await sleep(Number(r.ttft_ms));
+        for (let p = 0; p < text.length; p += 40) { if (gap) await sleep(gap); yield text.slice(p, p + 40); }
+      }
     },
   };
 }
@@ -35,7 +42,8 @@ export function createFakeLlm(): LlmProvider {
 export function llmFromEnv(argv: string[], env: Record<string, string | undefined>): LlmProvider {
   if (argv.includes('--fake-llm')) {
     if (env.NODE_ENV === 'production') throw new Error('--fake-llm запрещён в проде');
-    return createFakeLlm();
+    const f = createFakeLlm({ pace: true });
+    return { stream: (a) => { console.log('fake-llm: stream'); return f.stream(a); } }; // e2e-live AC-1 считает вызовы LLM
   }
   if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY не задан');
   return anthropicProvider(env.ANTHROPIC_API_KEY);

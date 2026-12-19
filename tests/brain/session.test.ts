@@ -10,7 +10,11 @@ const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
 
 function fakeBody() {
   const log: BrainToBody[] = [];
-  const session = brainFor(createFakeLlm(), createFakeMonid()).create((m) => log.push(m));
+  const monid = createFakeMonid();
+  const run = monid.run.bind(monid);
+  // живой run идёт секунды (§9): инструмент ещё в комнате, когда стрим даёт его хост-плитку (tool.bind)
+  monid.run = async (...a) => { await new Promise((r) => setTimeout(r, 300)); return run(...a); };
+  const session = brainFor(createFakeLlm(), monid).create((m) => log.push(m));
   const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => session.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
   const of = <T extends BrainToBody['t']>(t: T) => log.filter((m): m is Extract<BrainToBody, { t: T }> => m.t === t);
   const tiles = () => of('tile.upsert').map((m) => m.tile);

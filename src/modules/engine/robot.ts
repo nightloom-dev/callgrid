@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadScript } from './load-script.ts';
 import { jitsiConfig } from './jitsi-config.ts';
-import { openConnection } from './jitsi-join.ts';
+import { moderator, openConnection } from './jitsi-join.ts';
 
 export interface Robot {
   /** Имена стучащихся в лобби, ещё не впущенные и не отклонённые. */
@@ -14,6 +14,10 @@ export interface Robot {
   kick(name: string): Promise<void>;
   /** Ответ на открытый опрос: вариант — подстрока текста (SPEC §6.2, R-10). */
   answer(option: string): Promise<void>;
+  /** Сообщение в общий чат комнаты — так человек задаёт запрос (SPEC §3.2). */
+  say(text: string): void;
+  /** Участники комнаты (кроме самого robot): id и имя — для проверки, кто вошёл и кто ушёл. */
+  members(): { id: string; name: string }[];
   leave(): Promise<void>;
 }
 
@@ -49,6 +53,8 @@ export function makeRobot(J: any, conf: any): Robot {
       if (i < 0) throw new Error(`robot: в опросе нет «${option}»`);
       await conf.getPolls().answerPoll(poll.pollId, answers.map((_, j) => j === i));
     },
+    say: (text) => conf.sendTextMessage(text),
+    members: () => conf.getParticipants().map((p: any) => ({ id: p.getId(), name: p.getDisplayName?.() ?? '' })),
     leave: () => conf.leave(),
   };
 }
@@ -67,6 +73,7 @@ async function startRobot(a: { libUrl: string; room: string; jwt: string; name: 
     conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, fail);
     conf.join();
   });
+  await moderator(conf); // до роли стуки в лобби robot не видит
   return robot;
 }
 

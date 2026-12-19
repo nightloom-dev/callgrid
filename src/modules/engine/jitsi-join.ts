@@ -61,6 +61,15 @@ const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => v
   conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, (e: unknown) => onFail(e, fail));
 });
 
+/** Роль moderator Jicofo выдаёт уже после CONFERENCE_JOINED: до неё enableLobby падает («user is not moderator»),
+ *  а LOBBY_USER_JOINED не приходит. Ждём USER_ROLE_CHANGED, не дольше `ms`. */
+export const moderator = (conf: any, ms = 5000) => conf.isModerator() ? Promise.resolve() : new Promise<void>((ok, fail) => {
+  const ev = JitsiMeetJS.events.conference.USER_ROLE_CHANGED;
+  const on = (id: string, role: string) => { if (id === conf.myUserId() && role === 'moderator') { clearTimeout(t); conf.off(ev, on); ok(); } };
+  const t = setTimeout(() => { conf.off(ev, on); fail(new Error(`нет роли moderator за ${ms} мс`)); }, ms);
+  conf.on(ev, on);
+});
+
 /** view/operator: JWT модератора, входит мимо лобби; `lobby` — оператор включает его до первого стука.
  *  Если лобби включить не вышло — бот уходит и вход падает (engine.ready не уходит, tool-боты не стучатся). */
 export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; lobby?: boolean }) {
@@ -69,7 +78,7 @@ export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; l
     const j = joined(conf, (e, fail) => fail(e));
     conf.join();
     await j;
-    if (opts.lobby) await conf.enableLobby();
+    if (opts.lobby) { await moderator(conf); await conf.enableLobby(); }
     const voice = await publish(conf, opts.canvas);
     return { conf, conn, voice };
   });

@@ -3,7 +3,7 @@
 // Хост-плитки способностей и tool.bind — findHosts/bind.
 import { dataSources, isElementNode, mergeStatements, type ElementNode, type Library, type ParseResult } from '@openuidev/lang-core';
 import { createRendererRuntime, type RendererRuntime, type ToolProviderInput } from '@openuidev/lang-core/runtime';
-import type { BrainToBody, TileKind, TileSpec } from '../../contracts/index.ts';
+import type { BrainToBody, TileKind, TileProps, TileSpec } from '../../contracts/index.ts';
 
 const MAX_TILES = 7;
 const THROTTLE_MS = 100;
@@ -34,6 +34,16 @@ const HOST_KINDS: Record<string, string[]> = {
   opinions: ['FilterToggle', 'Radar'], prices: ['BarChart', 'LineChart'], weather: ['LineChart'], places: ['MapView', 'Itinerary'],
 };
 
+type Required<T> = { [P in keyof T as undefined extends T[P] ? never : P]: T[P] };
+/** tiles.ts: у partial-плитки «недостающее — пустым» — обязательные props до данных (рендереры их не проверяют). */
+const EMPTY: { [K in TileKind]: Required<TileProps[K]> } = {
+  BarChart: { title: '', labels: [], values: [] }, LineChart: { title: '', labels: [], values: [] },
+  Donut: { title: '', labels: [], values: [] }, Radar: { title: '', axes: [], series: [] },
+  ComparisonCard: { id: '', name: '', pros: [], cons: [] }, MapView: { title: '', pins: [] },
+  Itinerary: { title: '', steps: [] }, FilterToggle: { label: '', on: false }, VerdictBanner: { headline: '', value: '' },
+  MonidSwitchboard: { mode: 'paid', capUsd: 0, spentUsd: 0, rows: [], ticker: [], llmTokensLastAction: 0, status: '' },
+  Tool: { name: '', capability: '', priceUsd: 0, state: 'knocking' },
+};
 const isReactive = (v: unknown): v is { __reactive: 'assign'; target: string } =>
   !!v && typeof v === 'object' && (v as { __reactive?: unknown }).__reactive === 'assign';
 
@@ -100,14 +110,18 @@ export function createHost(o: HostOptions) {
         const props: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(el.props)) {
           if (isReactive(v)) { binds[k] = v.target; props[k] = view.store.get(v.target); } else props[k] = v;
+          if (props[k] === null) delete props[k]; // опущенный аргумент и нерешённая ссылка OpenUI Lang — null, в контракте опциональное — отсутствие
         }
-        const partial = (streaming && el.partial) || tree.isQueryLoading; // Query ждёт ответ — props ещё не вычислены
+        const schema = o.library.components[el.typeName]?.props as { safeParse?: (v: unknown) => { success: boolean } } | undefined;
+        // Query ждёт ответ или обязательные props ещё пусты (данных нет) — скелетон, не готовая плитка
+        const partial = (streaming && el.partial) || tree.isQueryLoading || schema?.safeParse?.(props).success === false;
+        if (partial) for (const [k, v] of Object.entries(EMPTY[el.typeName as TileKind] ?? {})) props[k] ??= v;
         const sig = JSON.stringify(props);
         const r = recs.get(key) ?? { statementId: el.statementId ?? key, kind: el.typeName as TileKind, sig: '', partial: true, lastAt: -Infinity, binds };
         r.binds = binds;
         recs.set(key, r);
         if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: неизменённые молчат; отложенный flush отменяем
-        const name = String(props.name ?? props.title ?? props.label ?? el.typeName).slice(0, 40);
+        const name = String(props.name || props.title || props.label || el.typeName).slice(0, 40); // пустое из EMPTY — не имя: бот без имени brain примет за человека
         const spec: TileSpec = { key, kind: r.kind, props: props as never, partial, displayName: name, role: 'view', order: i + 1 };
         const wait = r.lastAt + THROTTLE_MS - now;
         if (!partial || wait <= 0) emitTile(spec, r, sig, now);
