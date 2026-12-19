@@ -1,0 +1,142 @@
+{
+ "runId": "01MA7DW5BRVY1Y14BZA7ADMM1A",
+ "provider": "litescrape",
+ "endpoint": "/reddit/post",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outputSizeBytes": 4146,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00015,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0.00015,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 150,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T15:14:09.188Z",
+ "completedAt": "2026-12-19T15:14:12.821Z",
+ "hints": {
+  "retrieve the response later": "curl https://api.monid.ai/v1/runs/01MA7DW5BRVY1Y14BZA7ADMM1A -H 'Authorization: Bearer <API_KEY>'"
+ },
+ "output": {
+  "postId": "1qhqxg5",
+  "comments": [
+   {
+    "id": "o0m0pw0",
+    "author": "APat1685",
+    "text": "Bose QC Ultra is great for portability and better, more natural sound quality. Decent for calls. Personally I didn’t hear any hissing noise on my device. Bose has more consistent noise cancellation but Sony is not far behind.\n\n I personally prefer Bose because it is very easy to carry wherever I want to, it is easily foldable and pretty strong to avoid damage.\n\n But choose the Sony if you want to be able to take calls in noisy places. Seriously, I remember taking calls on the XM5 in a very noisy bus. I was whispering softly and the person on the other end was able to hear only my voice, crystal clear. The microphones on the XM5 are truly amazing.",
+    "likes": 5,
+    "replies": 1,
+    "postedAt": "2026-01-20T04:30:51.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "o0m7uwo",
+    "author": "IndependentFix640",
+    "text": "Yes I know that much but you’ve only answered one of my questions",
+    "likes": 0,
+    "replies": 1,
+    "postedAt": "2026-01-20T05:18:31.000Z",
+    "parentId": "o0m0pw0",
+    "depth": 1
+   },
+   {
+    "id": "o0smpfr",
+    "author": "APat1685",
+    "text": "Sorry about the late response. I heard no hissing on the Bose. I did not hear any popping sounds while walking or moving. Yes, on one rare instance I did hear popping sounds on the Bose when I was in a bus that was vibrating too much. But when I changed the position of the headphones, it wasn’t that bad. I believe it was due to the closed air packet that is created on your ears when you wear them.\n\n Momentum 4 is a good alternative. But its noise cancelling is mediocre and outdated. I believe a newer model could be launched soon.\n\n B&W Px7 s2e is also a fantastic alternative. It’s a superior version of the Momentum 4, similar noise cancellation, slightly better sound quality, and looks and feels very premium. No hissing or popping sounds.\n\n In my opinion, for your use case, if you are worried about technical issues with noise cancellation, popping/hissing sounds, go straight for the Sony XM5s. I would consider them to be technically perfect. The automatic adjustment of noise cancellat…",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-01-21T03:48:28.000Z",
+    "parentId": "o0m7uwo",
+    "depth": 2
+   },
+   {
+    "id": "o0m9hdb",
+    "author": "Traditional-Pack2504",
+    "text": "I wear glasses and so comfort was my biggest priority which QC ultra is better at. So there's my vote :)",
+    "likes": 2,
+    "replies": 2,
+    "postedAt": "2026-01-20T05:30:10.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "o0mdf9x",
+    "author": "smithy-",
+    "text": "QCUltra is fantastic with my Ray Ban wire frames.",
+    "likes": 1,
+    "replies": 0,
+    "postedAt": "2026-01-20T06:00:11.000Z",
+    "parentId": "o0m9hdb",
+    "depth": 1
+   },
+   {
+    "id": "o0m9ryb",
+    "author": "IndependentFix640",
+    "text": "Did u even read the context 😭 I did NOT ask for which one is more comfortable",
+    "likes": -7,
+    "replies": 2,
+    "postedAt": "2026-01-20T05:32:20.000Z",
+    "parentId": "o0m9hdb",
+    "depth": 1
+   },
+   {
+    "id": "o0mvrrr",
+    "author": "Traditional-Pack2504",
+    "text": "Sorry mate, I skimmed through it. Sound can be very subjective thing so I can't really add much. Since you're on a bose subreddit you're likely to get biased views of bose preference anyway, especially on sound.",
+    "likes": 2,
+    "replies": 0,
+    "postedAt": "2026-01-20T08:39:23.000Z",
+    "parentId": "o0m9ryb",
+    "depth": 2
+   },
+   {
+    "id": "o0nw1k0",
+    "author": "bdoviack",
+    "text": "Notice your downvotes. At least be thankful when someone takes the time to reply to your post and not criticise them.",
+    "likes": 2,
+    "replies": 0,
+    "postedAt": "2026-01-20T13:30:43.000Z",
+    "parentId": "o0m9ryb",
+    "depth": 2
+   },
+   {
+    "id": "o0mg8jh",
+    "author": "dog_cow",
+    "text": "I don’t hear a hiss. They do pop a bit when I walk, but I adjust my walking to suit (trying to avoid stomping) and that works.\n\n If you’re going to say I haven’t answered all your questions… perhaps you can take the ones I can answer and wait for others to chime in with the others.",
+    "likes": 1,
+    "replies": 1,
+    "postedAt": "2026-01-20T06:22:38.000Z",
+    "parentId": null,
+    "depth": 0
+   },
+   {
+    "id": "o0o4vvd",
+    "author": "IndependentFix640",
+    "text": "so they’re not ideal for sports? Can this issue be fixed by a firmware update or is it a hardware issue?",
+    "likes": 1,
+    "replies": 1,
+    "postedAt": "2026-01-20T14:19:05.000Z",
+    "parentId": "o0mg8jh",
+    "depth": 1
+   }
+  ]
+ },
+ "derived": "копия run-free-reddit-comments под альтернативу litescrape /reddit/post (цена из discover); живой run не снимали"
+}
