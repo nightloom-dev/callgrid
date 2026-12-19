@@ -38,7 +38,7 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 `jitsi-bot.ts` — `wrapConference(JitsiMeetJS, conf)`: Kick = `KICKED`, Mute = `TRACK_MUTE_CHANGED` своего аудиотрека с актором ≠ null,
 чат = `MESSAGE_RECEIVED`/`PRIVATE_MESSAGE_RECEIVED`. Вход (`probe/jitsi-join.ts`): `setLastN(0)`, `p2p.enabled=false`, тихий аудиотрек
 (шум, gain 0,001 = −60 dB) у каждого бота (Mute в меню плитки), оператор — `enableLobby()` после входа, tool — `knockAsTool`
-(`MEMBERS_ONLY_ERROR` → `joinLobby(имя)`; `CONFERENCE_JOINED` = Admit, любой отказ после стука = Deny).
+(`MEMBERS_ONLY_ERROR` → `joinLobby(имя)`; `CONFERENCE_JOINED` = Admit, Deny = `CONFERENCE_ACCESS_DENIED` только после стука; повторный `MEMBERS_ONLY`, сбой `joinLobby`, `ACCESS_DENIED` до стука, вход без стука, оператор не вошёл — `lobby.denied` без `by`).
 Тесты: `tests/engine/jitsi-bot.test.ts` (фейковая конференция), `engine.test.ts` (ядро в Chromium с фейковым входом: стук, Admit/Deny, Mute, Kick, чат).
 
 Не проверено (живого Jitsi и docker нет): вся связка с настоящей lib-jitsi-meet — имена событий и ошибок (`MEMBERS_ONLY_ERROR` как сигнал «лобби включено»,
