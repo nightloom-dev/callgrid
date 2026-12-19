@@ -13,7 +13,7 @@ import { createSynth } from './modules/monid/tts.ts';
 import { createHost } from './modules/openui/host.ts';
 import { library } from './modules/openui/library.ts';
 import { buildSystemPrompt } from './modules/openui/prompt.ts';
-import { createJitsiAuth } from './modules/launcher/index.ts';
+import { createJitsiAuth, createLauncher, createPlaywrightHost } from './modules/launcher/index.ts';
 import { bootstrap } from './modules/server/bootstrap.ts';
 import { run } from './modules/server/cli.ts';
 import { createSessions } from './modules/server/sessions.ts';
@@ -61,11 +61,21 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
   const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
+  const maxSessions = Number(env.MAX_SESSIONS || 2);
   const sessions = createSessions({
     makeBrain: (emit) => create(emit), send: (id, m) => hub().send(id, m),
-    max: Number(env.MAX_SESSIONS || 4), ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
+    max: maxSessions, ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
   });
+  // ENGINE_MODE=chromium: лаунчер на `/` + Chromium на сессию; иначе — manual (ссылки в консоль, см. onStart).
+  const host = env.ENGINE_MODE === 'chromium'
+    ? createPlaywrightHost({ max: maxSessions, executablePath: env.CHROMIUM_PATH, onGone: (id) => sessions.end(id, 'engine gone') }) : undefined;
+  const launcher = env.ENGINE_MODE === 'chromium' ? createLauncher({
+    sessions, trustProxy: env.TRUST_PROXY === '1', auth, jitsiUrl, maxSessions, ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
+    engineUrl: () => `http://localhost:${hub().port}`,
+    host: host!,
+  }) : undefined;
   return {
+    handle: launcher?.handle,
     auth: sessions.auth,
     audio: voice.audio,
     onEvent: sessions.onEvent,
@@ -75,6 +85,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
     },
     // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
     onStart(h: Hub) {
+      if (launcher) { void host?.warm().catch((e) => console.error('launcher: Chromium не стартовал:', e)); console.log(`launcher: http://localhost:${h.port}/`); return; }
       const s = sessions.create({ ip: 'dev' });
       console.log(`engine: http://localhost:${h.port}/engine.html?session=${s.id}&token=${s.engineToken}`);
       console.log(`human:  ${jitsiUrl.replace(/\/$/, '')}/${s.room}?jwt=${auth.mint(s.room, 'human', 'You')}#config.prejoinConfig.enabled=false`);

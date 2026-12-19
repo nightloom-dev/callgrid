@@ -1,6 +1,6 @@
 // HTTP + WS-хаб (SPEC §3.1, §4.2): статика движка, WS /ws?session&token, режим --replay.
 import { createServer } from 'node:http';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { WebSocketServer } from 'ws';
@@ -26,6 +26,8 @@ export interface ServerOpts {
   onConnect?: (session: string) => void;
   /** GET /api/audio/:id — аудио голоса эксперта (brain/voice.ts). */
   audio?: (id: string) => { bytes: Buffer; mime: string } | undefined;
+  /** Лаунчер (SPEC §6.5): `GET /` и `POST /api/sessions`; true — запрос обработан. */
+  handle?: (req: IncomingMessage, res: ServerResponse) => boolean;
 }
 
 export interface Hub {
@@ -49,6 +51,7 @@ export function parseReplay(text: string): ReplayRow[] {
 export async function startServer(o: ServerOpts): Promise<Hub> {
   const sockets = new Map<string, WebSocket>();
   const http: Server = createServer((req, res) => {
+    if (o.handle?.(req, res)) return;
     let path: string;
     try { path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
     const clip = path.startsWith('/api/audio/') ? o.audio?.(path.slice('/api/audio/'.length)) : undefined;
