@@ -19,7 +19,7 @@
   `deny(toolId, failed?)`, `kick`, `ledger`, `totalUsd()`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
   (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`.
 - `createSynth(monid)` (`tts.ts`): `Synth` для `brain/voice.ts`.
-- `monidFromEnv(argv, env)` (`fake.ts`): `--fake-monid` → `fixtures/monid/` (в проде запрещено), иначе `MONID_API_KEY`.
+- `monidFromEnv(argv, env)` (`fake.ts`): `--fake-monid[=empty|slow|timeout]` → `fixtures/monid/` (в проде запрещено; сценарий AC-14 действует на первый run: `empty` — пустой ответ → failover, `slow` — «работающий» run ждёт Kick, `timeout` — таймаут 12 с), иначе `MONID_API_KEY`.
 
 ## Зависит от
 
