@@ -3,16 +3,19 @@ import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseReplay, startServer } from './server.ts';
+import type { Hub, ServerOpts } from './server.ts';
 
-export async function run(argv: string[]): Promise<void> {
-  const { values } = parseArgs({ args: argv, options: { replay: { type: 'string' } } });
+/** `brain` получает хаб и возвращает auth/onEvent/audio (связывание — в src/main.ts). */
+export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<ServerOpts, 'auth' | 'onEvent' | 'audio'>): Promise<void> {
+  const { values } = parseArgs({ args: argv, strict: false, options: { replay: { type: 'string' } } });
   const port = Number(process.env.PORT || 3000);
   const journalPath = process.env.JOURNAL_PATH ?? 'logs/events.jsonl';
   mkdirSync(dirname(journalPath), { recursive: true });
   const replay = values.replay
     ? parseReplay(readFileSync(new URL(`../../contracts/fixtures/${values.replay}.jsonl`, import.meta.url), 'utf8'))
     : undefined;
-  const hub = await startServer({
+  const hub: Hub = await startServer({
+    ...brain?.(() => hub),
     port, staticDir: 'dist', replay,
     journal: (line) => appendFileSync(journalPath, `${line}\n`),
   });

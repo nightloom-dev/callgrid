@@ -20,6 +20,8 @@ export interface ServerOpts {
   /** События Body→Brain: журнал (строка JSONL) и обработчик brain. */
   journal: (line: string) => void;
   onEvent?: (session: string, msg: BodyToBrain) => void;
+  /** GET /api/audio/:id — аудио голоса эксперта (brain/voice.ts). */
+  audio?: (id: string) => { bytes: Buffer; mime: string } | undefined;
 }
 
 export interface Hub {
@@ -45,6 +47,8 @@ export async function startServer(o: ServerOpts): Promise<Hub> {
   const http: Server = createServer((req, res) => {
     let path: string;
     try { path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
+    const clip = path.startsWith('/api/audio/') ? o.audio?.(path.slice('/api/audio/'.length)) : undefined;
+    if (clip) { res.writeHead(200, { 'content-type': clip.mime }).end(clip.bytes); return; }
     const rel = normalize(path === '/' ? '/engine.html' : path);
     const type = MIME[extname(rel)];
     if (!type) { res.writeHead(404).end(); return; }
