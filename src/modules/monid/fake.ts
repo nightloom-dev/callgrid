@@ -10,7 +10,7 @@ const load = (prefix: string) =>
 
 /** Сценарий ПЕРВОГО run (первичный инструмент); альтернативы после failover идут по записям (AC-14). */
 export type FakeScenario = 'empty' | 'slow' | 'timeout';
-export const SLOW_MS = 15_000;
+const SLOW_MS = 15_000;
 
 export function createFakeMonid(scenario?: FakeScenario): Monid {
   let first = true;
