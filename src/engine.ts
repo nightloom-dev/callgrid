@@ -9,8 +9,10 @@ import { jitsiConfig } from './modules/engine/probe/jitsi-config.ts';
 declare const JitsiMeetJS: any;
 
 const q = new URLSearchParams(location.search);
-const sessionId = q.get('session') ?? '';
 const mirror = q.get('mirror') === '1';
+// mirror=1 открывают руками без параметров (AC-0.1): сервер в --replay/--fake принимает любые непустые session/token
+const sessionId = q.get('session') ?? (mirror ? 'local' : '');
+const token = q.get('token') ?? (mirror ? 'local' : '');
 
 const container = document.body.appendChild(document.createElement('main'));
 // mirror — сетка на странице; иначе canvases живут вне экрана (captureStream не требует показа).
@@ -27,7 +29,7 @@ const loadScript = (src: string) => new Promise<void>((ok, fail) => {
 });
 
 startEngine({
-  url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?session=${encodeURIComponent(sessionId)}&token=${encodeURIComponent(q.get('token') ?? '')}`,
+  url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?session=${encodeURIComponent(sessionId)}&token=${encodeURIComponent(token)}`,
   sessionId,
   container,
   renderers: tileRenderers,
