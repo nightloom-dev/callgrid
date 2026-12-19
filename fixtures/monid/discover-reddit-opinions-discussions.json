@@ -1,0 +1,130 @@
+{
+ "results": [
+  {
+   "provider": "apify",
+   "providerName": "Apify",
+   "endpoint": "/crawlerbros/reddit-comment-scraper",
+   "description": "Extract full comment threads from Reddit posts with scores, authors, and nesting.",
+   "price": {
+    "type": "PER_RESULT",
+    "amount": {
+     "value": 0.001,
+     "currency": "USD"
+    },
+    "flatFee": {
+     "value": 0.05,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9778,
+   "tags": [],
+   "metrics": {
+    "status": "unknown"
+   }
+  },
+  {
+   "provider": "litescrape",
+   "providerName": "Litescrape",
+   "endpoint": "/reddit/post",
+   "description": "Get a public Reddit post and available discussion comments.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00015,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9593,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "healthy",
+    "runTimeMs": {
+     "p50": 6703,
+     "p95": 16819
+    }
+   }
+  },
+  {
+   "provider": "sft",
+   "providerName": "Simple Free Tools",
+   "endpoint": "/free/reddit/comments",
+   "description": "Get the comments on a Reddit post for free.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9212,
+   "tags": [
+    "free"
+   ],
+   "label": "Free tier",
+   "limits": "50/hour, 200/day shared by the instagram, youtube, tiktok, x, reddit and linkedin tools; 300/day shared by every sft endpoint. Per workspace. Public data only: a private, deleted or unavailable target is a 404.",
+   "metrics": {
+    "status": "healthy",
+    "runTimeMs": {
+     "p50": 5272,
+     "p95": 7866
+    }
+   }
+  },
+  {
+   "provider": "apify",
+   "providerName": "Apify",
+   "endpoint": "/trudax/reddit-scraper-lite",
+   "description": "Scrape Reddit posts, comments, communities, and user profiles without login.",
+   "price": {
+    "type": "PER_RESULT",
+    "amount": {
+     "value": 0.0034,
+     "currency": "USD"
+    },
+    "flatFee": {
+     "value": 0.04,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9167,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 42205,
+     "p95": 83310
+    }
+   }
+  },
+  {
+   "provider": "scrapecreators",
+   "providerName": "ScrapeCreators",
+   "endpoint": "/reddit/search",
+   "description": "Search all of Reddit for posts or comments on a query.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00188,
+     "currency": "USD"
+    }
+   },
+   "score": 0.8701,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 7710,
+     "p95": 18220
+    }
+   }
+  }
+ ],
+ "query": "reddit opinions discussions",
+ "count": 5
+}

@@ -1,0 +1,291 @@
+{
+ "results": [
+  {
+   "provider": "surf",
+   "providerName": "Surf",
+   "endpoint": "/search/web",
+   "description": "Searches web pages, articles, and content by keyword.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.006,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9024,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 3678,
+     "p95": 4317
+    }
+   }
+  },
+  {
+   "provider": "search1api",
+   "providerName": "Search1API",
+   "endpoint": "/search",
+   "description": "Search the web or just Reddit, X, GitHub, YouTube or arXiv, with optional full page text.",
+   "price": {
+    "type": "TIERED",
+    "amount": {
+     "value": 0.001,
+     "currency": "USD"
+    },
+    "default": {
+     "type": "PER_CALL",
+     "amount": {
+      "value": 0.001,
+      "currency": "USD"
+     }
+    },
+    "tiers": [
+     {
+      "label": "Crawled page",
+      "selector": {
+       "label": "Crawled page",
+       "key": "crawledPages",
+       "in": "output"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.001,
+        "currency": "USD"
+       }
+      }
+     }
+    ]
+   },
+   "score": 0.9015,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "healthy",
+    "runTimeMs": {
+     "p50": 3753,
+     "p95": 8352
+    }
+   }
+  },
+  {
+   "provider": "everyinfra",
+   "providerName": "EveryInfra",
+   "endpoint": "/web/search",
+   "description": "Run a web search and get ranked results.",
+   "price": {
+    "type": "PER_RESULT",
+    "amount": {
+     "value": 0.001389,
+     "currency": "USD"
+    }
+   },
+   "score": 0.8979,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 5598,
+     "p95": 6703
+    }
+   }
+  },
+  {
+   "provider": "context.dev",
+   "providerName": "Context.dev",
+   "endpoint": "/web/search",
+   "description": "Search the web and optionally scrape each result to Markdown in one call.",
+   "price": {
+    "type": "PER_UNIT",
+    "amount": {
+     "value": 0.002,
+     "currency": "USD"
+    },
+    "per": 1,
+    "unit": "credit"
+   },
+   "score": 0.8944,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 10201,
+     "p95": 23630
+    }
+   },
+   "hints": {
+    "find companies that match a description": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"context.dev\",\"endpoint\":\"/company/search\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # natural-language company search that returns companies, not pages",
+    "get the full content of one specific URL": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"context.dev\",\"endpoint\":\"/web/scrape/markdown\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # cheaper than markdownOptions when the URL is already known",
+    "find a named person at a known employer": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"context.dev\",\"endpoint\":\"/people/enrich\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # matches name plus company, school or location as clues instead of ranking pages that mention the words; a not_found is free"
+   }
+  },
+  {
+   "provider": "exa",
+   "providerName": "Exa",
+   "endpoint": "/search",
+   "description": "Search the web and extract contents from the results.",
+   "price": {
+    "type": "TIERED",
+    "amount": {
+     "value": 0.004,
+     "currency": "USD"
+    },
+    "tiers": [
+     {
+      "label": "auto search",
+      "when": {
+       "type": "auto"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.007,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "lite search",
+      "when": {
+       "type": "lite"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.004,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "instant search",
+      "when": {
+       "type": "instant"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.004,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "fast search",
+      "when": {
+       "type": "fast"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.007,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "neural search",
+      "when": {
+       "type": "neural"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.004,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "deep-lite search",
+      "when": {
+       "type": "deep-lite"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.012,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "deep search",
+      "when": {
+       "type": "deep"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.012,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "deep-reasoning search",
+      "when": {
+       "type": "deep-reasoning"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.015,
+        "currency": "USD"
+       }
+      },
+      "role": "primary"
+     },
+     {
+      "label": "Results above 10",
+      "selector": {
+       "label": "Results above 10",
+       "key": "results",
+       "in": "output",
+       "offset": 10
+      },
+      "price": {
+       "type": "PER_RESULT",
+       "amount": {
+        "value": 0.001,
+        "currency": "USD"
+       }
+      }
+     }
+    ]
+   },
+   "score": 0.8577,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "healthy",
+    "runTimeMs": {
+     "p50": 2466,
+     "p95": 3906
+    }
+   },
+   "hints": {
+    "research a question across several searches": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"exa\",\"endpoint\":\"/search/deep\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # $0.012 per call, several searches, JSON output with outputSchema",
+    "a cheaper, faster search for agent loops": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"exa\",\"endpoint\":\"/search/lite\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # $0.004 per call, up to 10 results"
+   }
+  }
+ ],
+ "query": "web search",
+ "count": 5
+}

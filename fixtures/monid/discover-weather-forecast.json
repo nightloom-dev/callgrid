@@ -1,0 +1,114 @@
+{
+ "results": [
+  {
+   "provider": "accuweather",
+   "providerName": "AccuWeather",
+   "endpoint": "/get_weather",
+   "description": "Get comprehensive weather data for a city including current conditions, daily and hourly forecasts, alerts, allergens, and radar metadata. Resolves city name to a location key internally, then fetches multiple data sources. Returns temperature in Fahrenheit, wind speed in mph.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.05,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9249,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 8521,
+     "p95": 15526
+    }
+   }
+  },
+  {
+   "provider": "crawl4ai",
+   "providerName": "Crawl4AI",
+   "endpoint": "/open-meteo/forecast",
+   "description": "Get a daily weather forecast for a place or coordinates.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00095,
+     "currency": "USD"
+    }
+   },
+   "score": 0.802,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 2618,
+     "p95": 2952
+    }
+   }
+  },
+  {
+   "provider": "weather-underground",
+   "providerName": "Weather Underground",
+   "endpoint": "/get_forecast",
+   "description": "Retrieve 7-day daily and 2-day hourly weather forecasts for a latitude/longitude. Daily forecast includes temperature ranges, precipitation, moon/sun times, and narrative summaries with daypart breakdowns. Hourly forecast includes temperature, precipitation chance, wind, UV, and weather phrases. Coordinates can be obtained from the search endpoint.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.02,
+     "currency": "USD"
+    }
+   },
+   "score": 0.6779,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "degraded"
+   }
+  },
+  {
+   "provider": "api.strale.io",
+   "providerName": "Strale",
+   "endpoint": "/x402/v2/weather-lookup",
+   "description": "Get the current weather and a 7-day forecast for a place or coordinates, from Open-Meteo.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.054,
+     "currency": "USD"
+    }
+   },
+   "score": 0.6052,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable"
+   }
+  },
+  {
+   "provider": "api.strale.io",
+   "providerName": "Strale",
+   "endpoint": "/x402/weather-lookup",
+   "description": "Get the current weather and a 7-day forecast for a place or coordinates, from Open-Meteo.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.054,
+     "currency": "USD"
+    }
+   },
+   "score": 0.586,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "unknown"
+   }
+  }
+ ],
+ "query": "weather forecast",
+ "count": 5
+}

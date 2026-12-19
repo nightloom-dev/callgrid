@@ -1,0 +1,123 @@
+{
+ "results": [
+  {
+   "provider": "serpapi",
+   "providerName": "SerpApi",
+   "endpoint": "/google/shopping",
+   "description": "Search Google Shopping and compare product offers across stores.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.015,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9066,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable"
+   },
+   "hints": {
+    "resolve an ambiguous place name to an exact location string": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"serpapi\",\"endpoint\":\"/locations\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # free; pass canonical_name as location"
+   }
+  },
+  {
+   "provider": "everyinfra",
+   "providerName": "EveryInfra",
+   "endpoint": "/g2/compare",
+   "description": "Compare the G2 products named in `slugs` on one comparison page.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.001389,
+     "currency": "USD"
+    }
+   },
+   "score": 0.836,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "unknown"
+   }
+  },
+  {
+   "provider": "litescrape",
+   "providerName": "Litescrape",
+   "endpoint": "/google/shopping",
+   "description": "Search Google Shopping and get products with prices, merchants, ratings, and refinements.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00015,
+     "currency": "USD"
+    }
+   },
+   "score": 0.8018,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "healthy",
+    "runTimeMs": {
+     "p50": 10618,
+     "p95": 30040
+    }
+   },
+   "hints": {
+    "open one product with every merchant offer": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"litescrape\",\"endpoint\":\"/google/shopping-product\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # pass the gpcid (and headline_offer_docid, image_docid) from a result plus the same q"
+   }
+  },
+  {
+   "provider": "g2",
+   "providerName": "G2",
+   "endpoint": "/get_product_pricing",
+   "description": "Retrieve pricing plans and features for a software product. Returns plan name, price, billing period, description, and feature list. Not all products have pricing information available.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.02,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7669,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "degraded"
+   }
+  },
+  {
+   "provider": "dataforseo",
+   "providerName": "DataForSEO",
+   "endpoint": "/amazon/products",
+   "description": "Search Amazon and get ranked products with price, rating, and badges.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.0033,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7599,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 30647,
+     "p95": 56972
+    }
+   },
+   "hints": {
+    "find the location_code or exact location_name for an Amazon marketplace": "curl -X POST https://api.monid.ai/v1/inspect -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"dataforseo\",\"endpoint\":\"/amazon/locations\"}'  # free lookup, country filter + search"
+   }
+  }
+ ],
+ "query": "product prices comparison",
+ "count": 5
+}

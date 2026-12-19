@@ -1,0 +1,68 @@
+{
+ "runId": "01MA77DPPDGP15DT9SNPKA1FYQ",
+ "provider": "scrapecreators",
+ "endpoint": "/reddit/search",
+ "status": "COMPLETED",
+ "outputSizeBytes": 82706,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00188,
+   "currency": "USD"
+  },
+  "notes": [
+   "Billed per call. Requests that return an error status are free, and so is a successful response the upstream does not charge for (an empty page, a missing transcript, a cursor past the last page). A cache hit (cache_max_age) is billed like a live call. A failure reported inside a successful response is billed only when the upstream charged for it."
+  ]
+ },
+ "cost": {
+  "value": 0.00188,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 1880,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T13:21:24.112Z",
+ "completedAt": "2026-12-19T13:21:25.816Z",
+ "output": {
+  "success": true,
+  "posts": [
+   {
+    "id": "1x41wlg",
+    "subreddit": "SonyHeadphones",
+    "title": "Torn between Sony XM4/XM6, Bose QC Ultra (Gen 2) and Sennheiser Momentum 5 - Need advice!",
+    "score": 21,
+    "num_comments": 64,
+    "created_utc": 1791811766,
+    "permalink": null
+   },
+   {
+    "id": "1x6j1ei",
+    "subreddit": "SonyHeadphones",
+    "title": "1000X Collexion vs Bose QC Ultra 2, upgrade from the WH-1000XM5 ft AirPods Pro 3",
+    "score": 28,
+    "num_comments": 15,
+    "created_utc": 1792063351,
+    "permalink": null
+   },
+   {
+    "id": "1qhqxg5",
+    "subreddit": "bose",
+    "title": "Which one is better? The Bose qc ultra or sony wh-1000xm5",
+    "score": 5,
+    "num_comments": 25,
+    "created_utc": 1768882393,
+    "permalink": null
+   }
+  ]
+ },
+ "_note": "output.posts trimmed to 3, authors and bodies removed"
+}

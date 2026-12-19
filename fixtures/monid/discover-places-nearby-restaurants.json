@@ -1,0 +1,177 @@
+{
+ "results": [
+  {
+   "provider": "everyinfra",
+   "providerName": "EveryInfra",
+   "endpoint": "/tripadvisor/restaurants",
+   "description": "Find restaurants on TripAdvisor by keyword.",
+   "price": {
+    "type": "PER_RESULT",
+    "amount": {
+     "value": 0.001389,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9357,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "unknown"
+   }
+  },
+  {
+   "provider": "parallel",
+   "providerName": "Parallel",
+   "endpoint": "/place-search",
+   "description": "Find businesses and points of interest near a location, with hours and ratings.",
+   "price": {
+    "type": "TIERED",
+    "amount": {
+     "value": 0.001,
+     "currency": "USD"
+    },
+    "default": {
+     "type": "PER_CALL",
+     "amount": {
+      "value": 0.001,
+      "currency": "USD"
+     }
+    },
+    "tiers": [
+     {
+      "label": "Advanced mode",
+      "when": {
+       "mode": "advanced"
+      },
+      "price": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0.004,
+        "currency": "USD"
+       }
+      }
+     }
+    ]
+   },
+   "score": 0.8646,
+   "tags": [
+    "no-markup"
+   ],
+   "alternatives": [
+    {
+     "endpoint": "/promo/place-search",
+     "label": "Free · limited time",
+     "tags": [
+      "promotion"
+     ],
+     "price": {
+      "type": "TIERED",
+      "amount": {
+       "value": 0,
+       "currency": "USD"
+      },
+      "default": {
+       "type": "PER_CALL",
+       "amount": {
+        "value": 0,
+        "currency": "USD"
+       }
+      },
+      "tiers": [
+       {
+        "label": "Advanced mode",
+        "when": {
+         "mode": "advanced"
+        },
+        "price": {
+         "type": "PER_CALL",
+         "amount": {
+          "value": 0,
+          "currency": "USD"
+         }
+        }
+       }
+      ]
+     },
+     "limits": "5/min, 30/day per workspace."
+    }
+   ],
+   "metrics": {
+    "status": "stable"
+   }
+  },
+  {
+   "provider": "litescrape",
+   "providerName": "Litescrape",
+   "endpoint": "/apple-maps/places",
+   "description": "Resolve up to 50 Apple Maps places by id with hours, phone, website, and ratings.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00015,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7911,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable"
+   },
+   "hints": {
+    "get Apple's ratings and reviews for one place": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"litescrape\",\"endpoint\":\"/apple-maps/reviews\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # pass one muid"
+   }
+  },
+  {
+   "provider": "everyinfra",
+   "providerName": "EveryInfra",
+   "endpoint": "/instagram/location_nearby",
+   "description": "List the locations Instagram shows near one location, from its `location_id`.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.000556,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7508,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "unknown"
+   }
+  },
+  {
+   "provider": "litescrape",
+   "providerName": "Litescrape",
+   "endpoint": "/google/maps-menu",
+   "description": "Get a restaurant's menu, prices, booking links, and opening hours.",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.00015,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7471,
+   "tags": [
+    "no-markup"
+   ],
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 6703,
+     "p95": 13230
+    }
+   }
+  }
+ ],
+ "query": "places nearby restaurants",
+ "count": 5,
+ "hints": {
+  "results[].alternatives": "same endpoint, different price, limits or terms"
+ }
+}
