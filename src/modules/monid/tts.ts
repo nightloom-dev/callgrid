@@ -2,7 +2,7 @@
 import { estimatePrice } from './client.ts';
 import type { Inspect, Monid } from './client.ts';
 
-export type SynthResult = { audio: Uint8Array; mime: string; costUsd: number; label: string };
+export type SynthResult = { audio?: Uint8Array; mime?: string; costUsd: number; label: string };
 
 export function createSynth(m: Monid, f: typeof fetch = fetch) {
   let pick: Promise<Inspect | undefined> | undefined;
@@ -14,15 +14,17 @@ export function createSynth(m: Monid, f: typeof fetch = fetch) {
     return best && m.inspect(best.provider, best.endpoint);
   };
   return async (text: string, signal?: AbortSignal): Promise<SynthResult | null> => {
-    const c = await (pick ??= choose());
+    pick ??= choose();
+    const c = await pick.catch((e) => { pick = undefined; throw e; });
     if (!c || signal?.aborted) return null;
     const r = await m.run({ provider: c.provider, endpoint: c.endpoint, input: { body: { text } },
       maxCost: estimatePrice(c.price, 1, text.length) * 2, idempotencyKey: `tts-${++seq}-${text}` });
-    if (r.state !== 'ok') return null;
-    const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string };
-    const o = typeof out === 'string' ? { audioBase64: out } : out;
+    const label = `🔊 ${c.providerName ?? c.provider}`;
+    if (r.state !== 'ok') return { costUsd: r.costUsd, label }; // пустой run тарифицируется (R-14)
+    const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string } | undefined;
+    const o = typeof out === 'string' ? { audioBase64: out } : (out ?? {});
     const audio = o.audioBase64 ? Buffer.from(o.audioBase64, 'base64')
       : o.audioUrl ? Buffer.from(await (await f(o.audioUrl, { signal })).arrayBuffer()) : undefined;
-    return audio ? { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label: `🔊 ${c.providerName ?? c.provider}` } : null;
+    return { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label };
   };
 }

@@ -21,4 +21,24 @@ describe('TTS через Monid (синтетические фикстуры)', (
     vi.spyOn(monid, 'run').mockResolvedValue({ state: 'failed', costUsd: 0, ms: 0 });
     expect(await createSynth(monid)('x')).toBeNull();
   });
+
+  it('failed/пустой run и нераспознанный output — цена всё равно возвращается', async () => {
+    const monid = createFakeMonid();
+    const run = vi.spyOn(monid, 'run').mockResolvedValue({ state: 'empty', costUsd: 0.0004, ms: 0 });
+    const synth = createSynth(monid);
+    expect(await synth('x')).toMatchObject({ costUsd: 0.0004, label: '🔊 voxfake' });
+    run.mockResolvedValue({ state: 'ok', costUsd: 0.0004, ms: 0, output: { foo: 1 } });
+    const r = await synth('y');
+    expect(r).toMatchObject({ costUsd: 0.0004 });
+    expect(r!.audio).toBeUndefined();
+  });
+
+  it('отклонённый discover не кэшируется — следующий вызов повторяет', async () => {
+    const monid = createFakeMonid();
+    const discover = vi.spyOn(monid, 'discover').mockRejectedValueOnce(new Error('net'));
+    const synth = createSynth(monid);
+    await expect(synth('x')).rejects.toThrow('net');
+    expect((await synth('x'))!.audio).toBeDefined();
+    expect(discover).toHaveBeenCalledTimes(2);
+  });
 });

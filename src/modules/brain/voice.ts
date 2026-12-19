@@ -3,7 +3,7 @@
 
 /** Инъекция (реализация — monid/tts.ts, связывание в main.ts). */
 export type Synth = (text: string, signal?: AbortSignal) =>
-  Promise<{ audio: Uint8Array; mime: string; costUsd?: number; label?: string } | null>;
+  Promise<{ audio?: Uint8Array; mime?: string; costUsd?: number; label?: string } | null>;
 
 export type Speak = { type: 'speak'; key: string; audioUrl: string; text: string; durationMs: number };
 export type Subtitle = { type: 'subtitle'; key: string; text: string };
@@ -26,8 +26,9 @@ export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { lab
     const r = await o.synth(text);
     if (!r) return;
     if (r.costUsd) o.onCost?.({ label: r.label ?? '🔊', costUsd: r.costUsd });
+    if (!r.audio) return;
     const bytes = Buffer.from(r.audio);
-    return { bytes, mime: r.mime, durationMs: durationMs(bytes) };
+    return { bytes, mime: r.mime ?? 'audio/mpeg', durationMs: durationMs(bytes) };
   };
 
   const store = (text: string, clip: Clip) => {

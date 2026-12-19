@@ -45,5 +45,13 @@ describe('голос эксперта', () => {
     expect(v.stop('k')).toEqual({ type: 'speak.stop', key: 'k' });
   });
 
+  it('synth без аудио, но с ценой — onCost получает цену, субтитр', async () => {
+    const costs: unknown[] = [];
+    const synth: Synth = async () => ({ costUsd: 0.0004, label: '🔊 v' });
+    const v = createVoice({ synth, paid: true, onCost: (c) => costs.push(c) });
+    expect((await v.speak('k', 'тест')).type).toBe('subtitle');
+    expect(costs).toEqual([{ label: '🔊 v', costUsd: 0.0004 }]);
+  });
+
   it('durationMs: WAV по заголовку', () => expect(durationMs(wav(2500))).toBe(2500));
 });
