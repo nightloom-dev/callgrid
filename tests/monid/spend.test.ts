@@ -38,6 +38,16 @@ describe('spend cap (AC-15)', () => {
     now += 2 * 3600_000;
     expect(b.mode()).toBe('paid');
   });
+  it('холд одной сессии учитывается глобальным cap других', () => {
+    const daily = createDaily();
+    const lim = { ...L, globalDailyCapUsd: 0.01 };
+    const a = createSpend(lim, daily), b = createSpend(lim, daily);
+    a.hold(0.008);
+    expect([b.canSpend(0.003), b.canSpend(0.002)]).toEqual([false, true]);
+    a.settle(0.008, 0.004);
+    expect(b.canSpend(0.006)).toBe(true);
+    expect(b.canSpend(0.007)).toBe(false);
+  });
   it('лимиты подсказок и LLM', () => {
     const daily = createDaily();
     const s = createSpend({ ...L, maxPrompts: 2, maxLlmCalls: 3, globalDailyLlmCalls: 4 }, daily);
