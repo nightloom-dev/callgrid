@@ -5,7 +5,7 @@ import { fitText } from './frame.ts';
 
 export const STATE_COLOR: Record<ToolState, string> = {
   knocking: C.neutral, running: C.neutral, done: C.leader, empty: C.neutral,
-  denied: C.outsider, failed: C.outsider, stopped: C.outsider, blocked: C.outsider,
+  denied: C.outsiderText, failed: C.outsiderText, stopped: C.outsiderText, blocked: C.outsiderText,
 };
 export const usd = (v: number): string => `$${v.toFixed(4)}`;
 const busy = (s: ToolState): boolean => s === 'knocking' || s === 'running';

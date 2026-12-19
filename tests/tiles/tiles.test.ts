@@ -7,6 +7,7 @@ import { tileRenderers } from '../../src/modules/tiles/index.ts';
 function recorder() {
   const ops: string[] = [];
   const texts: { text: string; px: number; alpha: number }[] = [];
+  const alphas: number[] = [];
   const st: Record<string, unknown> = { font: '', globalAlpha: 1 };
   const ctx = new Proxy(st, {
     get: (t, k: string) => {
@@ -15,9 +16,9 @@ function recorder() {
       if (k === 'fillText') return (text: string) => { texts.push({ text, px: parseInt(String(t.font).split(' ')[1]!), alpha: Number(t.globalAlpha) }); ops.push(`text:${text}`); };
       return (...a: unknown[]) => { ops.push(`${k}(${a.map((x) => (typeof x === 'number' ? Math.round(x) : String(x))).join(',')})`); };
     },
-    set: (t, k: string, v) => { t[k] = v; return true; },
+    set: (t, k: string, v) => { t[k] = v; if (k === 'globalAlpha') alphas.push(Number(v)); return true; },
   }) as unknown as CanvasRenderingContext2D;
-  return { ctx, ops, texts };
+  return { ctx, ops, texts, alphas };
 }
 
 const tool = (over: Partial<TileSpec<'Tool'>['props']> = {}, partial = false): TileSpec<'Tool'> => ({
@@ -52,7 +53,7 @@ describe('tiles', () => {
     expect(mid.texts.map((t) => t.text).some((t) => t.length > 0 && t.length < 'apify/instagram'.length)).toBe(true);
     expect(done.texts.map((t) => t.text)).toContain('apify/instagram');
     expect(done.ops.filter((o) => o.startsWith('text:')).join('|')).toMatchInlineSnapshot(
-      `"text:apify/instagram|text:Instagram scrape|text:$0.0012|text:p50 840 ms|text:running|text:running"`);
+      `"text:apify/instagram|text:Instagram scrape|text:$0.0012|text:p50 840 ms|text:running"`);
   });
 
   it('выход: 👋 600 мс, затем прозрачно', () => {
@@ -68,6 +69,8 @@ describe('tiles', () => {
   it('partial — скелетон без текста тела; пульс меняет прозрачность', () => {
     const a = recorder(); tileRenderers.Tool.draw(a.ctx, tool({}, true), 5000); // старт входа
     const b = recorder(); tileRenderers.Tool.draw(b.ctx, tool({}, true), 6000);
+    const c = recorder(); tileRenderers.Tool.draw(c.ctx, tool({}, true), 6400);
+    expect(b.alphas).not.toEqual(c.alphas);
     expect(b.texts.map((t) => t.text)).not.toContain('Instagram scrape');
     expect(b.ops.some((o) => o.startsWith('roundRect'))).toBe(true);
   });

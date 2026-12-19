@@ -3,9 +3,11 @@ export const W = 640;
 export const H = 360;
 export const SAFE = 24;
 export const MIN_PX = 24;
-export const C = { bg: '#0B0F1A', leader: '#22E39B', outsider: '#FF5370', neutral: '#8BA4FF', text: '#F5F7FF' } as const;
+// outsider (#FF5370) — для нетекстовых элементов (6.1:1 к фону); для ТЕКСТА и заливок под ним — outsiderText (9.6:1, AC-18).
+export const C = { bg: '#0B0F1A', leader: '#22E39B', outsider: '#FF5370', outsiderText: '#FF9BAB', neutral: '#8BA4FF', text: '#F5F7FF' } as const;
+export const MONO = 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace';
 const FAMILY = 'Inter';
-export const font = (px: number, weight: 400 | 700 = 400): string => `${weight} ${px}px ${FAMILY}, sans-serif`;
+export const font = (px: number, weight: 400 | 700 = 400, family = `${FAMILY}, sans-serif`): string => `${weight} ${px}px ${family}`;
 
 /** FontFace до первого кадра; base — URL каталога assets/fonts/. */
 export async function loadFonts(base = '/assets/fonts/'): Promise<void> {

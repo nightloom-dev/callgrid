@@ -8,7 +8,7 @@ export { loadFonts } from './tokens.ts';
 export { startExit, forget } from './anim.ts';
 
 const tool: TileRenderer<'Tool'> = {
-  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.name || 'tool', s.props.state, (c, b, n) => toolBody(c, b, n, s.props)),
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.name || 'tool', '', (c, b, n) => toolBody(c, b, n, s.props)),
 };
 const switchboard: TileRenderer<'MonidSwitchboard'> = {
   draw: (ctx, s, now) => drawFrame(ctx, s, now, 'Monid Switchboard', s.props.status, (c, b, n) => switchboardBody(c, b, n, s.props, s.key)),

@@ -8,10 +8,10 @@ const BODY: Box = { x: SAFE, y: SAFE + 40, w: W - 2 * SAFE, h: H - 2 * SAFE - 40
 
 /** Текст в ширину maxW: сначала уменьшаем кегль до MIN_PX, потом режем с «…». Возвращает кегль. */
 export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number,
-  px: number, weight: 400 | 700 = 400, color: string = C.text, align: CanvasTextAlign = 'left'): number {
+  px: number, weight: 400 | 700 = 400, color: string = C.text, align: CanvasTextAlign = 'left', family?: string): number {
   let size = px;
-  ctx.font = font(size, weight);
-  while (size > MIN_PX && ctx.measureText(text).width > maxW) ctx.font = font(--size, weight);
+  ctx.font = font(size, weight, family);
+  while (size > MIN_PX && ctx.measureText(text).width > maxW) ctx.font = font(--size, weight, family);
   let s = text;
   while (s.length > 1 && ctx.measureText(text).width > maxW) { s = s.slice(0, -1); text = `${s.trimEnd()}…`; }
   ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
@@ -50,6 +50,6 @@ export function drawFrame(ctx: CanvasRenderingContext2D, spec: TileSpec, now: nu
   fitText(ctx, title.slice(0, Math.ceil(title.length * t)), SAFE, SAFE + 28, W - 2 * SAFE, 28, 700, C.neutral);
   ctx.globalAlpha = easeOut(t);
   if (spec.partial) skeleton(ctx, BODY, now); else body(ctx, BODY, now);
-  fitText(ctx, footer, SAFE, H - SAFE - 4, W - 2 * SAFE, MIN_PX, 400, C.neutral);
+  if (footer) fitText(ctx, footer, SAFE, H - SAFE - 4, W - 2 * SAFE, MIN_PX, 400, C.neutral);
   ctx.globalAlpha = 1;
 }
