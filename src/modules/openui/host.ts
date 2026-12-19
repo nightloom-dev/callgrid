@@ -121,7 +121,7 @@ export function createHost(o: HostOptions) {
         r.binds = binds;
         recs.set(key, r);
         if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: неизменённые молчат; отложенный flush отменяем
-        const name = String(props.name ?? props.title ?? props.label ?? el.typeName).slice(0, 40);
+        const name = String(props.name || props.title || props.label || el.typeName).slice(0, 40); // пустое из EMPTY — не имя: бот без имени brain примет за человека
         const spec: TileSpec = { key, kind: r.kind, props: props as never, partial, displayName: name, role: 'view', order: i + 1 };
         const wait = r.lastAt + THROTTLE_MS - now;
         if (!partial || wait <= 0) emitTile(spec, r, sig, now);

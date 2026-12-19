@@ -75,7 +75,7 @@ describe('runtime-хост', () => {
     const h = mk();
     stream(h, 'root = Call([b])\nq = Query("prices", {}, {rows: []})\nb = BarChart(q.rows[0].t, ["a"], [1])\n');
     const first = upserts()[0]!;
-    expect(first.tile).toMatchObject({ partial: true, props: { title: '' } });
+    expect(first.tile).toMatchObject({ partial: true, props: { title: '' }, displayName: 'BarChart' }); // пустой title — не имя участника
     for (const u of upserts()) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
     await vi.runAllTimersAsync();
     h.dispose();
