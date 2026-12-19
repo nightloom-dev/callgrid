@@ -31,9 +31,10 @@ export interface Sessions {
   end(id: string, reason: string): void;
 }
 
-/** tiles → engine: рисует кадр плитки на canvas 640×360. */
+/** tiles → engine: рисует кадр плитки на canvas 640×360. `true`/void — анимация идёт, нужен следующий тик;
+ *  `false` — кадр статичный, движок перерисует плитку только по новому tile.upsert (ADR-0006). */
 export interface TileRenderer<K extends TileKind = TileKind> {
-  draw(ctx: CanvasRenderingContext2D, spec: TileSpec<K>, now: number): void;
+  draw(ctx: CanvasRenderingContext2D, spec: TileSpec<K>, now: number): boolean | void;
 }
 
 export type TileRendererMap = { [K in TileKind]: TileRenderer<K> };
