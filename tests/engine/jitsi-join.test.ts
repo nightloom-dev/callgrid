@@ -2,7 +2,7 @@
 import { EventEmitter } from 'node:events';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { LobbyDenied } from '../../src/modules/engine/core.ts';
-import { joinAsCanvasBot, knockAsTool } from '../../src/modules/engine/probe/jitsi-join.ts';
+import { joinAsCanvasBot, knockAsTool } from '../../src/modules/engine/jitsi-join.ts';
 
 const ev = { connection: { CONNECTION_ESTABLISHED: 'ce', CONNECTION_FAILED: 'cf' }, conference: { CONFERENCE_JOINED: 'j', CONFERENCE_FAILED: 'f' } };
 const errors = { conference: { MEMBERS_ONLY_ERROR: 'members', CONFERENCE_ACCESS_DENIED: 'denied' } };

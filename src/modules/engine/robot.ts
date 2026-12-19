@@ -2,8 +2,8 @@
 // Страница `robot.html` кладёт `window.robot`; логика без глобалов Jitsi (J приходит снаружи) — проверяется на фейке.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadScript } from './load-script.ts';
-import { jitsiConfig } from './probe/jitsi-config.ts';
-import { openConnection } from './probe/jitsi-join.ts';
+import { jitsiConfig } from './jitsi-config.ts';
+import { openConnection } from './jitsi-join.ts';
 
 export interface Robot {
   /** Имена стучащихся в лобби, ещё не впущенные и не отклонённые. */

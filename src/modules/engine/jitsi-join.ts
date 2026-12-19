@@ -1,8 +1,8 @@
 // Вход ботов в Jitsi с canvas как камерой. Браузерный код; живого Jitsi не было (docs/modules/engine.md «Не проверено»).
 // Подгрузка: <script src="https://<host>/libs/lib-jitsi-meet.min.js"> (R-24). Типы lib-jitsi-meet — свои, минимальные.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LobbyDenied } from '../core.ts';
-import { createVoice } from '../audio.ts';
+import { LobbyDenied } from './core.ts';
+import { createVoice } from './audio.ts';
 declare const JitsiMeetJS: any;
 
 let inited = false;
@@ -26,7 +26,7 @@ export async function openConnection(c: Pick<Cfg, 'domain' | 'muc' | 'serviceUrl
 
 async function connect(c: Cfg) {
   const conn = await (c.conn ?? openConnection(c));
-  const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false } });
+  const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false }, disableSimulcast: true });
   conf.setLastN(0); // боты никого не принимают (SPEC §6.1)
   conf.setDisplayName(c.name);
   return { conf, conn };

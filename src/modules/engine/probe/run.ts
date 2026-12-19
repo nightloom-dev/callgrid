@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
-import { jitsiConfig } from './jitsi-config.ts';
+import { jitsiConfig } from '../jitsi-config.ts';
 
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { jitsi: { type: 'string' }, room: { type: 'string' } } });
 const n = Number(positionals[0] ?? 8);
@@ -26,7 +26,7 @@ if (opt.jitsi) {
   await page.route(`${base}/__probe/**`, (r) => {
     const name = new URL(r.request().url()).pathname;
     if (name.endsWith('/counter.js')) return r.fulfill({ contentType: 'text/javascript', body: read('./counter.js') });
-    if (name.endsWith('/jitsi-join.js')) return r.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(read('./jitsi-join.ts')) });
+    if (name.endsWith('/jitsi-join.js')) return r.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(read('../jitsi-join.ts')) });
     return r.fulfill({ contentType: 'text/html', body: read('./jitsi.html').replace('src="/libs/', `src="${base}/libs/`) });
   });
   await page.goto(`${base}/__probe/`);
