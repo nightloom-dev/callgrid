@@ -23,6 +23,6 @@ export function createSynth(m: Monid, f: typeof fetch = fetch) {
     const o = typeof out === 'string' ? { audioBase64: out } : out;
     const audio = o.audioBase64 ? Buffer.from(o.audioBase64, 'base64')
       : o.audioUrl ? Buffer.from(await (await f(o.audioUrl, { signal })).arrayBuffer()) : undefined;
-    return audio && { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label: `🔊 ${c.providerName ?? c.provider}` };
+    return audio ? { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label: `🔊 ${c.providerName ?? c.provider}` } : null;
   };
 }
