@@ -59,4 +59,3 @@ export function createSpend(limits: Limits, daily: Daily) {
     board: () => ({ mode: mode(), capUsd: limits.sessionCapUsd, spentUsd: spent }),
   };
 }
-export type Spend = ReturnType<typeof createSpend>;
