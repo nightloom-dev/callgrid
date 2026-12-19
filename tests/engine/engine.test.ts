@@ -291,6 +291,7 @@ it('tile.remove привязанной плитки и tool.leave выводят
   const evs: BodyToBrain[] = [];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
   const page = await browser.newPage();
+  await page.clock.install(); // фейковые часы страницы: BADGE_MS проверяем перемоткой, не ожиданием
   await page.goto(`http://localhost:${h.port}/engine.html`);
   await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
   const knock = (id: string) => h.send('s1', { t: 'tool.knock', ts: 1, toolId: id, capability: 'c', displayName: `${id} · $0.0010`, priceUsd: 0.001, p50Ms: 1 });
@@ -302,8 +303,12 @@ it('tile.remove привязанной плитки и tool.leave выводят
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1']), { timeout: 5000 });
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ toolId: 't1' }]));
   h.send('s1', { t: 'tool.leave', ts: 1, toolId: 't2', badge: '$0.00 · empty' });
-  expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1']); // бейдж показывается, бот ещё на месте
-  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1', 'leave t2']), { timeout: 2000 }); // и уходит ≤ 2 с
+  const leaves = async () => (await logOf(page)).filter((l) => l.startsWith('leave'));
+  await logOf(page); // круг до страницы: tool.leave по локальному сокету уже обработан
+  await page.clock.fastForward(1400);
+  expect(await leaves()).toEqual(['leave t1']); // бейдж показывается, бот ещё на месте
+  await page.clock.fastForward(200);
+  await vi.waitFor(async () => expect(await leaves()).toEqual(['leave t1', 'leave t2'])); // и уходит через 1,5 с (≤ 2 с)
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'metrics').length).toBeGreaterThan(0), { timeout: 5000 });
   const m = evs.find((e) => e.t === 'metrics') as { frameMs?: number };
   expect(m.frameMs).toBeGreaterThanOrEqual(0);
