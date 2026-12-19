@@ -20,6 +20,10 @@ const fast = parseReplay(readFileSync(`${root}src/contracts/fixtures/scenario-a.
 const removeAt = fast.at(-1)!.at + 100;
 fast.push({ at: removeAt, msg: { t: 'tile.remove', ts: 1, key: 'sony', reason: 'program' } });
 
+// опросы: vibe — нативный создаётся, vibe2 — createPoll падает (запасной план: подсказка в чате)
+fast.push({ at: removeAt + 50, msg: { t: 'poll.open', ts: 1, pollKey: 'vibe', question: 'Vibe?', options: ['Food', 'Museums'] } });
+fast.push({ at: removeAt + 60, msg: { t: 'poll.open', ts: 1, pollKey: 'vibe2', question: 'Fail?', options: ['Yes', 'No'] } });
+
 let browser: Browser | undefined;
 let hub: Hub;
 let realHub: Hub;
@@ -42,9 +46,16 @@ beforeAll(async () => {
       window.kick = (key) => hooks[key].kick('moderator');
       window.mute = (key, m) => hooks[key].mute(m, 'moderator');
       window.chat = (key, text, priv) => hooks[key].chat(text, 'human', priv);
+      window.poll = (id, option) => hooks[id].poll(id, option, 'human');
+      window.react = (key, e) => hooks[key].react(e, 'human');
+      window.part = (key, joined, name) => hooks[key].part(joined, { participantId: 'h-' + name, name, moderator: false });
       const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
         voice: { stop: () => log.push('voice.stop ' + id), speaking: () => false, level: () => 0, close: () => {}, speak: async (u) => { log.push('speak ' + id + ' ' + u); } },
         say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
+        createPoll: async (p) => { if (p.pollKey === 'vibe2') throw new Error('no polls'); log.push('poll ' + p.pollKey); },
+        onPollAnswer: (cb) => { (hooks[id] ??= {}).poll = (_id, o, by) => cb('vibe', o, by); },
+        onReaction: (cb) => { (hooks[id] ??= {}).react = cb; },
+        onParticipant: (cb) => { (hooks[id] ??= {}).part = cb; },
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
@@ -294,6 +305,34 @@ it('сокет закрыт кодом 4000 replaced → клиент не пе�
   await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // второй клиент вытесняет первого
   await page.waitForTimeout(1200); // реальное время: пауза первой попытки 250 мс
   expect(await count()).toBe(2);
+  await page.close(); await h.close();
+}, 20_000);
+
+it('оператор: приветствие, опрос (нативный и запасной), ответы, реакции, human join/left без ботов', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const call = (f: string, ...a: unknown[]) => page.evaluate(([n, args]) => (window as unknown as Record<string, (...x: unknown[]) => void>)[n as string]!(...(args as unknown[])), [f, a]);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('poll vibe'), { timeout: 10_000 });
+  await vi.waitFor(async () => expect((await logOf(page)).some((l) => l.includes('Create a poll'))).toBe(true));
+  const log = await logOf(page);
+  expect(log.filter((l) => l.startsWith('say switchboard') && !l.includes('Tip:'))).toEqual([
+    'say switchboard Type what you want to compare or plan. Admit or deny tools in the lobby. Mute a filter, kick a card.',
+    'say switchboard Fail? Create a poll with options Yes / No, or just type one.']);
+  await call('poll', 'switchboard', 'Museums'); // нативный ответ
+  await call('chat', 'switchboard', 'no', false); // слово в чате при открытом vibe2
+  await call('chat', 'switchboard', 'compare headphones', false); // не вариант — запрос
+  await call('react', 'switchboard', '🔥');
+  await call('part', 'switchboard', true, 'Alex');
+  await call('part', 'switchboard', true, 'Bose QC Ultra'); // имя нашей плитки — не человек
+  await call('part', 'switchboard', false, 'Alex');
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'human.left')).toHaveLength(1));
+  expect(evs.filter((e) => e.t === 'poll.answered')).toMatchObject([{ pollKey: 'vibe', option: 'Museums', by: 'human' }, { pollKey: 'vibe2', option: 'No' }]);
+  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones' }]);
+  expect(evs.filter((e) => e.t === 'reaction')).toMatchObject([{ emoji: '🔥', from: 'human' }]);
+  expect(evs.filter((e) => e.t === 'human.joined' || e.t === 'human.left').map((e) => e.t === 'human.joined' || e.t === 'human.left' ? [e.t, e.name] : 0)).toEqual([['human.joined', 'Alex'], ['human.left', 'Alex']]);
   await page.close(); await h.close();
 }, 20_000);
 
