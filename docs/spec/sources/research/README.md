@@ -1,10 +1,10 @@
 # Burn The Chat (OpenUI Buildathon): вся информация по трекам
 
-Собрано 2026-12-16 с https://www.burnthechat.com/ (главная, все боковые панели, `config.js`), API лидерборда, документации OpenUI и репозитория `thesysdev/openui`. Документ — база для поиска идей и составления ТЗ.
+Собрано 2026-12-16 с https://www.burnthechat.com/ (главная, все боковые панели, `config.js`), API лидерборда (обновлён 2026-12-19 10:26 UTC), документации OpenUI и репозитория `thesysdev/openui`. Документ — база для поиска идей и составления ТЗ.
 
 Файлы рядом:
 
-- [leaderboard.md](leaderboard.md) — все 207 поданных проектов по трекам, с описанием и repo; [leaderboard.json](leaderboard.json) — сырые данные.
+- [leaderboard.md](leaderboard.md) — все 301 поданный проект по трекам (снимок 2026-12-19, новые с 16 декабря отмечены), с описанием и repo; [leaderboard.json](leaderboard.json) — сырые данные.
 - [ideator-vocab.md](ideator-vocab.md) — словари генератора идей организаторов по трекам (124 стека-кандидата для Renderer, 105 «поверхностей» для Wildcard, 40 сценариев для Application).
 - [openui/language.md](openui/language.md) — формальная спецификация OpenUI Lang 1.0 (из `spec/` репозитория). Рядом `overview.md`, `prompt.md` (формат LibrarySpec и генерация промпта), `conformance-fixtures-README.md` (как устроен набор тестов на соответствие).
 - [openui/openui-docs-full.txt](openui/openui-docs-full.txt) — вся документация openui.com одним файлом (llms-full.txt, 1.1 МБ), [openui/openui-docs-index.txt](openui/openui-docs-index.txt) — её оглавление.
@@ -33,7 +33,7 @@
 | Dec 21, 11:59 PM PT (= Dec 22, 07:59 UTC) | Конец голосования, судейство завершается |
 | Dec 22 | Объявление победителей (объявляют только победителей, баллы не публикуют) |
 
-На 2026-12-16 до дедлайна подачи осталось около 4,5 суток.
+На 2026-12-19 10:26 UTC до дедлайна подачи осталось около 45,5 часа.
 
 ---
 
@@ -121,28 +121,29 @@
 
 Community на странице integrations: Flutter (два пакета), HarmonyOS ArkUI, Elixir/Phoenix LiveView (два), Rails/Hotwire (ERB), .NET, Blazor, MudBlazor, Laravel, Python (genui-py, openui-server), Rust (engine-agnostic runtime `openui-rs`, парсер `openui-lang`), терминал (pi), VS Code (превью `.openui`), Telegram Mini App, Open WebUI, Nuxt UI, Inglorious Web, Preact (Kamod UI), assistant-ui, Volcengine ChatKit, Stream Chat iOS, Plotly, Convex, Handsontable, React Email, Material UI, ShadCN.
 
-Поданные на хакатон рендереры (70 проектов, часть стеков взята несколько раз):
+Поданные на хакатон рендереры (87 проектов на 2026-12-19, часть стеков взята несколько раз):
 
 | Стек | Проекты |
 |---|---|
-| Godot 4 | 6 штук |
+| Godot 4 | 7 штук (+ Godot в Wildcard «Worldsmith») |
 | Blender | 4 (плюс Blender в Application «Inkform») |
-| GPUI (Zed, Rust) | 4 |
-| Терминал/TUI | Go (2), Vim, Python Textual (2), Python TUI, terminal для Claude, Zig |
+| GPUI (Zed, Rust) | 5 |
+| Терминал/TUI | Go (2), Vim, Python Textual (2), Python TUI, terminal для Claude, Zig, Native Shell (NSH) |
 | Minecraft / Luanti | 3 (серверный без модов, город из блоков, Luanti) |
-| Qt | Qt6/PySide6, Qt Quick |
+| Qt | Qt6/PySide6, Qt Quick, Loomprint (Qt) |
 | Excel | 2 (+ FormulaBurn в Wildcard) |
 | Home Assistant | 2 |
 | Unity | UI Toolkit, uGUI |
 | LVGL (embedded) | 2 |
-| SolidJS | 1 (лидер трека, 781 голос) |
-| Прочее по одному | Figma/FigJam, web components (custom elements), Canvas+Rough.js, Canvas 2D ретро-консоль, Expo, LÖVE 2D, Drupal, WordPress/Gutenberg, Notion, Excalidraw, Obsidian, Jupyter, Emacs, Dear ImGui, GTK4, Avalonia, WPF, Python/Tk, PowerShell, Rune (2), Effect/UI, Three.js/WebXR, RealityKit, PICO Spatial, AppKit, Telegram Loom, NaxUI, MoUI, видео (fframes), векторная графика (Egaku) |
+| SolidJS | 1 (лидер трека, 1,309 голосов) |
+| Python-десктоп | Tk/Tkinter (2), Dear PyGui, Gradio |
+| Прочее (по одному, если не указано) | JavaFX (OpenUI/FX, 328 голосов), Nintendo 3DS, FLTK (C++), RPG Maker MV, World of Warcraft add-on (Lua), MyGo, моушн-графика (Kintax), 3D-миссия (OpenUI Spatial), Figma/FigJam (2), Three.js и WebXR (2), web components (custom elements), Canvas+Rough.js, Canvas 2D ретро-консоль, Expo, LÖVE 2D, Drupal, WordPress/Gutenberg, Notion, Excalidraw, Obsidian, Jupyter, Emacs, Dear ImGui, GTK4, Avalonia, WPF, PowerShell, Rune (2), Effect/UI, RealityKit, PICO Spatial, AppKit, Telegram Loom, NaxUI, MoUI, видео (fframes), векторная графика (Egaku) |
 
-#### Стеки из списка организаторов, которые на 2026-12-16 никто не взял
+#### Стеки из списка организаторов, которые на 2026-12-19 никто не взял
 
-Из 124 стеков-кандидатов в генераторе идей ([ideator-vocab.md](ideator-vocab.md), слот `K`) свободными выглядят:
+Из 124 стеков-кандидатов в генераторе идей ([ideator-vocab.md](ideator-vocab.md), слот `K`) на 2026-12-19 свободными выглядят:
 
-- **Игровые движки и игры:** Unreal UMG, Bevy, Roblox, Playdate SDK, Ren'Py, PICO-8, Phaser, RPG Maker, Twine, GameMaker, Defold, MonoGame, Pygame, Garry's Mod, Factorio mods, Stardew Valley mods, World of Warcraft add-ons, GBA homebrew, Scratch extensions.
+- **Игровые движки и игры:** Unreal UMG, Bevy, Roblox, Playdate SDK, Ren'Py, PICO-8, Phaser, Twine, GameMaker, Defold, MonoGame, Pygame, Garry's Mod, Factorio mods, Stardew Valley mods, GBA homebrew, Scratch extensions. (RPG Maker и World of Warcraft add-ons заняли 17–19 декабря.)
 - **Десктоп и ОС:** WinUI 3, egui, Slint, Rainmeter, macOS menu bar, GNOME Shell extensions, KDE Plasma widgets, Hammerspoon, Raycast extensions.
 - **Редакторы и инструменты:** Neovim (если не считать занятым vi), Helix, JetBrains plugins, Zed extensions, Logseq, Tiptap, tmux status bars, Zellij plugins, k9s.
 - **Embedded и железо:** MicroPython on a Pico, Flipper Zero, Arduino + TFT, ESP32 + e-paper, Raspberry Pi kiosk, Zephyr RTOS, ESPHome, Garmin Connect IQ, Apple Watch complications, Wear OS tiles.
@@ -191,7 +192,7 @@ Community на странице integrations: Flutter (два пакета), Har
 
 **Примеры организаторов:** видеоредактор с боковой панелью на OpenUI (in-house), Curio — читалка, объясняющая любое слово (community, https://curio-landing-phi.vercel.app), inbox, превращающийся в to-do доску (concept), trip planner, собирающий маршрут (in-house, https://www.openui.com/demo/trip-planner/planner). Ещё демо: https://www.openui.com/demos.
 
-**Конкуренция:** самый людный трек, 112 проектов. Топ по голосам: Wat (терминальный помощник, 868), RackSmith (аудио-треки, 333), PorchLight (выписка из больницы по фото, 303), Austere-axi (ревью работы coding-агента, 266), Sensei (визуальный тьютор, 252), Simulation Lab (физические эксперименты, 229). Уже много: финансы и бюджеты, трип-планнеры, учёба и квизы, дашборды для coding-агентов, SQL/данные, решения «что выбрать», юридические документы, 3D-студии.
+**Конкуренция:** самый людный трек, 173 проекта на 2026-12-19 (+61 за три дня). Топ по голосам: Wat (терминальный помощник, 1,627), Simulation Lab (физические эксперименты, 567), RackSmith (аудио-треки, 438), PorchLight (выписка из больницы по фото, 393), Sensei (визуальный тьютор, 391), Austere-axi (ревью работы coding-агента, 390), RedlineBench (редлайн контрактов, 350). Уже много: финансы и бюджеты, трип-планнеры, учёба и квизы, дашборды для coding-агентов, SQL/данные, решения «что выбрать», юридические документы, 3D-студии.
 
 ---
 
@@ -222,7 +223,9 @@ Community на странице integrations: Flutter (два пакета), Har
 
 **Примеры организаторов:** Endless Craft — 3D-мир, нарисованный OpenUI (Minecraft, https://github.com/vishxrad/openui-minecraft), крошечный настольный экран для coding-агента (https://github.com/knoopx/waveshare-genui), Pixel Atelier — модель рисует попиксельно (https://github.com/AbhinRustagi/pixel-artist), дверь холодильника (concept). «Любимый пример» организаторов ведёт на Rick Roll.
 
-**Конкуренция:** самый пустой трек, 25 проектов, медиана 2 голоса. Топ: Burn The Cartridge (OpenUI по Link Cable в ROM Game Boy, 303), kui (ОС на Rust, где Gemini пишет OpenUI-приложения, 156), OpenUI Phosphor (осциллограф + синтезатор, 127), Splitwire (кооп-хейст на двух консолях, 92), Clamshell (крышка MacBook как зум детализации, 66). Уже есть: DOOM, DNS-пакеты, печатная плата RP2040/KiCad, вебкамера, окна ОС как контролы, ESP32 OLED, VR-хижина, бумага через AR.
+**Конкуренция (2026-12-19):** самый пустой трек, 41 проект (+16 за три дня), медиана 2 голоса. Топ: Burn The Cartridge (OpenUI по Link Cable в ROM Game Boy, 373), kui (ОС на Rust, где Gemini пишет OpenUI-приложения, 282), Sensei Ink (Chrome-расширение, превращающее страницы в мангу, 214), OpenUI Phosphor (осциллограф + синтезатор, 205), Splitwire (кооп-хейст на двух консолях, 199), CalmOS on Kindle (старый Kindle как домашний пульт и читалка, Monid, 187, новый), Screenless Computer (голосовой компьютер, строящий интерфейс по ходу речи, 168, новый), Clamshell (крышка MacBook как зум детализации, 130).
+
+Уже заняты поверхности и идеи: Game Boy, DOOM, DNS-пакеты, печатная плата RP2040/KiCad, вебкамера, окна ОС как контролы, ESP32 OLED, VR-хижина, бумага через AR, Kindle, голос без экрана, RollerCoaster Tycoon 2, Football Manager, десктопный питомец на Windows, шрифт с OpenType-правилами, рисующий OpenUI, передача экранов звуком на телефон без интернета (Cicada), кнопочный телефон через SMS (Revive), Android-лаунчер, круглый кухонный экран с тепловизором, гоночный симулятор, игра-вождение по своей улице, **чековый принтер** (Expense Claim Court, пример организаторов уже взят), жесты руками через камеру, рисованные кнопки (PaperOS Duet), гравитационная лаборатория в Godot, Excel-формулы (FormulaBurn), синтезатор Eurorack (Patchbay).
 
 ---
 
@@ -290,20 +293,20 @@ npx @openuidev/cli@latest create
 
 ## 8. Наблюдения по лидерборду для выбора трека
 
-Снято 2026-12-16, 207 проектов:
+Снято 2026-12-19 10:26 UTC, 301 проект (на 2026-12-16 было 207, за три дня +94):
 
 | Трек | Проектов | Сумма голосов | Медиана | ≥50 голосов | 0 голосов |
 |---|---|---|---|---|---|
-| Renderer | 70 | 1,876 | 1 | 7 | 24 |
-| Application | 112 | 3,433 | 1 | 13 | 39 |
-| Wildcard | 25 | 834 | 2 | 6 | 9 |
+| Renderer | 87 | 3,399 | 1 | 8 | 28 |
+| Application | 173 | 5,751 | 1 | 14 | 85 |
+| Wildcard | 41 | 1,820 | 2 | 8 | 16 |
 
-- Голоса сильно сконцентрированы: у большинства проектов 0–5 голосов, у лидеров сотни. Hottest Build почти наверняка уйдёт одному из текущих лидеров (Wat 868, openui-solid 781).
+- Голоса сильно сконцентрированы: у большинства проектов 0–5 голосов, у лидеров сотни. Hottest Build почти наверняка уйдёт одному из текущих лидеров (Wat 1,627, openui-solid 1,309).
 - Трековые призы решают судьи, а не голоса. Голоса влияют только на PS5-бандл.
-- **Wildcard** — меньше всего конкурентов (25) при призе того же уровня. Треть оценки — реакция зрителей, значит важны вирусное демо и «зачем вы это сделали».
-- **Renderer** — 70 подач, но много повторов (Godot ×6, Blender ×4, GPUI ×4). Свободный стек + проход conformance-набора + полный порт компонентов + установка одной командой выделяются. Несколько авторов подали по 5–12 проектов массово, качество у них неровное.
+- **Wildcard** — меньше всего конкурентов (41) при призе того же уровня. Но трек растёт быстрее всех в процентах: +16 за три дня (+64%), к дедлайну подач будет больше. Треть оценки — реакция зрителей, значит важны вирусное демо и «зачем вы это сделали».
+- **Renderer** — 87 подач, но много повторов (Godot ×7, GPUI ×5, Blender ×4). Свободный стек + проход conformance-набора + полный порт компонентов + установка одной командой выделяются. Несколько авторов подали по 5–12 проектов массово, качество у них неровное.
 - **Application** — самый людный трек, выигрывать придётся полировкой и реальной пользой в узкой нише.
-- Приз Monid $1,500 суммируется с трековым. Monid упоминают в описании только 8 из 207 проектов: Where Science Happens (207 голосов), OpenUI Blender Renderer, Blender Lang, OpenUI Console, Patchbay, OpenUI runs DOOM, Dungeon Shopkeeper, Afteryear.
+- Приз Monid $1,500 суммируется с трековым. Monid упоминают 29 из 301 проекта (было 8 из 207), конкуренция за этот приз выросла. Заметные: OpenUI/FX (Renderer, 328 голосов), Where Science Happens (Application, 282), CalmOS on Kindle (Wildcard, 187). В Wildcard ещё Patchbay, OpenUI runs DOOM, ONE STAR, ECLIPSE, Expense Claim Court, Revive.
 
 ---
 

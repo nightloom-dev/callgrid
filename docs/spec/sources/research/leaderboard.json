@@ -1,303 +1,366 @@
 [
  {
   "rank": 1,
-  "upvotes": 868,
+  "upvotes": 1627,
   "track": "application",
   "title": "Wat: Make the terminal fun & useful again",
   "description": "Type wat when a command fails and you have ZERO interest in learning why. Type wat when you lost the folder for the project due TOMORROW. Type wat when that clip NEEDS to be a gif. Type wat to see EXACTLY what's eating your storage and clear it. You get one screen with real buttons, not a chat, and nothing changes until you click. Built on OpenUI.",
   "maker": "Chloe Valesquez",
   "repo": "https://github.com/ChloeVPin/Wat",
   "demo": "https://youtu.be/Pt3i9GXBMpw",
-  "id": "b469ae5d-e6dd-4a2e-9122-d5863585abfb"
+  "id": "b469ae5d-e6dd-4a2e-9122-d5863585abfb",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 2,
-  "upvotes": 781,
+  "upvotes": 1309,
   "track": "renderer",
   "title": "openui-solid",
   "description": "Solid 2 renderer for OpenUI Lang: streams model answers into native Solid components. Passes OpenUI's 12 interaction conformance cases, ports all 82 standard components, live demo chat included.",
   "maker": "Sid",
   "repo": "https://github.com/MandalorianBatman/openui-solid",
   "demo": "https://youtu.be/Ajjdoav0KUE",
-  "id": "d6d88cae-30c3-40dc-afe1-b858f154b7cb"
+  "id": "d6d88cae-30c3-40dc-afe1-b858f154b7cb",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 3,
-  "upvotes": 333,
-  "track": "application",
-  "title": "RackSmith - Build live audio tracks that you can tweak!",
-  "description": "Try RackSmith at https://racksmith.pranavkarra.me/ and type “Make a French house beat.” OpenUI streams in a rack of effects you can play with as the beat runs. Then ask it to put the whole club underwater.",
-  "maker": "Pranav Karra",
-  "repo": "https://github.com/Pranav-Karra-3301/racksmith",
-  "demo": "https://youtu.be/I78GvmIQpF0",
-  "id": "106d6519-8291-41f1-9cb3-dde65cc5aaa8"
- },
- {
-  "rank": 4,
-  "upvotes": 303,
-  "track": "wildcard",
-  "title": "Burn The Cartridge (openui-gb)",
-  "description": "Streams OpenUI Lang 1.0 over a 1989 Game Boy Link Cable (0xFF01/0xFF02 serial, 8192 baud) into a 32 KB DMG-01 .gb ROM. Renders cards, bar charts, sparklines & live controls in 8 KB WRAM + 160x144 LCD + 4-ch DMG chiptune audio, clocking D-Pad/A actions (0x5A) back up the cable. Play live & get openui.gb: https://mevlanayalcin.github.io/openui-gb/",
-  "maker": "Mevlana Yalcin",
-  "repo": "https://github.com/mevlanayalcin/openui-gb",
-  "demo": "https://raw.githubusercontent.com/mevlanayalcin/openui-gb/main/demo/openui_gb_demo.mp4",
-  "id": "9b210377-8892-4355-9cdc-769e7068e0e1"
- },
- {
-  "rank": 5,
-  "upvotes": 303,
-  "track": "application",
-  "title": "PorchLight",
-  "description": "When Dad came home from the hospital, all I had was one sheet of paper. Porchlight reads it from a single photo, checks it against what he already takes, and marks what's new, changed or stopped, plus what the sheet missed. Nothing goes in until I tick it. Then it's just today's doses, refills before we run out, and a brief for his doctor. It never guesses a dose",
-  "maker": "Raditsss",
-  "repo": "https://github.com/Nalen518/PorchLight",
-  "demo": "https://youtu.be/GhsrFzIqwgc",
-  "id": "1f614f79-29a2-43ee-a741-b35bbb8246c6"
- },
- {
-  "rank": 6,
-  "upvotes": 266,
-  "track": "application",
-  "title": "Austere-axi",
-  "description": "Review your AI coding agent's work on a page, not in chat",
-  "maker": "Sid",
-  "repo": "https://github.com/MandalorianBatman/austere-axi",
-  "demo": "https://youtu.be/nr_flbbn-kQ",
-  "id": "67e3af4c-5936-4d43-b008-52ae74b2d0ac"
- },
- {
-  "rank": 7,
-  "upvotes": 252,
-  "track": "application",
-  "title": "Sensei : AI tutor that answers with a visual lesson instead of a wall of text",
-  "description": "It illustrated panels, a notebook and a key takeaway, built live with OpenUI in manga, professional or storybook style.",
-  "maker": "Shreyash Mandlapure",
-  "repo": "https://github.com/MShreyash09/Sensei/tree/main/sensei",
-  "demo": "https://youtu.be/nqCDcA_o3hM",
-  "id": "efd8b366-3f9d-4079-a04a-6277b4094e56"
- },
- {
-  "rank": 8,
-  "upvotes": 249,
-  "track": "renderer",
-  "title": "OpenUi-Texual",
-  "description": "openui-textual is a pure-Python renderer for OpenUI Lang. It lets Python AI agents answer with real, interactive UI instead of walls of text: charts, tables, forms, and buttons that build themselves live in the terminal as the model streams. No JavaScript needed. It passes 100% of OpenUI's official conformance tests.",
-  "maker": "Varun Singh",
-  "repo": "https://github.com/ivarunchaudhary/openui-textual",
-  "demo": "https://youtu.be/J-SyRs-ByEY",
-  "id": "0be7fbce-853d-456f-ae5c-4ec2b8b7f245"
- },
- {
-  "rank": 9,
-  "upvotes": 240,
-  "track": "renderer",
-  "title": "openui-go",
-  "description": "Native Go TUI renderer for OpenUI Lang 1.0",
-  "maker": "Jasmin Thakor",
-  "repo": "https://github.com/Nirikshak01/openui-go.git",
-  "demo": "https://x.com/Nirikshak01/status/2130488122433786095",
-  "id": "255f0c4e-4d94-4d27-b371-6132b0775578"
- },
- {
-  "rank": 10,
-  "upvotes": 229,
+  "upvotes": 567,
   "track": "application",
   "title": "Simulation Lab",
   "description": "Ask any science question and an AI builds a real, running physics experiment you can poke. Each answer is a mission: predict first, drag sliders, beat a challenge, earn XP and badges. Invent your own mission, launch a rocket, then remix it: what about on the Moon? Built on OpenUI.",
   "maker": "Zed",
   "repo": "https://github.com/harshkasat/simulation-lab",
   "demo": "https://www.youtube.com/watch?v=QHOhB1_yuDo",
-  "id": "6a5cb072-0af0-4a59-9594-02a0df205b54"
+  "id": "6a5cb072-0af0-4a59-9594-02a0df205b54",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 11,
-  "upvotes": 207,
-  "track": "application",
-  "title": "Where Science Happens",
-  "description": "Ask where the world does research: OpenUI renders maps, rankings, trends and country profiles from OpenAlex data, in English and Bahasa Indonesia. Monid adds the live web: the agent calls Monid tools for news, YouTube videos and a Reddit + X discussion pulse; tap a country for local news. Every Monid card shows its receipt. Pinned endpoints, maxCost and caching keep a new topic near $0.0001.",
-  "maker": "Novita Komalasari",
-  "repo": "https://github.com/novitakomalasari09-glitch/where-science-happens",
-  "demo": "https://youtu.be/dTUwWy-3N-g",
-  "id": "d9e7a58b-6062-4d80-829d-dc7121d1317e"
- },
- {
-  "rank": 12,
-  "upvotes": 198,
+  "rank": 4,
+  "upvotes": 491,
   "track": "renderer",
-  "title": "openui-vi",
-  "description": "Vim-native terminal renderer for OpenUI Lang",
-  "maker": "Jasmin Thakor",
-  "repo": "https://github.com/Nirikshak01/openui-vi.git",
-  "demo": "https://x.com/Nirikshak01/status/2130452052975526291",
-  "id": "2d397378-eaf4-40ab-b307-11afd3ca7942"
+  "title": "OpenUi-Texual",
+  "description": "openui-textual is a pure-Python renderer for OpenUI Lang. It lets Python AI agents answer with real, interactive UI instead of walls of text: charts, tables, forms, and buttons that build themselves live in the terminal as the model streams. No JavaScript needed. It passes 100% of OpenUI's official conformance tests.",
+  "maker": "Varun Singh",
+  "repo": "https://github.com/ivarunchaudhary/openui-textual",
+  "demo": "https://youtu.be/J-SyRs-ByEY",
+  "id": "0be7fbce-853d-456f-ae5c-4ec2b8b7f245",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 13,
-  "upvotes": 178,
+  "rank": 5,
+  "upvotes": 438,
+  "track": "application",
+  "title": "RackSmith - Build live audio tracks that you can tweak!",
+  "description": "Try RackSmith at https://racksmith.pranavkarra.me/ and type “Make a French house beat.” OpenUI streams in a rack of effects you can play with as the beat runs. Then ask it to put the whole club underwater.",
+  "maker": "Pranav Karra",
+  "repo": "https://github.com/Pranav-Karra-3301/racksmith",
+  "demo": "https://youtu.be/I78GvmIQpF0",
+  "id": "106d6519-8291-41f1-9cb3-dde65cc5aaa8",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 6,
+  "upvotes": 393,
+  "track": "application",
+  "title": "PorchLight",
+  "description": "When Dad came home from the hospital, all I had was one sheet of paper. Porchlight reads it from a single photo, checks it against what he already takes, and marks what's new, changed or stopped, plus what the sheet missed. Nothing goes in until I tick it. Then it's just today's doses, refills before we run out, and a brief for his doctor. It never guesses a dose",
+  "maker": "Raditsss",
+  "repo": "https://github.com/Nalen518/PorchLight",
+  "demo": "https://youtu.be/GhsrFzIqwgc",
+  "id": "1f614f79-29a2-43ee-a741-b35bbb8246c6",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 7,
+  "upvotes": 391,
+  "track": "application",
+  "title": "Sensei : AI tutor that answers with a visual lesson instead of a wall of text",
+  "description": "It illustrated panels, a notebook and a key takeaway, built live with OpenUI in manga, professional or storybook style.",
+  "maker": "Shreyash Mandlapure",
+  "repo": "https://github.com/MShreyash09/Sensei/tree/main/sensei",
+  "demo": "https://youtu.be/nqCDcA_o3hM",
+  "id": "efd8b366-3f9d-4079-a04a-6277b4094e56",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 8,
+  "upvotes": 390,
+  "track": "application",
+  "title": "Austere-axi",
+  "description": "Review your AI coding agent's work on a page, not in chat",
+  "maker": "Sid",
+  "repo": "https://github.com/MandalorianBatman/austere-axi",
+  "demo": "https://youtu.be/nr_flbbn-kQ",
+  "id": "67e3af4c-5936-4d43-b008-52ae74b2d0ac",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 9,
+  "upvotes": 373,
+  "track": "wildcard",
+  "title": "Burn The Cartridge (openui-gb)",
+  "description": "Streams OpenUI Lang 1.0 over a 1989 Game Boy Link Cable (0xFF01/0xFF02 serial, 8192 baud) into a 32 KB DMG-01 .gb ROM. Renders cards, bar charts, sparklines & live controls in 8 KB WRAM + 160x144 LCD + 4-ch DMG chiptune audio, clocking D-Pad/A actions (0x5A) back up the cable. Play live & get openui.gb: https://mevlanayalcin.github.io/openui-gb/",
+  "maker": "Mevlana Yalcin",
+  "repo": "https://github.com/mevlanayalcin/openui-gb",
+  "demo": "https://raw.githubusercontent.com/mevlanayalcin/openui-gb/main/demo/openui_gb_demo.mp4",
+  "id": "9b210377-8892-4355-9cdc-769e7068e0e1",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 10,
+  "upvotes": 350,
   "track": "application",
   "title": "RedlineBench",
   "description": "Direct-manipulation contract redline workbench on OpenUI",
   "maker": "M. Rizki Algipari",
   "repo": "https://github.com/Ridzz05/redlinebench",
   "demo": "https://youtu.be/RFESQ9ydA9g",
-  "id": "dc9c15d8-6661-4ce5-b9a2-86ccfd34abbe"
+  "id": "dc9c15d8-6661-4ce5-b9a2-86ccfd34abbe",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 11,
+  "upvotes": 328,
+  "track": "renderer",
+  "title": "OpenUI/FX: OpenUI Lang rendered natively in JavaFX",
+  "description": "A native JavaFX renderer for OpenUI Lang, on Maven Central. Model output streams into real JavaFX controls with no WebView, and forms stay typeable while they stream. All 82 standard components, 59/59 and 12/12 fixtures, 291,490 streamed states checked against the TypeScript reference, 3,345 tests. On one Monid key, an answer desk asks Gemini, pulls paid data and shows what each answer cost.",
+  "maker": "Aniruddh",
+  "repo": "https://github.com/icantcodefyi/openui-javafx",
+  "demo": "https://www.youtube.com/watch?v=kqVMOjtfrvI",
+  "id": "3f671a68-5737-4a19-9fa7-bae9d768b263",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 12,
+  "upvotes": 304,
+  "track": "renderer",
+  "title": "openui-go",
+  "description": "Native Go TUI renderer for OpenUI Lang 1.0",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/openui-go.git",
+  "demo": "https://x.com/Nirikshak01/status/2130488122433786095",
+  "id": "255f0c4e-4d94-4d27-b371-6132b0775578",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 13,
+  "upvotes": 282,
+  "track": "application",
+  "title": "Where Science Happens",
+  "description": "Ask where the world does research: OpenUI renders maps, rankings, trends and country profiles from OpenAlex data, in English and Bahasa Indonesia. Monid adds the live web: the agent calls Monid tools for news, YouTube videos and a Reddit + X discussion pulse; tap a country for local news. Every Monid card shows its receipt. Pinned endpoints, maxCost and caching keep a new topic near $0.0001.",
+  "maker": "Novita Komalasari",
+  "repo": "https://github.com/novitakomalasari09-glitch/where-science-happens",
+  "demo": "https://youtu.be/dTUwWy-3N-g",
+  "id": "d9e7a58b-6062-4d80-829d-dc7121d1317e",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 14,
-  "upvotes": 156,
+  "upvotes": 282,
   "track": "wildcard",
   "title": "kui",
   "description": "a Rust OS where Gemini 4 Neon writes OpenUI apps that run on the desktop. Ask for a new audio control, try it in the VM, and keep it across reboots.",
   "maker": "Overless",
   "repo": "https://github.com/zeyadhost/kui",
   "demo": "https://youtu.be/F1XyUmqx_Dg",
-  "id": "f0910e2a-63fe-4180-8d26-2dbf78d54237"
+  "id": "f0910e2a-63fe-4180-8d26-2dbf78d54237",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 15,
-  "upvotes": 127,
-  "track": "wildcard",
-  "title": "OpenUI Phosphor",
-  "description": "An analog CRT oscilloscope & modular Web Audio synthesizer renderer for OpenUI Lang.",
-  "maker": "Jaw Gattus",
-  "repo": "https://github.com/Haseo97/openui-phosphor",
-  "demo": "https://x.com/alberngdri/status/2130949343788335578",
-  "id": "226be831-faf4-40d2-81b0-75414c4dd74f"
+  "upvotes": 269,
+  "track": "renderer",
+  "title": "openui-vi",
+  "description": "Vim-native terminal renderer for OpenUI Lang",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/openui-vi.git",
+  "demo": "https://x.com/Nirikshak01/status/2130452052975526291",
+  "id": "2d397378-eaf4-40ab-b307-11afd3ca7942",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 16,
-  "upvotes": 124,
-  "track": "application",
-  "title": "AGENT FLEET: Less Tab Switching. More Shipping",
-  "description": "Agent Fleet is an OpenUI-powered command center that turns natural language into interactive dashboards to monitor coding agents, investigate token spikes, manage budgets, and hand off work between agents.",
-  "maker": "Sameer B",
-  "repo": "https://github.com/sameerbandaru/agent-fleet",
-  "demo": "https://youtu.be/vbSHNQ-DAEU",
-  "id": "d99c2500-a29d-486c-85e7-883e1c716bd2"
- },
- {
-  "rank": 17,
-  "upvotes": 92,
-  "track": "renderer",
-  "title": "harmony-openui",
-  "description": "Generative UI for HarmonyOS — a community OpenUI adapter that turns AI responses into interactive native ArkUI interfaces",
-  "maker": "yulong he",
-  "repo": "https://github.com/hreyulog/harmony-openui",
-  "demo": "https://youtu.be/j7fcuHwPiDg",
-  "id": "01ccabae-040d-46d9-80a9-7a84f9624a1c"
- },
- {
-  "rank": 18,
-  "upvotes": 92,
-  "track": "wildcard",
-  "title": "Splitwire",
-  "description": "Split-screen co-op heist where one live OpenUI Lang doc powers both consoles. and an AST verifier blocks an adversarial AI from rigging the game mid-round.",
-  "maker": "Pranav Karra",
-  "repo": "https://github.com/Pranav-Karra-3301/splitwire",
-  "demo": "https://youtu.be/NpAl0cCINUU",
-  "id": "4bce3ad9-e484-49a1-a41a-c749addfe3d3"
- },
- {
-  "rank": 19,
-  "upvotes": 89,
-  "track": "application",
-  "title": "HOLOLAB",
-  "description": "HOLOLAB is an interactive 3D holographic CAD workbench powered by OpenUI Lang, Three.js, and UnrealBloomPass. Instead of a 2D chat box, AI streams live 3D scenes paired with tailored click-and-drag inspection controls so users manipulate models directly instead of typing prompts.",
-  "maker": "Jasmin Thakor",
-  "repo": "https://github.com/Nirikshak01/hololab.git",
-  "demo": "https://x.com/Nirikshak01/status/2131024122062999584",
-  "id": "4ada78a0-3994-4cf2-a7da-f285f8e88f8c"
- },
- {
-  "rank": 20,
-  "upvotes": 89,
-  "track": "application",
-  "title": "VoxelForge",
-  "description": "An interactive 3D voxel studio powered by streaming OpenUI Lang (~97% fewer tokens than JSON). Generate, morph, sculpt, paint, and shatter voxel models live in the browser, with instant code editing and .openui, .obj, and .png export.",
-  "maker": "Jasmin Thakor",
-  "repo": "https://github.com/Nirikshak01/voxelforge.git",
-  "demo": "https://x.com/Nirikshak01/status/2131371403559764108",
-  "id": "5c4df037-5478-496c-8008-a8917355ee1f"
- },
- {
-  "rank": 21,
-  "upvotes": 76,
-  "track": "application",
-  "title": "Wayfare",
-  "description": "Wayfare is an AI trip planner where every answer is a live screen, not a chat: a boarding-pass itinerary, a day-by-day route with Swap, a budget that adds itself up, and one-tap replanning when the day changes. Built with OpenUI.",
-  "maker": "Syeed Talha",
-  "repo": "https://github.com/Syeed-MD-Talha/Wayfare-trip-planner",
-  "demo": "https://youtu.be/ssr-RcFD8kQ",
-  "id": "de452358-176a-417c-923f-43cc935e1f1e"
- },
- {
-  "rank": 22,
-  "upvotes": 74,
-  "track": "renderer",
-  "title": "gpui-openui — OpenUI Lang, natively in GPUI (Windows-first)",
-  "description": "A native GPUI renderer for OpenUI Lang: all 82 standard components draw live as the model streams, on Windows/macOS/Linux, installable with a single cargo dependency - no webview, no JavaScript.",
-  "maker": "Sameer B",
-  "repo": "https://github.com/sameerbandaru/gpui-openui",
-  "demo": "https://youtu.be/oOAq8wvoWz0?si=l9KxgXFbKQ41zgYy",
-  "id": "080b1e6f-ee19-47e8-9893-837aad39a04b"
- },
- {
-  "rank": 23,
-  "upvotes": 70,
-  "track": "application",
-  "title": "ActionBox",
-  "description": "Burn the backlog, not the chat. - https://actionbox.tech/",
-  "maker": "Amit",
-  "repo": "https://github.com/amit-ksh/actionbox",
-  "demo": "https://youtu.be/uNAFb4dwRCw",
-  "id": "f3cfc38c-e96a-4a00-b35d-9c97bf058f3a"
- },
- {
-  "rank": 24,
-  "upvotes": 66,
-  "track": "wildcard",
-  "title": "Clamshell",
-  "description": "Your MacBook's lid is the zoom. Ask anything and the AI writes one answer four ways in OpenUI Lang: close the lid for a one-line TL;DR, half open for the brief, open for the full answer, push it back for an unhinged version. Tilt to pick a question, nod the lid to ask. No buttons, just the hinge.",
-  "maker": "Shaheer",
-  "repo": "https://github.com/ShaheerSaud2004/clamshell",
-  "demo": "https://www.youtube.com/watch?v=Fzg1u51C--k",
-  "id": "a733a3be-419e-47c1-9148-24e42f6e241d"
- },
- {
-  "rank": 25,
-  "upvotes": 57,
-  "track": "renderer",
-  "title": "openui-gpui",
-  "description": "A native GPUI renderer for OpenUI Lang: pages build as the model streams, with all 82 standard components, in Zed's Rust UI framework.",
-  "maker": "Jimmy Yao",
-  "repo": "https://github.com/haowjy/openui-gpui",
-  "demo": "https://www.youtube.com/watch?v=YRjOtFPjAPY",
-  "id": "086962d8-5ba9-4591-a219-622fcb40c8d8"
- },
- {
-  "rank": 26,
-  "upvotes": 57,
+  "upvotes": 214,
   "track": "wildcard",
   "title": "Sensei Ink — The Internet Is Just Chapter One",
   "description": "A Chrome extension that transforms webpages into interactive manga and handwritten journals using OpenUI. Drag an ink line, generate contextual AI illustrations, switch between monochrome and color, and turn pages like a real book.",
   "maker": "Shreyash Mandlapure",
   "repo": "https://github.com/MShreyash09/sensei-ink",
   "demo": "https://youtu.be/GqIS96B2AI8",
-  "id": "b4426f47-0faa-4748-8225-d56eeec6a8e7"
+  "id": "b4426f47-0faa-4748-8225-d56eeec6a8e7",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 17,
+  "upvotes": 205,
+  "track": "wildcard",
+  "title": "OpenUI Phosphor",
+  "description": "An analog CRT oscilloscope & modular Web Audio synthesizer renderer for OpenUI Lang.",
+  "maker": "Jaw Gattus",
+  "repo": "https://github.com/Haseo97/openui-phosphor",
+  "demo": "https://x.com/alberngdri/status/2130949343788335578",
+  "id": "226be831-faf4-40d2-81b0-75414c4dd74f",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 18,
+  "upvotes": 203,
+  "track": "application",
+  "title": "AGENT FLEET: Less Tab Switching. More Shipping",
+  "description": "Agent Fleet is an OpenUI-powered command center that turns natural language into interactive dashboards to monitor coding agents, investigate token spikes, manage budgets, and hand off work between agents.",
+  "maker": "Sameer B",
+  "repo": "https://github.com/sameerbandaru/agent-fleet",
+  "demo": "https://youtu.be/vbSHNQ-DAEU",
+  "id": "d99c2500-a29d-486c-85e7-883e1c716bd2",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 19,
+  "upvotes": 202,
+  "track": "renderer",
+  "title": "harmony-openui",
+  "description": "Generative UI for HarmonyOS — a community OpenUI adapter that turns AI responses into interactive native ArkUI interfaces",
+  "maker": "yulong he",
+  "repo": "https://github.com/hreyulog/harmony-openui",
+  "demo": "https://youtu.be/j7fcuHwPiDg",
+  "id": "01ccabae-040d-46d9-80a9-7a84f9624a1c",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 20,
+  "upvotes": 199,
+  "track": "wildcard",
+  "title": "Splitwire",
+  "description": "Split-screen co-op heist where one live OpenUI Lang doc powers both consoles. and an AST verifier blocks an adversarial AI from rigging the game mid-round.",
+  "maker": "Pranav Karra",
+  "repo": "https://github.com/Pranav-Karra-3301/splitwire",
+  "demo": "https://youtu.be/NpAl0cCINUU",
+  "id": "4bce3ad9-e484-49a1-a41a-c749addfe3d3",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 21,
+  "upvotes": 187,
+  "track": "wildcard",
+  "title": "CalmOS on Kindle",
+  "description": "Calm OS turns a 10-year-old Kindle into an app-less home controller and calm reader where every screen is generated live by OpenUI and connected to real devices and live web data via Monid.",
+  "maker": "Harsh Agrawal",
+  "repo": "https://github.com/HarshAgrawal04/calm-os",
+  "demo": "https://youtu.be/4NnoMkMDDjM?si=siYp6nv0DQQUHC4u",
+  "id": "b69484dd-91f8-4409-83db-2ca6165f6907",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 22,
+  "upvotes": 175,
+  "track": "application",
+  "title": "VoxelForge",
+  "description": "An interactive 3D voxel studio powered by streaming OpenUI Lang (~97% fewer tokens than JSON). Generate, morph, sculpt, paint, and shatter voxel models live in the browser, with instant code editing and .openui, .obj, and .png export.",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/voxelforge.git",
+  "demo": "https://x.com/Nirikshak01/status/2131371403559764108",
+  "id": "5c4df037-5478-496c-8008-a8917355ee1f",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 23,
+  "upvotes": 168,
+  "track": "wildcard",
+  "title": "Screenless Computer",
+  "description": "A voice-first computer that builds its interface as you speak.",
+  "maker": "Nikhil Tirumalasetty",
+  "repo": "https://github.com/ThinkWithNikhil/screenless-buildathon",
+  "demo": "https://youtu.be/eMm6ZwPbTbQ",
+  "id": "0b92e443-f579-405b-bc48-6087c3eba382",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 24,
+  "upvotes": 146,
+  "track": "application",
+  "title": "HOLOLAB",
+  "description": "HOLOLAB is an interactive 3D holographic CAD workbench powered by OpenUI Lang, Three.js, and UnrealBloomPass. Instead of a 2D chat box, AI streams live 3D scenes paired with tailored click-and-drag inspection controls so users manipulate models directly instead of typing prompts.",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/hololab.git",
+  "demo": "https://x.com/Nirikshak01/status/2131024122062999584",
+  "id": "4ada78a0-3994-4cf2-a7da-f285f8e88f8c",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 25,
+  "upvotes": 146,
+  "track": "application",
+  "title": "Wayfare",
+  "description": "Wayfare is an AI trip planner where every answer is a live screen, not a chat: a boarding-pass itinerary, a day-by-day route with Swap, a budget that adds itself up, and one-tap replanning when the day changes. Built with OpenUI.",
+  "maker": "Syeed Talha",
+  "repo": "https://github.com/Syeed-MD-Talha/Wayfare-trip-planner",
+  "demo": "https://youtu.be/ssr-RcFD8kQ",
+  "id": "de452358-176a-417c-923f-43cc935e1f1e",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 26,
+  "upvotes": 138,
+  "track": "renderer",
+  "title": "gpui-openui — OpenUI Lang, natively in GPUI (Windows-first)",
+  "description": "A native GPUI renderer for OpenUI Lang: all 82 standard components draw live as the model streams, on Windows/macOS/Linux, installable with a single cargo dependency - no webview, no JavaScript.",
+  "maker": "Sameer B",
+  "repo": "https://github.com/sameerbandaru/gpui-openui",
+  "demo": "https://youtu.be/oOAq8wvoWz0?si=l9KxgXFbKQ41zgYy",
+  "id": "080b1e6f-ee19-47e8-9893-837aad39a04b",
+  "new_since_2026_12_16": false
  },
  {
   "rank": 27,
-  "upvotes": 41,
+  "upvotes": 137,
+  "track": "application",
+  "title": "ActionBox",
+  "description": "Burn the backlog, not the chat. - https://actionbox.tech/",
+  "maker": "Amit",
+  "repo": "https://github.com/amit-ksh/actionbox",
+  "demo": "https://youtu.be/uNAFb4dwRCw",
+  "id": "f3cfc38c-e96a-4a00-b35d-9c97bf058f3a",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 28,
+  "upvotes": 130,
+  "track": "wildcard",
+  "title": "Clamshell",
+  "description": "Your MacBook's lid is the zoom. Ask anything and the AI writes one answer four ways in OpenUI Lang: close the lid for a one-line TL;DR, half open for the brief, open for the full answer, push it back for an unhinged version. Tilt to pick a question, nod the lid to ask. No buttons, just the hinge.",
+  "maker": "Shaheer",
+  "repo": "https://github.com/ShaheerSaud2004/clamshell",
+  "demo": "https://www.youtube.com/watch?v=Fzg1u51C--k",
+  "id": "a733a3be-419e-47c1-9148-24e42f6e241d",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 29,
+  "upvotes": 127,
+  "track": "renderer",
+  "title": "openui-gpui",
+  "description": "A native GPUI renderer for OpenUI Lang: pages build as the model streams, with all 82 standard components, in Zed's Rust UI framework.",
+  "maker": "Jimmy Yao",
+  "repo": "https://github.com/haowjy/openui-gpui",
+  "demo": "https://www.youtube.com/watch?v=YRjOtFPjAPY",
+  "id": "086962d8-5ba9-4591-a219-622fcb40c8d8",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 30,
+  "upvotes": 113,
   "track": "application",
   "title": "Repo Studio",
   "description": "Turn any GitHub repo, coding agent skill, or MCP server into a live OpenUI interface. No chat box anyway.",
   "maker": "Tushar Agarwal",
   "repo": "https://github.com/Tushar6809/Repo-Studio",
   "demo": "https://youtu.be/xqRXJG2Yygw",
-  "id": "99225fba-0f48-46e7-a35e-4fa1749e32e5"
+  "id": "99225fba-0f48-46e7-a35e-4fa1749e32e5",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 28,
+  "rank": 31,
   "upvotes": 34,
   "track": "renderer",
   "title": "openui-godot",
@@ -305,10 +368,23 @@
   "maker": "Pranav Karra",
   "repo": "https://github.com/Pranav-Karra-3301/openui-godot",
   "demo": "https://github.com/Pranav-Karra-3301/openui-godot/blob/main/docs/media/demo.mp4",
-  "id": "c0ed4ae9-8deb-4fbf-849f-a5c7f94194b1"
+  "id": "c0ed4ae9-8deb-4fbf-849f-a5c7f94194b1",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 29,
+  "rank": 32,
+  "upvotes": 32,
+  "track": "application",
+  "title": "ArTee: an AI concierge for websites, built with OpenUI",
+  "description": "rtCamp's AI concierge for websites. It answers with OpenUI components, not paragraphs: comparisons, case studies, plans and a handoff to our team. Try it live here: https://artee-openui.rtcamp.com/",
+  "maker": "Abhay Kulkarni",
+  "repo": "https://github.com/rtCamp/artee-openui",
+  "demo": "https://www.youtube.com/watch?v=oK5H5PFZ4Wo",
+  "id": "37a94587-71e4-4219-8c11-4ba9e8356462",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 33,
   "upvotes": 31,
   "track": "application",
   "title": "Design your room",
@@ -316,21 +392,23 @@
   "maker": "Prithviraj k",
   "repo": "https://github.com/Prithviraj-Git/designyourroom",
   "demo": "https://www.loom.com/share/443957c866ec497293da12f38fb080f2",
-  "id": "7429c6a8-f7bb-42da-81b4-87a55ce9ed84"
+  "id": "7429c6a8-f7bb-42da-81b4-87a55ce9ed84",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 30,
+  "rank": 34,
   "upvotes": 26,
   "track": "application",
   "title": "nonprofit-answer-board",
-  "description": "Nonprofit Answer Board — a small nonprofit asks a question and gets a working screen instead of a wall of chat text: an AI policy sorted into Encouraged / Ask first / Off-limits, safe workflow cards, and tappable next steps.",
+  "description": "Nonprofit Answer Board — a small nonprofit asks a question and gets a working screen instead of a wall of chat text: an AI policy sorted into Encouraged / Ask first / Off-limits, safe workflow cards, and tappable next steps. Now on WhatsApp too (Dec 14) — text a question, get the board as a menu, reply a number to pick a workflow: https://nonprofit-answer-board-xi.vercel.app/",
   "maker": "PaJoshi",
   "repo": "https://github.com/papajo/nonprofit-answer-board",
   "demo": "https://youtu.be/imgN451sbF8",
-  "id": "557bd958-a946-4f5e-b6e4-3291a2c33c28"
+  "id": "557bd958-a946-4f5e-b6e4-3291a2c33c28",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 31,
+  "rank": 35,
   "upvotes": 23,
   "track": "application",
   "title": "YuE Music Studio — OpenUI Edition",
@@ -338,10 +416,11 @@
   "maker": "kib kin",
   "repo": "https://github.com/loves96617665/yue-openui-studio",
   "demo": "https://www.youtube.com/watch?v=1DwAaw95v04",
-  "id": "c071d49c-c3e3-4f3e-a338-59efc9e5347a"
+  "id": "c071d49c-c3e3-4f3e-a338-59efc9e5347a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 32,
+  "rank": 36,
   "upvotes": 22,
   "track": "application",
   "title": "Sherlog",
@@ -349,10 +428,35 @@
   "maker": "Rupesh Kumar",
   "repo": "https://github.com/RUPESH-KUMAR01/sherlog",
   "demo": "https://youtu.be/TScTejkUnnk",
-  "id": "0c7683dc-077b-49e8-aecf-162a81adb5d0"
+  "id": "0c7683dc-077b-49e8-aecf-162a81adb5d0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 33,
+  "rank": 37,
+  "upvotes": 22,
+  "track": "renderer",
+  "title": "OpenUI Video Renderer",
+  "description": "Why can't the model directly generate video instead of UI. This is new Video Renderer for OpenUI using fframes. It renders scenes as if scenes are streamed in and makes video generation feels like never before.",
+  "maker": "Saravanan Ramupillai",
+  "repo": "https://github.com/saravanan10393/openui-renderer-rs",
+  "demo": "https://www.loom.com/share/7daa9d879f02456dafc02bf10c04d293",
+  "id": "5e366f6b-756c-4850-8eac-af3dbc98cf1d",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 38,
+  "upvotes": 22,
+  "track": "renderer",
+  "title": "openui-custom-elements-lang",
+  "description": "Streaming OpenUI Lang renderer for web components: draws model output as your own custom elements, framework-free.",
+  "maker": "Mathijs Provoost",
+  "repo": "https://github.com/mathijsprovoost/openui-custom-elements-lang",
+  "demo": "https://www.youtube.com/watch?v=pn2gA6NFVr8",
+  "id": "6ee6ef71-7900-49d2-81f2-1efc585dc777",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 39,
   "upvotes": 21,
   "track": "application",
   "title": "Today!",
@@ -360,21 +464,11 @@
   "maker": "Shaheer",
   "repo": "https://github.com/ShaheerSaud2004/today",
   "demo": "https://youtu.be/epuKQxVzjNA",
-  "id": "135960d4-9353-46ab-a085-f692c2af1a6f"
+  "id": "135960d4-9353-46ab-a085-f692c2af1a6f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 34,
-  "upvotes": 21,
-  "track": "renderer",
-  "title": "OpenUI Video Renderer",
-  "description": "Why can't the model directly generate video instead of UI. This is new Video Renderer for OpenUI using fframes. It renders scenes as if scenes are streamed in and makes video generation feels like never before.",
-  "maker": "Saravanan Ramupillai",
-  "repo": "https://github.com/saravanan10393/openui-renderer-rs",
-  "demo": "https://www.loom.com/share/7daa9d879f02456dafc02bf10c04d293",
-  "id": "5e366f6b-756c-4850-8eac-af3dbc98cf1d"
- },
- {
-  "rank": 35,
+  "rank": 40,
   "upvotes": 20,
   "track": "renderer",
   "title": "OpenUI for Figma",
@@ -382,10 +476,11 @@
   "maker": "Zed",
   "repo": "https://github.com/harshkasat/openui-figma",
   "demo": "https://www.youtube.com/watch?v=6H_azk5RC5I",
-  "id": "8d6b0727-6e4b-4d83-b0f6-362199b5bcae"
+  "id": "8d6b0727-6e4b-4d83-b0f6-362199b5bcae",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 36,
+  "rank": 41,
   "upvotes": 20,
   "track": "application",
   "title": "Kolmi",
@@ -393,10 +488,23 @@
   "maker": "Jose Estevez",
   "repo": "https://github.com/JoseEstevez520/Kolmi",
   "demo": "https://youtu.be/AC7gGWgOdB0",
-  "id": "4b259afd-a572-40e2-8ec4-7ce3129f0e64"
+  "id": "4b259afd-a572-40e2-8ec4-7ce3129f0e64",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 37,
+  "rank": 42,
+  "upvotes": 19,
+  "track": "application",
+  "title": "Cozytopia",
+  "description": "A plan small enough to start tonight, and a study room that builds itself to start it in.",
+  "maker": "Daniel Bank",
+  "repo": "https://github.com/danielbank/cozytopia",
+  "demo": "https://www.youtube.com/watch?v=EVsJCb1nWdA",
+  "id": "5d9ea924-71d7-4542-bf09-fbde1c0b5786",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 43,
   "upvotes": 17,
   "track": "application",
   "title": "Why Studio",
@@ -404,32 +512,11 @@
   "maker": "Saravanan Ramupillai",
   "repo": "https://github.com/saravanan10393/why-studio/",
   "demo": "https://www.loom.com/share/da4841f031a541cda989943c35802d3d",
-  "id": "92f512d9-67db-43bb-83de-100530d65d3e"
+  "id": "92f512d9-67db-43bb-83de-100530d65d3e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 38,
-  "upvotes": 15,
-  "track": "renderer",
-  "title": "openui-custom-elements-lang",
-  "description": "Streaming OpenUI Lang renderer for web components: draws model output as your own custom elements, framework-free.",
-  "maker": "Mathijs Provoost",
-  "repo": "https://github.com/mathijsprovoost/openui-custom-elements-lang",
-  "demo": "https://www.youtube.com/watch?v=pn2gA6NFVr8",
-  "id": "6ee6ef71-7900-49d2-81f2-1efc585dc777"
- },
- {
-  "rank": 39,
-  "upvotes": 14,
-  "track": "application",
-  "title": "Cozytopia",
-  "description": "A plan small enough to start tonight, and a study room that builds itself to start it in.",
-  "maker": "Daniel Bank",
-  "repo": "https://github.com/danielbank/cozytopia",
-  "demo": "https://www.youtube.com/watch?v=EVsJCb1nWdA",
-  "id": "5d9ea924-71d7-4542-bf09-fbde1c0b5786"
- },
- {
-  "rank": 40,
+  "rank": 44,
   "upvotes": 14,
   "track": "application",
   "title": "BrickBuddy",
@@ -437,10 +524,11 @@
   "maker": "Jai Kumar",
   "repo": "https://github.com/Jaiku18/brickbuddy",
   "demo": "https://www.loom.com/share/19eff5e06b0c4d22941f26d69792925a",
-  "id": "4b4578b2-da8a-4ad1-92d0-027e1dd76707"
+  "id": "4b4578b2-da8a-4ad1-92d0-027e1dd76707",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 41,
+  "rank": 45,
   "upvotes": 13,
   "track": "renderer",
   "title": "Skritch",
@@ -448,10 +536,11 @@
   "maker": "Jasmin Thakor",
   "repo": "https://github.com/Nirikshak01/skritch.git",
   "demo": "https://x.com/Nirikshak01/status/2131854268361802102",
-  "id": "596a5c9c-6c8a-4691-b95d-6ea596179395"
+  "id": "596a5c9c-6c8a-4691-b95d-6ea596179395",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 42,
+  "rank": 46,
   "upvotes": 12,
   "track": "application",
   "title": "Rollcall",
@@ -459,10 +548,47 @@
   "maker": "Aditya Singh",
   "repo": "https://github.com/compiler-aditya/rollcall",
   "demo": "https://youtu.be/lSsXY3Ujogk",
-  "id": "7d8b50ae-5916-4ecd-9a36-5891e7b3e09d"
+  "id": "7d8b50ae-5916-4ecd-9a36-5891e7b3e09d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 43,
+  "rank": 47,
+  "upvotes": 11,
+  "track": "renderer",
+  "title": "OpenUI for Minecraft Servers",
+  "description": "A server-side OpenUI Lang renderer for Minecraft: UI streamed by a model appears as clickable walls in the world, with no mod and no resource pack.",
+  "maker": "Frederick Hörner",
+  "repo": "https://github.com/fHpro0/openui-minecraft",
+  "demo": "https://youtu.be/ZB_waVgcWxs",
+  "id": "d80cbcf2-aaee-499f-beb1-f151a0f652da",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 48,
+  "upvotes": 11,
+  "track": "application",
+  "title": "Before It Sends",
+  "description": "Review and correct what an AI agent proposes to share, then verify what the recipient can actually access.",
+  "maker": "Vignesh G",
+  "repo": "https://github.com/7vignesh/before-it-sends",
+  "demo": "https://www.youtube.com/watch?v=arQ3WCjZBvA",
+  "id": "6c8e2c26-eac6-4ad6-90ae-94891efa1b45",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 49,
+  "upvotes": 11,
+  "track": "wildcard",
+  "title": "RollerCoaster Tycoon: BurnTheChat Edition",
+  "description": "An AI park advisor living inside RollerCoaster Tycoon 2, answering with real game windows, working buttons and real coasters, all written in OpenUI Lang.",
+  "maker": "Rajdeepsinh Jadeja",
+  "repo": "https://github.com/TheRealRajdeep/openui-rct2",
+  "demo": "https://youtu.be/i-UYOGwq4wQ",
+  "id": "f14e1ba6-d095-4725-b6fd-31ef6afebec5",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 50,
   "upvotes": 10,
   "track": "application",
   "title": "neosql",
@@ -470,10 +596,11 @@
   "maker": "Jasmin Thakor",
   "repo": "https://github.com/Nirikshak01/neosql.git",
   "demo": "https://x.com/Nirikshak01/status/2132070074123260382",
-  "id": "32546f68-ac8f-4c59-92e0-65d5028aaaa0"
+  "id": "32546f68-ac8f-4c59-92e0-65d5028aaaa0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 44,
+  "rank": 51,
   "upvotes": 9,
   "track": "wildcard",
   "title": "object witness",
@@ -481,21 +608,23 @@
   "maker": "Agastya",
   "repo": "https://github.com/kris70lesgo/object-witness",
   "demo": "https://youtu.be/sOoZ9T39_NA?si=VqQW1Qt6zsUx1lj8",
-  "id": "6720b8d2-6358-4b27-8a28-4bfbf32762e0"
+  "id": "6720b8d2-6358-4b27-8a28-4bfbf32762e0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 45,
+  "rank": 52,
   "upvotes": 9,
-  "track": "renderer",
-  "title": "OpenUI for Minecraft Servers",
-  "description": "A server-side OpenUI Lang renderer for Minecraft: UI streamed by a model appears as clickable walls in the world, with no mod and no resource pack.",
-  "maker": "Frederick Hörner",
-  "repo": "https://github.com/fHpro0/openui-minecraft",
-  "demo": "https://youtu.be/ZB_waVgcWxs",
-  "id": "d80cbcf2-aaee-499f-beb1-f151a0f652da"
+  "track": "wildcard",
+  "title": "Blip: the desktop pet that draws your day",
+  "description": "A free, open-source pixel pet for Windows 11 that watches your workday locally and, each night, has an LLM write your recap in OpenUI Lang, rendered live as a real interface on your desktop, not a chat message.",
+  "maker": "Prit Patel",
+  "repo": "https://github.com/pritpatel2412/Blip",
+  "demo": "https://youtu.be/wnBpDQBxe4M",
+  "id": "58877ffe-55c6-4c96-abf1-d07144895dee",
+  "new_since_2026_12_16": true
  },
  {
-  "rank": 46,
+  "rank": 53,
   "upvotes": 8,
   "track": "renderer",
   "title": "OpenUI Exact",
@@ -503,21 +632,59 @@
   "maker": "Gabriel Moncea",
   "repo": "https://github.com/gabimoncha/openui-exact",
   "demo": "https://youtu.be/kzJoftVHXJM",
-  "id": "d5797f35-708b-456b-965a-6fc58a215eb9"
+  "id": "d5797f35-708b-456b-965a-6fc58a215eb9",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 47,
+  "rank": 54,
+  "upvotes": 7,
+  "track": "renderer",
+  "title": "Egaku",
+  "description": "Bidirectional OpenUI Vector Lang (.oui) renderer & studio (Web + 98KB CLI) that streams posters, banners, logos, and hybrid photo+vector graphics in ~65% fewer tokens than raw SVG—with live drag-resize block editing, layers, and two-way code sync.",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/egaku.git",
+  "demo": "https://x.com/Nirikshak01/status/2132184183019909320",
+  "id": "5f0f4849-ff4f-48bc-a65d-2264821820ea",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 55,
   "upvotes": 7,
   "track": "application",
-  "title": "Before It Sends",
-  "description": "Review and correct what an AI agent proposes to share, then verify what the recipient can actually access.",
-  "maker": "Vignesh G",
-  "repo": "https://github.com/7vignesh/before-it-sends",
-  "demo": "https://www.youtube.com/watch?v=arQ3WCjZBvA",
-  "id": "6c8e2c26-eac6-4ad6-90ae-94891efa1b45"
+  "title": "Touchline",
+  "description": "Coaches can ask natural-language questions about a match and explore interactive tactical visualizations generated",
+  "maker": "Juan",
+  "repo": "https://github.com/xjuandev/touchline",
+  "demo": "https://www.youtube.com/watch?v=ajO0ZOoF_rY",
+  "id": "ff21d531-3935-4dc2-af52-6bcd479669f8",
+  "new_since_2026_12_16": true
  },
  {
-  "rank": 48,
+  "rank": 56,
+  "upvotes": 7,
+  "track": "renderer",
+  "title": "OpenUI-3DS",
+  "description": "OpenUI, now in 3D. OpenUI-3DS renders OpenUI Lang natively on a Nintendo 3DS, with no browser.",
+  "maker": "Joseph Kerper",
+  "repo": "https://github.com/spjoes/openui-3ds",
+  "demo": "https://youtu.be/zdZAYq_sJzk",
+  "id": "6a098ea5-650a-4d72-812a-7d6f987e460d",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 57,
+  "upvotes": 7,
+  "track": "application",
+  "title": "Line",
+  "description": "Line makes the phone call for you: an AI voice talks to the business, you steer with taps, and nothing is agreed until you tap.",
+  "maker": "unwinned",
+  "repo": "https://github.com/nightloom-dev/line",
+  "demo": "https://youtu.be/Sa4koM0OEkw",
+  "id": "02aea3cd-ce02-4de4-b2e8-bd2d05a02aab",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 58,
   "upvotes": 6,
   "track": "renderer",
   "title": "openui-qt",
@@ -525,21 +692,47 @@
   "maker": "olaph",
   "repo": "https://github.com/itsolaph/openui-qt",
   "demo": "https://youtu.be/VZ12ubyNd8w",
-  "id": "61ce7216-940a-4671-8cd2-ac225f600405"
+  "id": "61ce7216-940a-4671-8cd2-ac225f600405",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 49,
+  "rank": 59,
   "upvotes": 6,
   "track": "renderer",
-  "title": "Egaku",
-  "description": "Bidirectional OpenUI Vector Lang (.oui) renderer & studio (Web + 98KB CLI) that streams posters, banners, logos, and hybrid photo+vector graphics in ~65% fewer tokens than raw SVG—with live drag-resize block editing, layers, and two-way code sync.",
-  "maker": "Jasmin Thakor",
-  "repo": "https://github.com/Nirikshak01/egaku.git",
-  "demo": "https://x.com/Nirikshak01/status/2132184183019909320",
-  "id": "5f0f4849-ff4f-48bc-a65d-2264821820ea"
+  "title": "OpenUI Jupyter",
+  "description": "A Python renderer that streams OpenUI Lang into native Jupyter widgets. Generate and edit interactive dashboards in place, query pandas from dropdowns, and wire forms and custom ipywidgets back to Python.",
+  "maker": "Xuefeng Zhu",
+  "repo": "https://github.com/Xuefeng-Zhu/openui-jupyter",
+  "demo": "https://youtu.be/mQqUyNqZsQk",
+  "id": "28ae9594-aab6-4aae-9a8e-2028c47303e7",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 50,
+  "rank": 60,
+  "upvotes": 6,
+  "track": "application",
+  "title": "Sumwise",
+  "description": "Ask a money question, get a working screen, not a paragraph: affordability checks, loan comparisons, bill splits, budgets and debt plans that recalculate as you drag. The model picks the screen; tested code does the maths.",
+  "maker": "Solomon Nwabueze",
+  "repo": "https://codeberg.org/nwabu001/sumwise",
+  "demo": "https://youtu.be/CiPrxRpNsEY",
+  "id": "5d24a192-80aa-4056-bc13-3c0ee73a74c7",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 61,
+  "upvotes": 6,
+  "track": "application",
+  "title": "OpenGTM",
+  "description": "An open-source, self-hosted alternative to Clay. Turn a list of companies into researched accounts and outreach drafts. Check the source behind a claim before you use it.",
+  "maker": "Palash Debnath",
+  "repo": "https://github.com/debpalash/OpenGTM",
+  "demo": "https://www.youtube.com/watch?v=eWu3FDSttCQ",
+  "id": "861fb26b-50a7-4fc7-b121-cb6dfa8fa521",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 62,
   "upvotes": 5,
   "track": "renderer",
   "title": "OpenUI Blender Renderer",
@@ -547,10 +740,11 @@
   "maker": "Himanshu Kumar",
   "repo": "https://github.com/himanshu748/openui-blender",
   "demo": "https://github.com/himanshu748/openui-blender/blob/main/assets/openui-blender-demo.mp4",
-  "id": "c940bc53-5271-46a6-910d-9ebe45610aec"
+  "id": "c940bc53-5271-46a6-910d-9ebe45610aec",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 51,
+  "rank": 63,
   "upvotes": 5,
   "track": "wildcard",
   "title": "FormulaBurn",
@@ -558,10 +752,11 @@
   "maker": "olaph",
   "repo": "https://github.com/itsolaph/formulaburn",
   "demo": "https://youtu.be/erdQJC5ZklE",
-  "id": "e6861d2b-36c1-4d07-b75b-721f01e6281e"
+  "id": "e6861d2b-36c1-4d07-b75b-721f01e6281e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 52,
+  "rank": 64,
   "upvotes": 5,
   "track": "application",
   "title": "Oikos",
@@ -569,21 +764,11 @@
   "maker": "0xmaxzz",
   "repo": "https://github.com/rimurut12x-droid/oikos",
   "demo": "https://youtu.be/djtaEm0peuo",
-  "id": "cc4534e1-3cf8-4898-bf37-b9a142a90173"
+  "id": "cc4534e1-3cf8-4898-bf37-b9a142a90173",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 53,
-  "upvotes": 5,
-  "track": "renderer",
-  "title": "OpenUI Jupyter",
-  "description": "A Python renderer that streams OpenUI Lang into native Jupyter widgets. Generate and edit interactive dashboards in place, query pandas from dropdowns, and wire forms and custom ipywidgets back to Python.",
-  "maker": "Xuefeng Zhu",
-  "repo": "https://github.com/Xuefeng-Zhu/openui-jupyter",
-  "demo": "https://youtu.be/mQqUyNqZsQk",
-  "id": "28ae9594-aab6-4aae-9a8e-2028c47303e7"
- },
- {
-  "rank": 54,
+  "rank": 65,
   "upvotes": 5,
   "track": "application",
   "title": "Learnify",
@@ -591,21 +776,35 @@
   "maker": "Fahim Ahmed",
   "repo": "https://github.com/ahmedfahim21/Learnify",
   "demo": "https://youtu.be/Fp1_rJOGido",
-  "id": "d91d30aa-3b7d-4afe-bcb7-5753cf7d456a"
+  "id": "d91d30aa-3b7d-4afe-bcb7-5753cf7d456a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 55,
+  "rank": 66,
+  "upvotes": 5,
+  "track": "renderer",
+  "title": "openui-rune",
+  "description": "OpenUI renderer for Rune:  streams model answers into real Rune views, with no webview and no JavaScript runtime.",
+  "maker": "Aniket Pawar",
+  "repo": "https://github.com/Aniket-508/openui-rune",
+  "demo": "https://youtu.be/UN4l7Esz3oU",
+  "id": "5b7e3894-d2dc-4368-9091-15e4ba080b7b",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 67,
   "upvotes": 5,
   "track": "application",
-  "title": "Sumwise",
-  "description": "Ask a money question, get a working screen, not a paragraph: affordability checks, loan comparisons, bill splits, budgets and debt plans that recalculate as you drag. The model picks the screen; tested code does the maths.",
-  "maker": "Solomon Nwabueze",
-  "repo": "https://codeberg.org/nwabu001/sumwise",
-  "demo": "https://youtu.be/CiPrxRpNsEY",
-  "id": "5d24a192-80aa-4056-bc13-3c0ee73a74c7"
+  "title": "PitchPerfect",
+  "description": "PitchPerfect helps students practice interviews, vivas and pitches aloud with a coach that adapts follow-up questions to their answers and gives feedback on pace, clarity and posture.",
+  "maker": "Ryan Fernandes",
+  "repo": "https://github.com/ryanfer123/pitchperfect",
+  "demo": "https://youtu.be/iuYXk_qb6Ns",
+  "id": "76e189b1-cafe-4659-b151-58b4ecfcc2c6",
+  "new_since_2026_12_16": true
  },
  {
-  "rank": 56,
+  "rank": 68,
   "upvotes": 4,
   "track": "renderer",
   "title": "openui-love2d",
@@ -613,10 +812,11 @@
   "maker": "Not Strawberry",
   "repo": "https://github.com/Alvinagustus/openui-love2d",
   "demo": "https://youtu.be/D3cI3Sy8muM",
-  "id": "6de162b6-55a6-49d5-99cf-02f370999658"
+  "id": "6de162b6-55a6-49d5-99cf-02f370999658",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 57,
+  "rank": 69,
   "upvotes": 4,
   "track": "application",
   "title": "Stageflow",
@@ -624,10 +824,11 @@
   "maker": "Tejas Ghutukade",
   "repo": "https://github.com/tejasghutukade/stageflow",
   "demo": "https://youtu.be/w-WAWxN2fhE",
-  "id": "402db26a-2906-4a36-8f8d-da249c667278"
+  "id": "402db26a-2906-4a36-8f8d-da249c667278",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 58,
+  "rank": 70,
   "upvotes": 4,
   "track": "application",
   "title": "DECISION D",
@@ -635,10 +836,23 @@
   "maker": "Precious Olaleye",
   "repo": "https://github.com/Precido2/DECISION-DESK",
   "demo": "https://youtu.be/ZcQotMmvLSQ?si=8ILCtziVBJVSSlyL",
-  "id": "1bc6283b-0bc0-48ae-bae1-8c301885b505"
+  "id": "1bc6283b-0bc0-48ae-bae1-8c301885b505",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 59,
+  "rank": 71,
+  "upvotes": 4,
+  "track": "renderer",
+  "title": "effect-ui-openui",
+  "description": "OpenUI renderer for Effect/UI.",
+  "maker": "Ilya Radchenko",
+  "repo": "https://github.com/knownasilya/effect-ui-openui",
+  "demo": "https://youtu.be/P89-J5fqHa4",
+  "id": "f3889b71-3478-48dd-9a9f-e2fd0179904e",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 72,
   "upvotes": 4,
   "track": "wildcard",
   "title": "Repaint",
@@ -646,10 +860,11 @@
   "maker": "Superskie",
   "repo": "https://github.com/superskie/repaint",
   "demo": "https://www.youtube.com/watch?v=iU9VEKj8pqI",
-  "id": "1b01690b-6b78-4bf3-b8c6-60e8a4ecaf13"
+  "id": "1b01690b-6b78-4bf3-b8c6-60e8a4ecaf13",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 60,
+  "rank": 73,
   "upvotes": 4,
   "track": "application",
   "title": "NobuRF Live",
@@ -657,10 +872,11 @@
   "maker": "Joan Llompart",
   "repo": "https://github.com/Llompi/NobuRF-Public",
   "demo": "https://youtu.be/J8ppbX51Dlw",
-  "id": "d678c659-9c9c-4cab-b998-51abb58bee87"
+  "id": "d678c659-9c9c-4cab-b998-51abb58bee87",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 61,
+  "rank": 74,
   "upvotes": 4,
   "track": "renderer",
   "title": "OpenUI for Drupal",
@@ -668,10 +884,11 @@
   "maker": "Ronald te Brake",
   "repo": "https://github.com/ronaldtebrake/drupal_mcp_apps",
   "demo": "https://youtu.be/kiAGAPAyTOk",
-  "id": "0c44a5c5-15d8-473c-87db-a24088d48bfa"
+  "id": "0c44a5c5-15d8-473c-87db-a24088d48bfa",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 62,
+  "rank": 75,
   "upvotes": 4,
   "track": "application",
   "title": "Knob",
@@ -679,10 +896,11 @@
   "maker": "Depa Panjie Purnama",
   "repo": "https://github.com/depapp/knob",
   "demo": "https://youtu.be/B-__h27m014",
-  "id": "f48d8ab3-c93c-4619-9e15-6961320d5982"
+  "id": "f48d8ab3-c93c-4619-9e15-6961320d5982",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 63,
+  "rank": 76,
   "upvotes": 4,
   "track": "wildcard",
   "title": "Paper Trail",
@@ -690,10 +908,23 @@
   "maker": "Anish Kumar",
   "repo": "https://github.com/Sarcastic-Soul/paper-trail",
   "demo": "https://www.youtube.com/watch?v=0kHA67SrSQY",
-  "id": "91433dbf-6cb2-4820-a9c9-a448c818f2f0"
+  "id": "91433dbf-6cb2-4820-a9c9-a448c818f2f0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 64,
+  "rank": 77,
+  "upvotes": 4,
+  "track": "application",
+  "title": "E-ink Riddle",
+  "description": "Renders OpenUI on a Kobo e-ink tablet: handwrite and Claude answers on the paper with OpenUI's 58 components, which are interactive as well.",
+  "maker": "Paul Hrimiuc",
+  "repo": "https://github.com/hpaul/openui-lua",
+  "demo": "https://www.youtube.com/watch?v=lUi300kNZRU",
+  "id": "f5f549a8-ef55-4ca6-81ba-e5cff546d091",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 78,
   "upvotes": 4,
   "track": "application",
   "title": "Bounty Radar",
@@ -701,10 +932,11 @@
   "maker": "agentic",
   "repo": "https://github.com/rohan-tech32/bounty-radar",
   "demo": "https://youtu.be/2zbm8G5kqEw?si=U66-tGuRZ0Q7KxCs",
-  "id": "dbbe9460-702e-4f2a-a258-fa60b038ba0f"
+  "id": "dbbe9460-702e-4f2a-a258-fa60b038ba0f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 65,
+  "rank": 79,
   "upvotes": 4,
   "track": "application",
   "title": "DropDB",
@@ -712,10 +944,23 @@
   "maker": "Kaneshiro (Andika)",
   "repo": "https://github.com/K4nes/DropDB",
   "demo": "https://youtu.be/aKvEdb7_i1M",
-  "id": "ab127618-5dca-4438-83dd-acfb0c2a4b86"
+  "id": "ab127618-5dca-4438-83dd-acfb0c2a4b86",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 66,
+  "rank": 80,
+  "upvotes": 4,
+  "track": "application",
+  "title": "Stallfront",
+  "description": "Type what you want to promote, get a ready-to-post campaign screen grounded in your real Google Maps reviews, not a wall of text.",
+  "maker": "EVM0x",
+  "repo": "https://github.com/EVM0x/promo-board",
+  "demo": "https://youtu.be/DLnWxRDuXeQ",
+  "id": "97d642c0-1efe-426b-b514-9aea1cff5555",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 81,
   "upvotes": 3,
   "track": "renderer",
   "title": "openui-terminal",
@@ -723,10 +968,23 @@
   "maker": "Assomption phileas",
   "repo": "https://github.com/phileas98/openui-terminal",
   "demo": "https://x.com/phileaslgd/status/2131079336149090647",
-  "id": "a8ecb337-97fc-4c65-aaf5-d8d45f9ca437"
+  "id": "a8ecb337-97fc-4c65-aaf5-d8d45f9ca437",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 67,
+  "rank": 82,
+  "upvotes": 3,
+  "track": "renderer",
+  "title": "Go Lang",
+  "description": "A Go renderer for OpenUI Lang that streams component trees and draws native terminal UI live as the answer arrives.",
+  "maker": "Mark",
+  "repo": "https://github.com/Markgatcha/go-lang",
+  "demo": "https://x.com/hitvdrs_rblx/status/2131482442078806030",
+  "id": "913d844e-8e76-4d51-bf4b-44edcc08435d",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 83,
   "upvotes": 3,
   "track": "renderer",
   "title": "OpenUI Arcade",
@@ -734,21 +992,71 @@
   "maker": "Joan Llompart",
   "repo": "https://github.com/Llompi/openui-arcade",
   "demo": "https://youtu.be/2KRgxu0gQ6I",
-  "id": "dea67f0e-32e8-44e3-8097-4918c7088b1f"
+  "id": "dea67f0e-32e8-44e3-8097-4918c7088b1f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 68,
+  "rank": 84,
+  "upvotes": 3,
+  "track": "renderer",
+  "title": "OpenUI Spatial",
+  "description": "OpenUI Spatial brings interactive controls into a 3D rover mission. Instead of waiting for the whole interface to load, you can send a field note to the rover while the rest of the controls are still appearing. Your input stays in place as the panel updates.                                                                                                  Me & Atharv(Github Repo & post on his name)",
+  "maker": "Sonal",
+  "repo": "https://github.com/Atharvahuja13/openui-spatial",
+  "demo": "https://youtu.be/yWGh36qm6T4",
+  "id": "0f307ddc-18d0-4996-91ec-11c9de9dc45f",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 85,
+  "upvotes": 3,
+  "track": "wildcard",
+  "title": "Worldsmith",
+  "description": "Worldsmith is an interactive 3D gravity lab built in Godot. Launch the same ball on Earth and the Moon, change gravity yourself, and compare the height and flight time. OpenUI renders the experiment controls and results inside the lab.                                                                                                              Team: Me & Atharv(Github repo & post on his name)",
+  "maker": "Sonal",
+  "repo": "https://github.com/Atharvahuja13/openui-worldsmith",
+  "demo": "https://youtu.be/5jK4Sg1ffhk",
+  "id": "64849533-3a0f-4bc4-92a5-f0aaa335ca7a",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 86,
   "upvotes": 3,
   "track": "application",
-  "title": "E-ink Riddle",
-  "description": "Renders OpenUI on a Kobo e-ink tablet: handwrite and Claude answers on the paper with OpenUI's 58 components, which are interactive as well.",
-  "maker": "Paul Hrimiuc",
-  "repo": "https://github.com/hpaul/openui-lua",
-  "demo": "https://www.youtube.com/watch?v=lUi300kNZRU",
-  "id": "f5f549a8-ef55-4ca6-81ba-e5cff546d091"
+  "title": "Unfold",
+  "description": "Unfold helps teams meet a deadline without overwriting their original plan. Try cutting or deferring work, then compare how much time you save and what you give up. OpenUI renders the controls and side-by-side comparison.                                                                                                                                    Team:Me, Atharv(Github repo & post on his name)",
+  "maker": "Sonal",
+  "repo": "https://github.com/Atharvahuja13/openui-unfold",
+  "demo": "https://youtu.be/DMdn8o_8WJc",
+  "id": "583862b5-c2f6-4452-813f-7a4cbe45be9e",
+  "new_since_2026_12_16": true
  },
  {
-  "rank": 69,
+  "rank": 87,
+  "upvotes": 3,
+  "track": "renderer",
+  "title": "openui-nsh",
+  "description": "OpenUI renderer for Native Shell which streams model answers into real Native Shell (NSH) controls, with no webview and no JavaScript runtime.",
+  "maker": "Aniket Pawar",
+  "repo": "https://github.com/Aniket-508/openui-nsh",
+  "demo": "https://youtu.be/_1fUsuvmxzI",
+  "id": "b0f58916-d5e7-4f8f-9a97-8433c3e2071f",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 88,
+  "upvotes": 3,
+  "track": "wildcard",
+  "title": "FM Intel — Your AI assistant inside Football Manager",
+  "description": "FM Intel brings OpenUI inside Football Manager 27: press F7 to build squad-based tactics, analyse opponents, and find transfer targets using your actual save. Review and confirm changes, then apply them directly in-game.",
+  "maker": "Chandra Pratama",
+  "repo": "https://github.com/chandrapratamar/FM-Intel",
+  "demo": "https://github.com/chandrapratamar/FM-Intel/raw/refs/heads/main/fm-intel-demo-1080p.mp4",
+  "id": "baca7bb2-e6c9-4fc2-b81c-7005a4469e24",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 89,
   "upvotes": 2,
   "track": "application",
   "title": "Wislet",
@@ -756,10 +1064,11 @@
   "maker": "Jancyjanko 4321",
   "repo": "https://github.com/j-janko420/WISLET-",
   "demo": "https://github.com/j-janko420/WISLET-",
-  "id": "29a41082-1e95-4b93-9f07-beeaccfb737e"
+  "id": "29a41082-1e95-4b93-9f07-beeaccfb737e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 70,
+  "rank": 90,
   "upvotes": 2,
   "track": "wildcard",
   "title": "Patchbay",
@@ -767,10 +1076,11 @@
   "maker": "Not Strawberry",
   "repo": "https://github.com/Alvinagustus/patchbay-console",
   "demo": "https://youtu.be/Wg56wtbe-hU",
-  "id": "33d7937d-fd9b-40cb-bf2b-17bae5551aeb"
+  "id": "33d7937d-fd9b-40cb-bf2b-17bae5551aeb",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 71,
+  "rank": 91,
   "upvotes": 2,
   "track": "wildcard",
   "title": "The Impossible Form",
@@ -778,10 +1088,11 @@
   "maker": "Rendi setiawan",
   "repo": "https://github.com/Klowor2002/impossible-form",
   "demo": "https://youtu.be/ou6gsZH-SBU",
-  "id": "4fe4bb73-e168-49fa-a70b-d3888e31fb8a"
+  "id": "4fe4bb73-e168-49fa-a70b-d3888e31fb8a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 72,
+  "rank": 92,
   "upvotes": 2,
   "track": "application",
   "title": "SiteQuote",
@@ -789,10 +1100,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-sitequote",
   "demo": "https://youtu.be/XDJToG-8CDc",
-  "id": "24e14f32-159a-49dc-a4ee-8fe57934dcdf"
+  "id": "24e14f32-159a-49dc-a4ee-8fe57934dcdf",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 73,
+  "rank": 93,
   "upvotes": 2,
   "track": "application",
   "title": "PosterWrap",
@@ -800,10 +1112,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-posterwrap",
   "demo": "https://youtu.be/hrP8SJPrZaM",
-  "id": "3b41d6c7-0045-44e7-a2d5-b99b1e3287c8"
+  "id": "3b41d6c7-0045-44e7-a2d5-b99b1e3287c8",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 74,
+  "rank": 94,
   "upvotes": 2,
   "track": "renderer",
   "title": "textual-openui",
@@ -811,10 +1124,11 @@
   "maker": "Justin Encabo",
   "repo": "https://github.com/vanta-jack/textual-openui",
   "demo": "https://youtu.be/KQHxBPj0cXI?si=TvyandV5Ypi74G5g",
-  "id": "24e97256-1675-47ac-8453-25b1fc118530"
+  "id": "24e97256-1675-47ac-8453-25b1fc118530",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 75,
+  "rank": 95,
   "upvotes": 2,
   "track": "application",
   "title": "Mandate Console",
@@ -822,10 +1136,11 @@
   "maker": "George Agbe",
   "repo": "https://github.com/georgeonweb3/mandate-console",
   "demo": "https://www.youtube.com/watch?v=y870girBpBE",
-  "id": "254f97cf-e9f1-4bfe-ab42-7259aa46da9a"
+  "id": "254f97cf-e9f1-4bfe-ab42-7259aa46da9a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 76,
+  "rank": 96,
   "upvotes": 2,
   "track": "application",
   "title": "Agent On-Call Desk",
@@ -833,10 +1148,23 @@
   "maker": "Philip Lin",
   "repo": "https://github.com/GGGODLIN/agent-oncall-desk",
   "demo": "https://youtu.be/B_oc5JF0tUs",
-  "id": "ad876568-bdcf-4221-8440-5d012208e697"
+  "id": "ad876568-bdcf-4221-8440-5d012208e697",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 77,
+  "rank": 97,
+  "upvotes": 2,
+  "track": "renderer",
+  "title": "rillbuf",
+  "description": "Native Emacs renderer for OpenUI Lang 1.0. Streams live UI in place without cursor jumps, with Org-style TAB folding, minibuffer completing-read forms, native major-mode syntax highlighting, shell pipes, and full conformance (59/59 parse, 43/43 components, 12/12 interactions from Emacs).",
+  "maker": "aoyama zk",
+  "repo": "https://github.com/aoyamari/rillbuf",
+  "demo": "https://youtu.be/fs0nykq8ynY",
+  "id": "bde8709e-53c3-4cc5-927b-422ec2bc0431",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 98,
   "upvotes": 2,
   "track": "application",
   "title": "Spotter",
@@ -844,21 +1172,11 @@
   "maker": "Yiğitcan Kızıl",
   "repo": "https://github.com/yigitcankzl/spotter",
   "demo": "https://youtu.be/3NGL2-kU-To",
-  "id": "aeb897d3-9beb-4aeb-bcc6-9558decb2872"
+  "id": "aeb897d3-9beb-4aeb-bcc6-9558decb2872",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 78,
-  "upvotes": 2,
-  "track": "renderer",
-  "title": "Go Lang",
-  "description": "A Go renderer for OpenUI Lang that streams component trees and draws native terminal UI live as the answer arrives.",
-  "maker": "Mark",
-  "repo": "https://github.com/Markgatcha/go-lang",
-  "demo": "https://x.com/hitvdrs_rblx/status/2131482442078806030",
-  "id": "913d844e-8e76-4d51-bf4b-44edcc08435d"
- },
- {
-  "rank": 79,
+  "rank": 99,
   "upvotes": 2,
   "track": "wildcard",
   "title": "Fork in Time",
@@ -866,10 +1184,11 @@
   "maker": "SINGKAL ABADI",
   "repo": "https://github.com/xhanny69/fork-in-time",
   "demo": "https://youtu.be/80BWAK6k9EU",
-  "id": "4f22621d-f734-4934-94c4-870f4a26ee67"
+  "id": "4f22621d-f734-4934-94c4-870f4a26ee67",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 80,
+  "rank": 100,
   "upvotes": 2,
   "track": "application",
   "title": "Wander, built with genui",
@@ -877,10 +1196,11 @@
   "maker": "ADITYA KUMAR SINGH",
   "repo": "https://github.com/AD1TYA03/genui/tree/main/examples/wander",
   "demo": "https://youtu.be/leE-8w-e_EY",
-  "id": "95c12211-f1f3-4652-b234-f87827963a91"
+  "id": "95c12211-f1f3-4652-b234-f87827963a91",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 81,
+  "rank": 101,
   "upvotes": 2,
   "track": "renderer",
   "title": "openui-gtk",
@@ -888,10 +1208,11 @@
   "maker": "Yiğitcan Kızıl",
   "repo": "https://github.com/yigitcankzl/openui-gtk",
   "demo": "https://youtu.be/yyW6t0bCe48",
-  "id": "644478fe-98ad-4dcd-82cd-f2c22e63883f"
+  "id": "644478fe-98ad-4dcd-82cd-f2c22e63883f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 82,
+  "rank": 102,
   "upvotes": 2,
   "track": "application",
   "title": "Manual Mode",
@@ -899,10 +1220,35 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/manual-mode",
   "demo": "https://youtu.be/h50NNhXipNo",
-  "id": "c6e9f457-4ef7-4d70-beef-197a6ec9eda3"
+  "id": "c6e9f457-4ef7-4d70-beef-197a6ec9eda3",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 83,
+  "rank": 103,
+  "upvotes": 2,
+  "track": "renderer",
+  "title": "OpenUI for Godot",
+  "description": "OpenUI Lang streamed into native Godot nodes as the answer arrives: all 82 default components as Control panels, game parts as real 3D objects on a themed table, even objects inside your own game. The model writes what, the theme decides how; Y restyles the same answer live. Pure GDScript, 71/71 conformance. Try it in your browser: openui-godot.yigitcankzl.dev",
+  "maker": "Yiğitcan Kızıl",
+  "repo": "https://github.com/yigitcankzl/openui-godot",
+  "demo": "https://youtu.be/epaAQVjM45Q",
+  "id": "0c683a91-f7c9-4591-875b-8e55fdb54ace",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 104,
+  "upvotes": 2,
+  "track": "renderer",
+  "title": "OpenUI for Home Assistant",
+  "description": "An OpenUI renderer for Home Assistant: ask your home for a screen and it streams in as Home Assistant's own cards, stays live as devices change, calls real services from its buttons, and Keep turns it into a normal dashboard card. OpenUI 1.0 conformance: 59/59, 55/55 and 12/12. Live demo, no login: https://openui-ha.yigitcankzl.dev",
+  "maker": "Yiğitcan Kızıl",
+  "repo": "https://github.com/yigitcankzl/openui-home-assistant",
+  "demo": "https://youtu.be/psOQxfjjaao",
+  "id": "6968b759-2877-4313-99e0-7d8aa3247d06",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 105,
   "upvotes": 2,
   "track": "wildcard",
   "title": "Flock",
@@ -910,10 +1256,11 @@
   "maker": "Depa Panjie Purnama",
   "repo": "https://github.com/depapp/flock",
   "demo": "https://youtu.be/UjaNb1nCqw",
-  "id": "96313dcd-6658-407e-b2cf-4722dde51b81"
+  "id": "96313dcd-6658-407e-b2cf-4722dde51b81",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 84,
+  "rank": 106,
   "upvotes": 2,
   "track": "wildcard",
   "title": "OpenUI runs DOOM",
@@ -921,10 +1268,11 @@
   "maker": "Depa Panjie Purnama",
   "repo": "https://github.com/depapp/openui-doom",
   "demo": "https://youtu.be/u3Z0Z5LxZEc",
-  "id": "8d395de3-eed0-40a7-ab08-8f0997fb2b4b"
+  "id": "8d395de3-eed0-40a7-ab08-8f0997fb2b4b",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 85,
+  "rank": 107,
   "upvotes": 2,
   "track": "application",
   "title": "LightMatch",
@@ -932,10 +1280,11 @@
   "maker": "Udbhav Yadav",
   "repo": "https://github.com/udbhav22549/LightMatch",
   "demo": "https://youtu.be/h8QSdo2Rxwo",
-  "id": "55485e65-7f72-4b20-9494-b2aafdd8ecf1"
+  "id": "55485e65-7f72-4b20-9494-b2aafdd8ecf1",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 86,
+  "rank": 108,
   "upvotes": 2,
   "track": "application",
   "title": "Darkroom",
@@ -943,10 +1292,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/darkroom",
   "demo": "https://youtu.be/xpEHTInrUWg",
-  "id": "baecb968-dfa6-46cd-9c75-e813fe809ca4"
+  "id": "baecb968-dfa6-46cd-9c75-e813fe809ca4",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 87,
+  "rank": 109,
   "upvotes": 2,
   "track": "renderer",
   "title": "Netra Universal Rendering Engine for AI Interfaces",
@@ -954,10 +1304,11 @@
   "maker": "Amon Sharma",
   "repo": "https://github.com/Amon20044/netra-generative-ui",
   "demo": "https://youtu.be/pHr6KzvcANk",
-  "id": "b7a92ecd-6d21-494d-aec7-de8558d78aad"
+  "id": "b7a92ecd-6d21-494d-aec7-de8558d78aad",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 88,
+  "rank": 110,
   "upvotes": 2,
   "track": "application",
   "title": "Origami",
@@ -965,10 +1316,11 @@
   "maker": "Fahim Ahmed",
   "repo": "https://github.com/ahmedfahim21/Origami",
   "demo": "https://youtu.be/LJ5GDC7hT54",
-  "id": "bc89bce1-c034-472b-88e6-81d3d80732be"
+  "id": "bc89bce1-c034-472b-88e6-81d3d80732be",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 89,
+  "rank": 111,
   "upvotes": 2,
   "track": "application",
   "title": "Notchburn",
@@ -976,21 +1328,59 @@
   "maker": "Safal Gupta",
   "repo": "https://github.com/alphasafal/notchburn",
   "demo": "https://youtu.be/qmYBvP1kSt8",
-  "id": "656359bf-ce8d-45e5-a234-3b2f15490e91"
+  "id": "656359bf-ce8d-45e5-a234-3b2f15490e91",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 90,
+  "rank": 112,
+  "upvotes": 2,
+  "track": "application",
+  "title": "Unsubscribe",
+  "description": "Name a tool you pay for monthly and what you need from it. An agent searches Monid's catalog, picks a pay-per-call tool for each job and runs them in parallel; OpenUI builds a working dashboard from the live results. A receipt shows what Monid billed: $0.0036 against $800 a month. Every subscription you replace gets a tombstone. Try: https://unsubscribe.web.id",
+  "maker": "Depa Panjie Purnama",
+  "repo": "https://github.com/depapp/unsubscribe",
+  "demo": "https://www.youtube.com/watch?v=-GYJC_pAQto",
+  "id": "b7a47da7-f4cc-480c-b566-ed835f1e4d34",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 113,
   "upvotes": 2,
   "track": "renderer",
-  "title": "openui-rune",
-  "description": "OpenUI renderer for Rune:  streams model answers into real Rune views, with no webview and no JavaScript runtime.",
-  "maker": "Aniket Pawar",
-  "repo": "https://github.com/Aniket-508/openui-rune",
-  "demo": "https://youtu.be/UN4l7Esz3oU",
-  "id": "5b7e3894-d2dc-4368-9091-15e4ba080b7b"
+  "title": "Kintax",
+  "description": "Deterministic OpenUI Lang motion graphics renderer & MCP server. Write ~40 lines of semantic OpenUI Lang once and auto-reflow across 16:9, 9:16, and 1:1 with zero pixel math, visual 8-frame QA inspection, 300+ curated SFX / 20+ BGM tracks, and zero-disk CDP-to-FFmpeg 1080p MP4 piping. Live Studio: https://kintax.pages.dev",
+  "maker": "Jasmin Thakor",
+  "repo": "https://github.com/Nirikshak01/kintax.git",
+  "demo": "https://x.com/Nirikshak01/status/2133286890254319728",
+  "id": "953e8cfe-595c-41fc-9ccd-dda73d3faf20",
+  "new_since_2026_12_16": true
  },
  {
-  "rank": 91,
+  "rank": 114,
+  "upvotes": 2,
+  "track": "renderer",
+  "title": "openui-threejs",
+  "description": "Three.js renderer for OpenUI Lang. Type one prompt and the model streams a live 3D scene piece by piece",
+  "maker": "Jai Bhasin",
+  "repo": "https://github.com/jaibhasin/openui/tree/feat/threejs-lang/packages/threejs-lang",
+  "demo": "https://youtu.be/7Uheo9pr99M",
+  "id": "71c023de-fed1-4843-8b86-1e4b55c43856",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 115,
+  "upvotes": 2,
+  "track": "application",
+  "title": "DayBench-Ask",
+  "description": "Ask your business a question and get the screen you need, with buttons that really book, assign and mark paid.",
+  "maker": "Ammar Ahmed",
+  "repo": "https://github.com/Sodaguyprime/daybench-ask",
+  "demo": "https://www.youtube.com/watch?v=VrMivoQkqd8",
+  "id": "daab421d-f5fe-4d19-b1e1-535ecae1f7a2",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 116,
   "upvotes": 1,
   "track": "application",
   "title": "Backlog Triage",
@@ -998,10 +1388,11 @@
   "maker": "Panja",
   "repo": "https://github.com/sameerbandaru/backlog-triage",
   "demo": "https://backlog-triage.vercel.app/",
-  "id": "b7ef2e47-c4f1-4859-a9ed-f19e0721506b"
+  "id": "b7ef2e47-c4f1-4859-a9ed-f19e0721506b",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 92,
+  "rank": 117,
   "upvotes": 1,
   "track": "application",
   "title": "Learn Anything",
@@ -1009,10 +1400,11 @@
   "maker": "Sameer Bandaru",
   "repo": "https://github.com/sameerbandaru/learn-anything",
   "demo": "https://learn-anything-rouge.vercel.app/",
-  "id": "80411ab7-6061-4117-9fcc-d4c4d122be9d"
+  "id": "80411ab7-6061-4117-9fcc-d4c4d122be9d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 93,
+  "rank": 118,
   "upvotes": 1,
   "track": "application",
   "title": "UMKM Copilot",
@@ -1020,10 +1412,11 @@
   "maker": "Firmansyah Nuralif Rohman",
   "repo": "https://github.com/mendoanjoe/umkm-copilot",
   "demo": "https://mendoanjoe.github.io/umkm-copilot/demo.mp4",
-  "id": "80859bd4-3db2-447d-8406-f622f9e2524e"
+  "id": "80859bd4-3db2-447d-8406-f622f9e2524e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 94,
+  "rank": 119,
   "upvotes": 1,
   "track": "application",
   "title": "ClipPay",
@@ -1031,10 +1424,11 @@
   "maker": "Zunaidi Munandar",
   "repo": "https://github.com/0xk1xHunter/clippay",
   "demo": "https://youtu.be/5sD3BLJ3-aM",
-  "id": "a4730d08-ffc1-4988-a1e6-700e39c5a58d"
+  "id": "a4730d08-ffc1-4988-a1e6-700e39c5a58d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 95,
+  "rank": 120,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-tui",
@@ -1042,10 +1436,11 @@
   "maker": "giang nguyen",
   "repo": "https://github.com/NgDG24/openui-tui",
   "demo": "https://youtu.be/ESf_IT7HGUg",
-  "id": "47ba73b5-cca3-47b0-a252-1fc9df7a6095"
+  "id": "47ba73b5-cca3-47b0-a252-1fc9df7a6095",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 96,
+  "rank": 121,
   "upvotes": 1,
   "track": "application",
   "title": "OpenUI Forge: Wirebench",
@@ -1053,10 +1448,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-forge-wirebench",
   "demo": "https://youtu.be/yS5j5vOO9kY",
-  "id": "ae6c9d6a-a0aa-4fa6-8f93-e3f12bdb3dd9"
+  "id": "ae6c9d6a-a0aa-4fa6-8f93-e3f12bdb3dd9",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 97,
+  "rank": 122,
   "upvotes": 1,
   "track": "application",
   "title": "PantryScreen",
@@ -1064,10 +1460,11 @@
   "maker": "Sunny Rx (熱心人士)",
   "repo": "https://github.com/SunnyRx/pantryscreen",
   "demo": "https://youtu.be/_BfOtyifU3w",
-  "id": "2b184180-8148-4c2a-8b13-833b8d172ff1"
+  "id": "2b184180-8148-4c2a-8b13-833b8d172ff1",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 98,
+  "rank": 123,
   "upvotes": 1,
   "track": "application",
   "title": "NIxsites",
@@ -1075,10 +1472,11 @@
   "maker": "Osinachi Nwagboso",
   "repo": "https://github.com/sianachi/nixsites",
   "demo": "https://youtu.be/UvbNfdhiiBU",
-  "id": "d26d8b8f-c6a1-4cd8-9036-abd96700d804"
+  "id": "d26d8b8f-c6a1-4cd8-9036-abd96700d804",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 99,
+  "rank": 124,
   "upvotes": 1,
   "track": "application",
   "title": "OpenUI Weaver",
@@ -1086,10 +1484,11 @@
   "maker": "Youssef El-Kashef",
   "repo": "https://github.com/maxmaster55/weaver-overlay",
   "demo": "https://x.com/max_master55/status/2131112692383662348",
-  "id": "9fed2857-2eea-43f1-a46c-66037a9602d3"
+  "id": "9fed2857-2eea-43f1-a46c-66037a9602d3",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 100,
+  "rank": 125,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI-native-rs",
@@ -1097,10 +1496,11 @@
   "maker": "Youssef El-Kashef",
   "repo": "https://github.com/maxmaster55/openui-weaver",
   "demo": "https://youtu.be/hRLH0WmDj0Q",
-  "id": "55343dea-6923-4dc5-a00e-ba682a1f65c2"
+  "id": "55343dea-6923-4dc5-a00e-ba682a1f65c2",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 101,
+  "rank": 126,
   "upvotes": 1,
   "track": "application",
   "title": "a0-openUI",
@@ -1108,21 +1508,11 @@
   "maker": "Chadwick Jones",
   "repo": "https://github.com/TerminallyLazy/a0-openui",
   "demo": "https://youtu.be/BwijQwOVe2E",
-  "id": "4a0bb069-f26f-4c8a-bfb9-278d3bc9a75d"
+  "id": "4a0bb069-f26f-4c8a-bfb9-278d3bc9a75d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 102,
-  "upvotes": 1,
-  "track": "renderer",
-  "title": "effect-ui-openui",
-  "description": "OpenUI renderer for Effect/UI.",
-  "maker": "Ilya Radchenko",
-  "repo": "https://github.com/knownasilya/effect-ui-openui",
-  "demo": "https://youtu.be/P89-J5fqHa4",
-  "id": "f3889b71-3478-48dd-9a9f-e2fd0179904e"
- },
- {
-  "rank": 103,
+  "rank": 127,
   "upvotes": 1,
   "track": "application",
   "title": "LedgerLine",
@@ -1130,10 +1520,11 @@
   "maker": "Aditya Vardhan Sharma",
   "repo": "https://github.com/adityavardhansharma/Ledgerline",
   "demo": "https://youtu.be/bAvkUQlNN0Q?is=WPOUMRUF_mQwKWW3",
-  "id": "effb77c9-de6b-4ce9-aa4d-12524dbca25d"
+  "id": "effb77c9-de6b-4ce9-aa4d-12524dbca25d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 104,
+  "rank": 128,
   "upvotes": 1,
   "track": "application",
   "title": "Headroom",
@@ -1141,10 +1532,11 @@
   "maker": "Not Strawberry",
   "repo": "https://github.com/Alvinagustus/headroom",
   "demo": "https://youtu.be/oVnrGzVzPFU",
-  "id": "c6cb6246-322a-4a15-95fb-1d96c9afa9b0"
+  "id": "c6cb6246-322a-4a15-95fb-1d96c9afa9b0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 105,
+  "rank": 129,
   "upvotes": 1,
   "track": "application",
   "title": "TripBoard",
@@ -1152,10 +1544,11 @@
   "maker": "Pintu Kumar",
   "repo": "https://github.com/pintu544/openui-tripboard",
   "demo": "https://youtu.be/6X2PSPW2fQo",
-  "id": "9b4aab3b-2f46-4184-8155-050d95a2a5f2"
+  "id": "9b4aab3b-2f46-4184-8155-050d95a2a5f2",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 106,
+  "rank": 130,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI Obsidian Renderer",
@@ -1163,21 +1556,11 @@
   "maker": "Xuefeng Zhu",
   "repo": "https://github.com/Xuefeng-Zhu/openui-obsidian",
   "demo": "https://youtu.be/oAi3LfD1v3k",
-  "id": "e0c1293f-c4bc-406d-92fd-c2f0be4aad40"
+  "id": "e0c1293f-c4bc-406d-92fd-c2f0be4aad40",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 107,
-  "upvotes": 1,
-  "track": "renderer",
-  "title": "rillbuf",
-  "description": "Native Emacs renderer for OpenUI Lang 1.0. Streams live UI in place without cursor jumps, with Org-style TAB folding, minibuffer completing-read forms, native major-mode syntax highlighting, shell pipes, and full conformance (59/59 parse, 43/43 components, 12/12 interactions from Emacs).",
-  "maker": "aoyama zk",
-  "repo": "https://github.com/aoyamari/rillbuf",
-  "demo": "https://youtu.be/fs0nykq8ynY",
-  "id": "bde8709e-53c3-4cc5-927b-422ec2bc0431"
- },
- {
-  "rank": 108,
+  "rank": 131,
   "upvotes": 1,
   "track": "application",
   "title": "errand.",
@@ -1185,10 +1568,11 @@
   "maker": "Donovan de Klerk",
   "repo": "https://github.com/DonovandeKlerk/errand",
   "demo": "https://x.com/The_Donsie/status/2131326182251745612?a=lmxXKnpWH_kbTffWuyY&s=20",
-  "id": "fb2586f0-3531-4249-b147-2a08cb79782f"
+  "id": "fb2586f0-3531-4249-b147-2a08cb79782f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 109,
+  "rank": 132,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-imgui",
@@ -1196,10 +1580,23 @@
   "maker": "Mevlana Yalcin",
   "repo": "https://github.com/mevlanayalcin/openui-imgui",
   "demo": "https://raw.githubusercontent.com/mevlanayalcin/openui-imgui/main/demo/openui_imgui_demo.mp4",
-  "id": "ff17b22a-7366-4663-948d-b0fc3caf246d"
+  "id": "ff17b22a-7366-4663-948d-b0fc3caf246d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 110,
+  "rank": 133,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "ZigUI Lang",
+  "description": "a OpenUI Lang Renderer For Zig In Apps & Terminals",
+  "maker": "Aditya Vardhan Sharma",
+  "repo": "https://github.com/adityavardhansharma/openui-zig",
+  "demo": "https://youtu.be/l-KV7yLXE64",
+  "id": "8bc49425-903e-4b57-956c-5be9dcacd394",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 134,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-godot",
@@ -1207,10 +1604,11 @@
   "maker": "Chintey Ley",
   "repo": "https://github.com/Chinteyley/openui-godot",
   "demo": "https://x.com/kimteyley/status/2131559511848878225",
-  "id": "43a7e3f6-d6a9-4ead-bcbb-854e413625ff"
+  "id": "43a7e3f6-d6a9-4ead-bcbb-854e413625ff",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 111,
+  "rank": 135,
   "upvotes": 1,
   "track": "application",
   "title": "TAB-COURT",
@@ -1218,10 +1616,11 @@
   "maker": "Abhinav",
   "repo": "https://github.com/redcode333/TAB-COURT",
   "demo": "https://youtu.be/NH5D8i879uk",
-  "id": "a1413bc3-11b5-4276-b725-0e58516c2308"
+  "id": "a1413bc3-11b5-4276-b725-0e58516c2308",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 112,
+  "rank": 136,
   "upvotes": 1,
   "track": "application",
   "title": "LivePack AI",
@@ -1229,10 +1628,11 @@
   "maker": "fani",
   "repo": "https://github.com/0xfani/livepack-ai",
   "demo": "https://youtu.be/qQJ2tQP1MdU",
-  "id": "daefd423-ed3e-4ab3-99fa-28fda1c272ac"
+  "id": "daefd423-ed3e-4ab3-99fa-28fda1c272ac",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 113,
+  "rank": 137,
   "upvotes": 1,
   "track": "application",
   "title": "Hoodtap",
@@ -1240,21 +1640,23 @@
   "maker": "aoyama zk",
   "repo": "https://github.com/aoyamari/hoodtap",
   "demo": "https://youtu.be/x2UwJ4lA9PA",
-  "id": "c439ac98-ed29-491b-9d29-c4e2ac2c784d"
+  "id": "c439ac98-ed29-491b-9d29-c4e2ac2c784d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 114,
+  "rank": 138,
   "upvotes": 1,
   "track": "renderer",
-  "title": "OpenUI for Godot",
-  "description": "OpenUI Lang streamed into native Godot nodes as the answer arrives: all 82 default components as Control panels, game parts as real 3D objects on a themed table, even objects inside your own game. The model writes what, the theme decides how; Y restyles the same answer live. Pure GDScript, 71/71 conformance. Try it in your browser: openui-godot.yigitcankzl.dev",
-  "maker": "Yiğitcan Kızıl",
-  "repo": "https://github.com/yigitcankzl/openui-godot",
-  "demo": "https://youtu.be/epaAQVjM45Q",
-  "id": "0c683a91-f7c9-4591-875b-8e55fdb54ace"
+  "title": "OpenUI for Powershell",
+  "description": "PowerShell module that turns streamed OpenUI Lang into a styled desktop window - https://amit-ksh.github.io/openui-connector/guide.html#ps-install",
+  "maker": "Amit",
+  "repo": "https://github.com/amit-ksh/openui-powershell",
+  "demo": "https://youtu.be/jotg1jLsGVs",
+  "id": "1fbb9085-41db-4e5f-bfd2-abceca886c48",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 115,
+  "rank": 139,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenMind harness",
@@ -1262,10 +1664,11 @@
   "maker": "Taylor",
   "repo": "https://github.com/tjcrims0nx/omh-qt-renderer",
   "demo": "https://youtu.be/o5XqZ4V38xk?si=EBMJ0I5huQMKIciB",
-  "id": "40b2a965-b301-4515-b408-6cadd259486c"
+  "id": "40b2a965-b301-4515-b408-6cadd259486c",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 116,
+  "rank": 140,
   "upvotes": 1,
   "track": "application",
   "title": "Cutroom",
@@ -1273,10 +1676,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/cutroom",
   "demo": "https://youtu.be/13XPOOVY3jc",
-  "id": "88882154-5b0a-46e8-9a79-84ea1e4a0088"
+  "id": "88882154-5b0a-46e8-9a79-84ea1e4a0088",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 117,
+  "rank": 141,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI for Excel",
@@ -1284,10 +1688,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/openui-excel",
   "demo": "https://youtu.be/1sF4KvXBeBc",
-  "id": "22a01c04-3b6c-483f-8c07-099bbb4d0bf0"
+  "id": "22a01c04-3b6c-483f-8c07-099bbb4d0bf0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 118,
+  "rank": 142,
   "upvotes": 1,
   "track": "application",
   "title": "Matchday",
@@ -1295,21 +1700,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/matchday",
   "demo": "https://youtu.be/6hbbNXWiR9I",
-  "id": "98a688ab-b5bd-44dc-979a-e0ebed604e76"
+  "id": "98a688ab-b5bd-44dc-979a-e0ebed604e76",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 119,
-  "upvotes": 1,
-  "track": "renderer",
-  "title": "OpenUI for Home Assistant",
-  "description": "An OpenUI renderer for Home Assistant: ask your home for a screen and it streams in as Home Assistant's own cards, stays live as devices change, calls real services from its buttons, and Keep turns it into a normal dashboard card. OpenUI 1.0 conformance: 59/59, 55/55 and 12/12. Live demo, no login: https://openui-ha.yigitcankzl.dev",
-  "maker": "Yiğitcan Kızıl",
-  "repo": "https://github.com/yigitcankzl/openui-home-assistant",
-  "demo": "https://youtu.be/psOQxfjjaao",
-  "id": "6968b759-2877-4313-99e0-7d8aa3247d06"
- },
- {
-  "rank": 120,
+  "rank": 143,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-qt: OpenUI Lang, rendered natively in Qt Quick",
@@ -1317,10 +1712,11 @@
   "maker": "Rifqi Haikal",
   "repo": "https://github.com/0xNoramiya/openui-qt",
   "demo": "https://youtu.be/yXpouHBE_Ds",
-  "id": "d8878a97-cd5b-4191-ab71-f2134ea592f8"
+  "id": "d8878a97-cd5b-4191-ab71-f2134ea592f8",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 121,
+  "rank": 144,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI XR",
@@ -1328,10 +1724,11 @@
   "maker": "Anish Kumar",
   "repo": "https://github.com/Sarcastic-Soul/openui-xr",
   "demo": "https://www.youtube.com/watch?v=QMk2p4nuNfE",
-  "id": "ce41a106-db21-46ff-b34c-b3b272a61d74"
+  "id": "ce41a106-db21-46ff-b34c-b3b272a61d74",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 122,
+  "rank": 145,
   "upvotes": 1,
   "track": "wildcard",
   "title": "Ember: burn the chat 🔥",
@@ -1339,10 +1736,35 @@
   "maker": "Amit",
   "repo": "https://github.com/amit-ksh/ember-burn-the-chat",
   "demo": "https://youtu.be/koRYxwhmlao",
-  "id": "15442615-5a8b-43b8-a411-d759f7210e6d"
+  "id": "15442615-5a8b-43b8-a411-d759f7210e6d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 123,
+  "rank": 146,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "OpenUI for Excel",
+  "description": "An Excel add-in that builds a model's OpenUI Lang answer into a live spreadsheet while it streams: named input cells, real formulas, real charts and tables, and buttons you click.",
+  "maker": "Anish Kumar",
+  "repo": "https://github.com/Sarcastic-Soul/openui-excel",
+  "demo": "https://youtu.be/6jox1m4VzxQ",
+  "id": "8502c9ee-bfe5-4556-b1da-93e5d59675de",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 147,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "openui-luanti",
+  "description": "Walk into the answer. An OpenUI Lang renderer for Luanti, the open-source Minecraft-style game: the answer rises block by block as the model streams. Pressure plates are sliders, levers are toggles, pedestals are pickers, block towers are charts. Change a control and the world rebuilds with no new request. 14 components, all built from blocks.",
+  "maker": "Depa Panjie Purnama",
+  "repo": "https://github.com/depapp/openui-luanti",
+  "demo": "https://youtu.be/pcuYqWIgo84",
+  "id": "bad2fca9-f858-4a79-a271-726d757d84f0",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 148,
   "upvotes": 1,
   "track": "application",
   "title": "Woodshed",
@@ -1350,10 +1772,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/woodshed",
   "demo": "https://youtu.be/eXVybNZTbkg",
-  "id": "02f0e42f-7221-4aa8-8821-cdbfd91be89d"
+  "id": "02f0e42f-7221-4aa8-8821-cdbfd91be89d",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 124,
+  "rank": 149,
   "upvotes": 1,
   "track": "application",
   "title": "Cue",
@@ -1361,10 +1784,11 @@
   "maker": "Hembdr Pun",
   "repo": "https://github.com/hempun10/cue/tree/main",
   "demo": "https://vimeo.com/1255217640?share=copy&fl=sv&fe=ci",
-  "id": "593704d5-5de1-4762-b7e1-b556dc7e60ad"
+  "id": "593704d5-5de1-4762-b7e1-b556dc7e60ad",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 125,
+  "rank": 150,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI Apple",
@@ -1372,10 +1796,11 @@
   "maker": "Fahim Ahmed",
   "repo": "https://github.com/ahmedfahim21/OpenUIApple",
   "demo": "https://youtu.be/JfNNVh00v4A",
-  "id": "5ee61af1-08de-4c7d-a531-f3dc9ae91cf1"
+  "id": "5ee61af1-08de-4c7d-a531-f3dc9ae91cf1",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 126,
+  "rank": 151,
   "upvotes": 1,
   "track": "application",
   "title": "Aisle",
@@ -1383,10 +1808,11 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/aisle",
   "demo": "https://youtu.be/lrM3I2BGl00",
-  "id": "39f5fda5-79d6-468c-9386-5e9b7a64f8bd"
+  "id": "39f5fda5-79d6-468c-9386-5e9b7a64f8bd",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 127,
+  "rank": 152,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI Craft",
@@ -1394,10 +1820,11 @@
   "maker": "Yiğitcan Kızıl",
   "repo": "https://github.com/yigitcankzl/openui-craft",
   "demo": "https://youtu.be/OZ-QUmuwZR8",
-  "id": "561d83b4-5a91-4b4b-a340-07c587b94760"
+  "id": "561d83b4-5a91-4b4b-a340-07c587b94760",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 128,
+  "rank": 153,
   "upvotes": 1,
   "track": "renderer",
   "title": "OpenUI for WordPress",
@@ -1405,10 +1832,11 @@
   "maker": "Yiğitcan Kızıl",
   "repo": "https://github.com/yigitcankzl/openui-wordpress",
   "demo": "https://youtu.be/723uiB7Iavk",
-  "id": "cfee6cb9-04ba-48da-bb1a-5e51621ab992"
+  "id": "cfee6cb9-04ba-48da-bb1a-5e51621ab992",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 129,
+  "rank": 154,
   "upvotes": 1,
   "track": "application",
   "title": "OpenOntology — Persona Spaces for OpenUI",
@@ -1416,10 +1844,11 @@
   "maker": "Shengtao Lin",
   "repo": "https://github.com/s546126/persona-ontology-openui",
   "demo": "https://x.com/s546126nw/status/2132748157020995747",
-  "id": "a3df1ce7-aba2-4d9b-bc54-316654ffb989"
+  "id": "a3df1ce7-aba2-4d9b-bc54-316654ffb989",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 130,
+  "rank": 155,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-pico-spatial",
@@ -1427,10 +1856,11 @@
   "maker": "Shengtao Lin",
   "repo": "https://github.com/s546126/openui-pico-spatial",
   "demo": "https://x.com/s546126nw/status/2132749627493585067",
-  "id": "e4d211e0-542a-4350-ac6b-8c937f150954"
+  "id": "e4d211e0-542a-4350-ac6b-8c937f150954",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 131,
+  "rank": 156,
   "upvotes": 1,
   "track": "renderer",
   "title": "openui-realitykit",
@@ -1438,10 +1868,11 @@
   "maker": "Shengtao Lin",
   "repo": "https://github.com/s546126/openui-realitykit",
   "demo": "https://x.com/s546126nw/status/2132761266808824121",
-  "id": "3be347bf-4ffa-4b9e-b791-5429dc1556ff"
+  "id": "3be347bf-4ffa-4b9e-b791-5429dc1556ff",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 132,
+  "rank": 157,
   "upvotes": 1,
   "track": "application",
   "title": "Forma",
@@ -1449,10 +1880,11 @@
   "maker": "Spencer Clark",
   "repo": "https://github.com/spenceclark/Forma",
   "demo": "https://www.youtube.com/watch?v=cxD_JVtsO1A",
-  "id": "c7c0f302-a44c-4bed-8973-300a3b323b35"
+  "id": "c7c0f302-a44c-4bed-8973-300a3b323b35",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 133,
+  "rank": 158,
   "upvotes": 1,
   "track": "application",
   "title": "AI Guardrail Chat UI",
@@ -1460,10 +1892,23 @@
   "maker": "Jiarui Chen",
   "repo": "https://github.com/raychanAA44/ai-guardrail-chat-ui",
   "demo": "https://raw.githubusercontent.com/raychanAA44/ai-guardrail-chat-ui/main/demo.mp4",
-  "id": "f0bbc841-6904-451a-855a-398c4a131f7c"
+  "id": "f0bbc841-6904-451a-855a-398c4a131f7c",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 134,
+  "rank": 159,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "OpenUI Console",
+  "description": "OpenUI in Browser Console With Monid and Google Gemini Integrated",
+  "maker": "Vikas Maur",
+  "repo": "https://github.com/Vikas-Maur/openui-console",
+  "demo": "https://youtu.be/FvkNzXD4DsY",
+  "id": "5e04e110-9ce6-416a-bb10-d0101e15d117",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 160,
   "upvotes": 1,
   "track": "application",
   "title": "Today",
@@ -1471,10 +1916,23 @@
   "maker": "kelsie sharp",
   "repo": "https://github.com/kelsies195c/today",
   "demo": "https://youtu.be/RGZricNce1c",
-  "id": "0c678c05-36bc-45be-a00e-055295b91853"
+  "id": "0c678c05-36bc-45be-a00e-055295b91853",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 135,
+  "rank": 161,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "Blender Lang",
+  "description": "Model answers become working Blender panels as they stream: drag a slider while the model is still writing, pin the controls, and they follow the next object. Ask for something the scene lacks, and Monid finds the tools that make it, with a price on every button. A pure-Python OpenUI core passes 59/59 program and 12/12 interaction cases, and all 82 default components draw natively.",
+  "maker": "Marc Donovici",
+  "repo": "https://github.com/Marc-Dvci/blender-lang",
+  "demo": "https://youtu.be/3rkx7V4c8mE",
+  "id": "89e08e52-741f-4e9a-9cb4-70db3abba77e",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 162,
   "upvotes": 1,
   "track": "renderer",
   "title": "naxui openui",
@@ -1482,10 +1940,131 @@
   "maker": "ZC Wang",
   "repo": "https://github.com/wzzc-dev/naxui/tree/main/openui",
   "demo": "https://youtu.be/7zz659ui0bI",
-  "id": "99a968dc-e739-4f22-8cb2-8148123b93a5"
+  "id": "99a968dc-e739-4f22-8cb2-8148123b93a5",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 136,
+  "rank": 163,
+  "upvotes": 1,
+  "track": "wildcard",
+  "title": "ONE STAR: Your Street's Bad Reviews, Playable",
+  "description": "ONE STAR is an open-world driving game on your real street, where every mission is a bad review. Monid finds the local shops, complaints and crowds, Nebius Token Factory writes the mission, and one streaming OpenUI Lang document renders it twice at once: as cards on a phone and as crowds, guards and signs in a 3D city. You don't read the AI's answer. You drive through it.",
+  "maker": "Ramesh K",
+  "repo": "https://github.com/paccmann218/NOneStar",
+  "demo": "https://youtu.be/OQSDe-MPIww",
+  "id": "0ab2292d-a8ee-4287-a856-d293c2665588",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 164,
+  "upvotes": 1,
+  "track": "wildcard",
+  "title": "Cicada",
+  "description": "Cicada sends AI-made app screens to phones with no internet, using sound. The AI writes the screen in OpenUI Lang, the laptop plays it as chirps, and the phone builds it piece by piece. If a chirp is lost, the phone asks again for just that piece. Taps go back to the laptop the same way. Built for floods, clinics and disaster zones, where only one laptop has a connection. https://cicada-pi.vercel",
+  "maker": "Denis Alem",
+  "repo": "https://github.com/linoxbt/Cicada",
+  "demo": "https://youtu.be/4tQxyKLLNbA?si=gFvkmvI3uxobDNJT",
+  "id": "40fc5cf2-1cc3-4fc5-8646-64eded4e8757",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 165,
+  "upvotes": 1,
+  "track": "application",
+  "title": "Burn the Report: radiology reports, read beside their images",
+  "description": "A model reads a radiology report, never the images, and streams cards beside a native Qt DICOM viewer built on openui-qt. Each card quotes one exact sentence and jumps to the series and image the radiologist cited. A guard checks every card as it streams: nothing added, flipped or dropped (41/41 violations caught in 133 live runs on synthetic reports). Not for clinical use.",
+  "maker": "Rifqi Haikal",
+  "repo": "https://github.com/0xNoramiya/burn-the-report",
+  "demo": "https://youtu.be/sh2R-hdvjqE",
+  "id": "51dc47e2-45b5-4039-addf-ca5c2e54c431",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 166,
+  "upvotes": 1,
+  "track": "application",
+  "title": "Exposure Copilot",
+  "description": "Exposure Copilot is an OpenUI Application that turns the Exposure stage-4 fleet-exposure API into live operational screens. Ask what's exposed today or request today's six-slot patch plan; the model calls real backend tools and composes KPI cards, risk charts, tables, and actionable patch proposals.",
+  "maker": "‍곽동규(대학원생-e-비즈니스솔루션전공)",
+  "repo": "https://github.com/insightflo/exposure-copilot",
+  "demo": "https://youtu.be/EgRndIFDbbo",
+  "id": "5cc21a6b-4294-4c1f-ad7d-155f7824aea3",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 167,
+  "upvotes": 1,
+  "track": "application",
+  "title": "ResearchProof",
+  "description": "An adaptive OpenUI workspace for inspecting research sources, comparing evidence, auditing selected hidden PDF instructions, and recording human-controlled verdicts.",
+  "maker": "Adil Shamim",
+  "repo": "https://github.com/Forwork8/ResearchProof",
+  "demo": "https://youtu.be/h21qEnxZM-Y",
+  "id": "53fa9f63-9562-4775-8ea6-669653c73667",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 168,
+  "upvotes": 1,
+  "track": "application",
+  "title": "Snag",
+  "description": "Snag shows how products actually fail. Ask for a product, approve the exact Monid cost, and it reads live critical reviews, sorts the complaints into how things break, and lets you pick a deal-breaker that re-ranks the top three instantly.",
+  "maker": "Kole Ella",
+  "repo": "https://github.com/ELLA0VICTOR/snag",
+  "demo": "https://youtu.be/L0kPHs0MVVI",
+  "id": "34d5b675-47eb-45df-b6c6-bc18cf3a1ccd",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 169,
+  "upvotes": 1,
+  "track": "renderer",
+  "title": "openui-gradio",
+  "description": "Turn AI answers into working apps on any Hugging Face Space. openui-gradio streams OpenUI into native Gradio components: forms you can type into while the answer is still arriving, live tables, charts and working buttons. Connect Monid and your app pulls fresh web data, like today's Hacker News, then refreshes it with no extra model call. Pure Python, one install: pip install openui-gradio",
+  "maker": "Asuran",
+  "repo": "https://github.com/zkasuran/openui-gradio",
+  "demo": "https://youtu.be/FE1P3-XAC4U",
+  "id": "dda9497c-5b1c-4497-9d4d-46ba971c6410",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 170,
+  "upvotes": 1,
+  "track": "application",
+  "title": "Receipt Check by DigiVeli",
+  "description": "Receipt Check flags mismatched receipt totals for human review and prevents duplicate entries before bookkeeping, with a Finnish and English interface built using Python and OpenUI.",
+  "maker": "Aleksi Hedman",
+  "repo": "https://github.com/alekhedm-spec/receipt-check",
+  "demo": "https://youtu.be/xDZdrgQFnoc",
+  "id": "6a6c8c78-2069-4482-8ac2-066d06936249",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 171,
+  "upvotes": 1,
+  "track": "application",
+  "title": "Answerable",
+  "description": "For people with aphasia, who understand every word but cannot say it. When the doctor asks a question out loud, Answerable turns it into the screen that answers it: a body to touch for where it hurts, a number and a unit for how long, faces for how bad, their own medicines and family by name, the real pharmacies near home through Monid. One tap and the tablet says it.",
+  "maker": "Asuran",
+  "repo": "https://github.com/zkasuran/answerable",
+  "demo": "https://youtu.be/dAnbgM5V2KA",
+  "id": "bbf8ce1f-a12c-41a6-bf34-b0ea5f3a7283",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 172,
+  "upvotes": 1,
+  "track": "wildcard",
+  "title": "OpenUI Type",
+  "description": "A font that draws OpenUI. Set it on any text box and a model's streamed OpenUI Lang shows as the interface while it arrives: headers, buttons, chips, steps, switches and charts. No renderer and no JavaScript: a state machine in the font's OpenType rules does the drawing. It works in Chrome, Firefox, VS Code and LibreOffice. A bookmark turns the OpenUI docs' own example into its form.",
+  "maker": "Asuran",
+  "repo": "https://github.com/zkasuran/openui-type",
+  "demo": "https://youtu.be/Qh3PjP1nq9c",
+  "id": "b84479d9-4a7d-46d7-b296-8a3ee93dc042",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 173,
   "upvotes": 0,
   "track": "application",
   "title": "QueryCanvas",
@@ -1493,10 +2072,11 @@
   "maker": "zack Lua",
   "repo": "https://github.com/zackcai-dev/querycanvas-openui",
   "demo": "https://www.loom.com/share/7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d",
-  "id": "701cf1d4-9487-403a-9fb8-cd5683c61303"
+  "id": "701cf1d4-9487-403a-9fb8-cd5683c61303",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 137,
+  "rank": 174,
   "upvotes": 0,
   "track": "renderer",
   "title": "test",
@@ -1504,10 +2084,11 @@
   "maker": "Visharad Kashyap",
   "repo": "https://youtube.com/",
   "demo": "https://www.youtube.com/watch?v=VxaeQ5dkD6Q",
-  "id": "40f3bfa7-3606-4c11-ad27-07fd00e35139"
+  "id": "40f3bfa7-3606-4c11-ad27-07fd00e35139",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 138,
+  "rank": 175,
   "upvotes": 0,
   "track": "application",
   "title": "ScholarFlow OpenUI",
@@ -1515,10 +2096,11 @@
   "maker": "Akmal Ramadhan",
   "repo": "https://github.com/AkmalRamadhan04/scholarflow-openui",
   "demo": "https://youtu.be/PxSoyxAJJOA",
-  "id": "6f288f81-f948-493e-ac29-51a361373edf"
+  "id": "6f288f81-f948-493e-ac29-51a361373edf",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 139,
+  "rank": 176,
   "upvotes": 0,
   "track": "application",
   "title": "HintLab",
@@ -1526,10 +2108,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-hintlab",
   "demo": "https://youtu.be/9-lPS4Kt8oo",
-  "id": "94f5a567-f32a-4140-a68a-b31f225e8ee8"
+  "id": "94f5a567-f32a-4140-a68a-b31f225e8ee8",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 140,
+  "rank": 177,
   "upvotes": 0,
   "track": "application",
   "title": "CubeFold",
@@ -1537,10 +2120,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-cubefold",
   "demo": "https://youtu.be/7HehjmXJbE8",
-  "id": "9a9d2f3b-9627-4398-9200-a863bcb9553a"
+  "id": "9a9d2f3b-9627-4398-9200-a863bcb9553a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 141,
+  "rank": 178,
   "upvotes": 0,
   "track": "application",
   "title": "Doorplan",
@@ -1548,10 +2132,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-doorplan",
   "demo": "https://youtu.be/br9y56KoYUo",
-  "id": "6b52bf40-5c01-40fc-85ee-76c6fd2735b4"
+  "id": "6b52bf40-5c01-40fc-85ee-76c6fd2735b4",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 142,
+  "rank": 179,
   "upvotes": 0,
   "track": "application",
   "title": "Cuecall",
@@ -1559,10 +2144,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-cuecall",
   "demo": "https://youtu.be/vucba3eZOzs",
-  "id": "0ff38b20-6952-457c-9f4b-101d1659e587"
+  "id": "0ff38b20-6952-457c-9f4b-101d1659e587",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 143,
+  "rank": 180,
   "upvotes": 0,
   "track": "application",
   "title": "Last Encore",
@@ -1570,10 +2156,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-lastencore",
   "demo": "https://youtu.be/A7KkfkV9BdE",
-  "id": "9810bfd9-5c71-4bbc-a698-6145d8f61785"
+  "id": "9810bfd9-5c71-4bbc-a698-6145d8f61785",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 144,
+  "rank": 181,
   "upvotes": 0,
   "track": "application",
   "title": "Repair Café — Bench Board",
@@ -1581,10 +2168,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-repaircafe",
   "demo": "https://youtu.be/TFMl5tphxds",
-  "id": "86c2a102-38d1-42ca-8066-ea440e79c2b0"
+  "id": "86c2a102-38d1-42ca-8066-ea440e79c2b0",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 145,
+  "rank": 182,
   "upvotes": 0,
   "track": "application",
   "title": "SofaFit",
@@ -1592,10 +2180,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-sofafit",
   "demo": "https://youtu.be/PpcA6jGCgME",
-  "id": "553344b1-3435-4f41-8a72-f015714df773"
+  "id": "553344b1-3435-4f41-8a72-f015714df773",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 146,
+  "rank": 183,
   "upvotes": 0,
   "track": "application",
   "title": "Where did the Sun go?",
@@ -1603,10 +2192,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/openui-eclipse",
   "demo": "https://youtu.be/sT4tTXvQm1s",
-  "id": "370c4c04-2dd3-40e9-94af-0f14547aead2"
+  "id": "370c4c04-2dd3-40e9-94af-0f14547aead2",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 147,
+  "rank": 184,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI Godot Renderer",
@@ -1614,10 +2204,11 @@
   "maker": "Xuefeng Zhu",
   "repo": "https://github.com/Xuefeng-Zhu/openui-godot",
   "demo": "https://youtu.be/ofQ4oAA2gUc",
-  "id": "98e52375-ea38-49b4-a93b-f1e84826a055"
+  "id": "98e52375-ea38-49b4-a93b-f1e84826a055",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 148,
+  "rank": 185,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI GPUI",
@@ -1625,10 +2216,11 @@
   "maker": "Ganesh M",
   "repo": "https://github.com/ganeshmshetty/openui-gpui",
   "demo": "https://youtu.be/clOmWFKST4o",
-  "id": "997da055-11cc-4766-84f3-c88f3abf0c41"
+  "id": "997da055-11cc-4766-84f3-c88f3abf0c41",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 149,
+  "rank": 186,
   "upvotes": 0,
   "track": "application",
   "title": "Hisaab",
@@ -1636,10 +2228,11 @@
   "maker": "Safwaan Uddin",
   "repo": "https://github.com/safwaankira/hisaab",
   "demo": "https://youtu.be/b9TgS4-o3QE",
-  "id": "79bf29db-e208-4c92-8967-920407877eb5"
+  "id": "79bf29db-e208-4c92-8967-920407877eb5",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 150,
+  "rank": 187,
   "upvotes": 0,
   "track": "application",
   "title": "StudyFlow",
@@ -1647,10 +2240,11 @@
   "maker": "Wallyson Lopes",
   "repo": "https://github.com/Wallysondevs/studyflow",
   "demo": "https://github.com/Wallysondevs/studyflow/blob/main/demo/studyflow-demo.mp4",
-  "id": "9a6d5944-9a74-4c45-9983-2826937cbdd2"
+  "id": "9a6d5944-9a74-4c45-9983-2826937cbdd2",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 151,
+  "rank": 188,
   "upvotes": 0,
   "track": "application",
   "title": "OpenMind Harness",
@@ -1658,10 +2252,11 @@
   "maker": "Taylor",
   "repo": "https://github.com/tjcrims0nx/openmind-harness",
   "demo": "https://youtu.be/wPvGAAR4lX4?si=b-Dti4PZqEj6-v1A",
-  "id": "687c6b33-a606-4279-a51e-8302d05893f4"
+  "id": "687c6b33-a606-4279-a51e-8302d05893f4",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 152,
+  "rank": 189,
   "upvotes": 0,
   "track": "application",
   "title": "Prompt-to-Dashboard",
@@ -1669,32 +2264,23 @@
   "maker": "Tran Hung",
   "repo": "https://github.com/tranngochung08/prompt-to-dashboard",
   "demo": "https://github.com/tranngochung08/prompt-to-dashboard/blob/main/docs/demo.mp4",
-  "id": "ce0f0d96-dee4-4195-acf0-62b3d6da541b"
+  "id": "ce0f0d96-dee4-4195-acf0-62b3d6da541b",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 153,
+  "rank": 190,
   "upvotes": 0,
   "track": "application",
-  "title": "Forma",
-  "description": "Forma turns any open-ended decision into a live, directly manipulable OpenUI workspace—with reactive sliders, break-even curves, and in-place refinements that persist when you come back—instead of a wall of chat text.",
+  "title": "Forma — Live Desktop Overlay (Mac & Windows)",
+  "description": "AI that answers as live tools floating over your real Mac or Windows desktop—linked to your actual open windows, with 46 hands-on OpenUI components streaming in real time instead of a wall of chat text. Edit, manipulate, and reopen your tools anytime.",
   "maker": "Jordan JOURDES",
   "repo": "https://github.com/Kepocollab/forma",
   "demo": "https://youtu.be/sinFJQgDcX4",
-  "id": "e3da02ab-4691-486e-9b3b-ac0553c6999f"
+  "id": "e3da02ab-4691-486e-9b3b-ac0553c6999f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 154,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "ZigUI Lang",
-  "description": "a OpenUI Lang Renderer For Zig In Apps & Terminals",
-  "maker": "Aditya Vardhan Sharma",
-  "repo": "https://github.com/adityavardhansharma/openui-zig",
-  "demo": "https://youtu.be/l-KV7yLXE64",
-  "id": "8bc49425-903e-4b57-956c-5be9dcacd394"
- },
- {
-  "rank": 155,
+  "rank": 191,
   "upvotes": 0,
   "track": "application",
   "title": "FinePrint",
@@ -1702,10 +2288,11 @@
   "maker": "Chintey Ley",
   "repo": "https://github.com/Chinteyley/fineprint",
   "demo": "https://x.com/kimteyley/status/2131559661442826573",
-  "id": "df721d9e-8c43-4e09-8f18-2a466a0090bd"
+  "id": "df721d9e-8c43-4e09-8f18-2a466a0090bd",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 156,
+  "rank": 192,
   "upvotes": 0,
   "track": "wildcard",
   "title": "TraceBurn",
@@ -1713,10 +2300,11 @@
   "maker": "Chintey Ley",
   "repo": "https://github.com/Chinteyley/traceburn",
   "demo": "https://x.com/kimteyley/status/2131559755974136079",
-  "id": "6d8068b8-4d26-4c2a-a04b-76ab12429dc9"
+  "id": "6d8068b8-4d26-4c2a-a04b-76ab12429dc9",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 157,
+  "rank": 193,
   "upvotes": 0,
   "track": "application",
   "title": "Suitcase",
@@ -1724,10 +2312,11 @@
   "maker": "Lajoon Park",
   "repo": "https://github.com/lajoonpark/suitcase",
   "demo": "https://youtu.be/9_g3EVZp0W8",
-  "id": "85c8e452-892e-4c33-b8c9-2c95771ee3d7"
+  "id": "85c8e452-892e-4c33-b8c9-2c95771ee3d7",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 158,
+  "rank": 194,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for Unity",
@@ -1735,10 +2324,11 @@
   "maker": "Syed Naazim Hussain",
   "repo": "https://github.com/Naazimsnh02/openui-unity",
   "demo": "https://youtu.be/Hd4-fVum-DM",
-  "id": "07984cc2-160d-4148-9a9a-ece51a8817c4"
+  "id": "07984cc2-160d-4148-9a9a-ece51a8817c4",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 159,
+  "rank": 195,
   "upvotes": 0,
   "track": "application",
   "title": "OpenUI Redstring",
@@ -1746,10 +2336,11 @@
   "maker": "Jaw Gattus",
   "repo": "https://github.com/Haseo97/openui-redstring",
   "demo": "https://x.com/alberngdri/status/2131636621091250581",
-  "id": "a54d5d12-8804-4b4d-851e-33ed04617440"
+  "id": "a54d5d12-8804-4b4d-851e-33ed04617440",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 160,
+  "rank": 196,
   "upvotes": 0,
   "track": "application",
   "title": "Subzero",
@@ -1757,10 +2348,11 @@
   "maker": "Abhinav",
   "repo": "https://github.com/redcode333/subzero",
   "demo": "https://youtu.be/DHO9RafE1mU",
-  "id": "b648086b-bf95-45b2-9a99-b8d642bc9549"
+  "id": "b648086b-bf95-45b2-9a99-b8d642bc9549",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 161,
+  "rank": 197,
   "upvotes": 0,
   "track": "wildcard",
   "title": "Chat to Blockbuster",
@@ -1768,10 +2360,11 @@
   "maker": "Mohammad Afif bin Mohd Saberi",
   "repo": "https://github.com/Apihpih96/chat-to-blockbuster",
   "demo": "https://youtu.be/b7_e2WRETrM",
-  "id": "03f0faa3-859d-46e3-a344-7ae2b6345721"
+  "id": "03f0faa3-859d-46e3-a344-7ae2b6345721",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 162,
+  "rank": 198,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for LVGL",
@@ -1779,10 +2372,11 @@
   "maker": "Aswin Vinod",
   "repo": "https://github.com/AswinWebDev/openui-lvgl",
   "demo": "https://youtu.be/pq5InmZ4f_A",
-  "id": "b3f57f04-eee0-4fe3-8915-cb1f0c0ab32c"
+  "id": "b3f57f04-eee0-4fe3-8915-cb1f0c0ab32c",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 163,
+  "rank": 199,
   "upvotes": 0,
   "track": "application",
   "title": "Inkform",
@@ -1790,10 +2384,11 @@
   "maker": "Aswin Vinod",
   "repo": "https://github.com/AswinWebDev/inkform",
   "demo": "https://youtu.be/VD-X-JDY9d8?si=St-U3QQj63mFMmPe",
-  "id": "0a09c6aa-f2f9-4a29-8226-043b3c7375ed"
+  "id": "0a09c6aa-f2f9-4a29-8226-043b3c7375ed",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 164,
+  "rank": 200,
   "upvotes": 0,
   "track": "application",
   "title": "OpenUI dashboard for Herdr",
@@ -1801,10 +2396,11 @@
   "maker": "Jimmy Yao",
   "repo": "https://github.com/haowjy/openui-dashboard",
   "demo": "https://youtu.be/-xATxio1a90",
-  "id": "61aba01d-33af-4460-987d-423f8a52cc2f"
+  "id": "61aba01d-33af-4460-987d-423f8a52cc2f",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 165,
+  "rank": 201,
   "upvotes": 0,
   "track": "renderer",
   "title": "Spool — OpenUI for Python/Tk",
@@ -1812,10 +2408,11 @@
   "maker": "lyjlcbhtq",
   "repo": "https://github.com/lyjlcbhtq/openui-spool",
   "demo": "https://youtu.be/b4tyV8BLMQQ",
-  "id": "76d0bd51-3942-4498-a857-de4361f8154e"
+  "id": "76d0bd51-3942-4498-a857-de4361f8154e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 166,
+  "rank": 202,
   "upvotes": 0,
   "track": "application",
   "title": "RestockBoard",
@@ -1823,10 +2420,11 @@
   "maker": "Eki",
   "repo": "https://github.com/arefki/restockboard-openui",
   "demo": "https://github.com/arefki/restockboard-openui/blob/main/demo.mp4",
-  "id": "5d8edaa3-2afa-4b1a-bbe6-ec79ac593465"
+  "id": "5d8edaa3-2afa-4b1a-bbe6-ec79ac593465",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 167,
+  "rank": 203,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI For Godot",
@@ -1834,10 +2432,11 @@
   "maker": "Amit",
   "repo": "https://github.com/amit-ksh/openui-godot",
   "demo": "https://youtu.be/LriUzThr_Uc",
-  "id": "bf6af4c0-d698-4933-b043-aacb6ac8df88"
+  "id": "bf6af4c0-d698-4933-b043-aacb6ac8df88",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 168,
+  "rank": 204,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for Blender",
@@ -1845,21 +2444,11 @@
   "maker": "Amit",
   "repo": "https://github.com/amit-ksh/openui-blender",
   "demo": "https://youtu.be/GWsQJZKdwu8",
-  "id": "e60f617d-e2c8-438e-bbca-25dd39564e74"
+  "id": "e60f617d-e2c8-438e-bbca-25dd39564e74",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 169,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "OpenUI for Powershell",
-  "description": "PowerShell module that turns streamed OpenUI Lang into a styled desktop window - https://amit-ksh.github.io/openui-connector/guide.html#ps-install",
-  "maker": "Amit",
-  "repo": "https://github.com/amit-ksh/openui-powershell",
-  "demo": "https://youtu.be/jotg1jLsGVs",
-  "id": "1fbb9085-41db-4e5f-bfd2-abceca886c48"
- },
- {
-  "rank": 170,
+  "rank": 205,
   "upvotes": 0,
   "track": "application",
   "title": "ScamCheck UI — a Telegram Mini App safety dashboard generated as OpenUI Lang",
@@ -1867,10 +2456,11 @@
   "maker": "Mohammad Modares",
   "repo": "https://github.com/mohammad-modares/burnthechat-openui",
   "demo": "https://youtu.be/bRYIXosUHTk",
-  "id": "c034fe98-9a1f-40cf-bf41-b81eeb066bcc"
+  "id": "c034fe98-9a1f-40cf-bf41-b81eeb066bcc",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 171,
+  "rank": 206,
   "upvotes": 0,
   "track": "application",
   "title": "BurocracIA",
@@ -1878,10 +2468,11 @@
   "maker": "Rafael de Pablo",
   "repo": "https://codeberg.org/rafa_de_pablo/burocracIA.git",
   "demo": "https://youtu.be/pDILGc4mqlM",
-  "id": "ced39127-1a65-4377-a864-f5b38602ee84"
+  "id": "ced39127-1a65-4377-a864-f5b38602ee84",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 172,
+  "rank": 207,
   "upvotes": 0,
   "track": "wildcard",
   "title": "TabSlayer",
@@ -1889,10 +2480,11 @@
   "maker": "Amit",
   "repo": "https://github.com/amit-ksh/tabslayer",
   "demo": "https://youtu.be/9Y_plShzAaA",
-  "id": "c49aeba8-1c03-4d44-b4b7-60d880c19ad9"
+  "id": "c49aeba8-1c03-4d44-b4b7-60d880c19ad9",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 173,
+  "rank": 208,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for Excalidraw",
@@ -1900,10 +2492,11 @@
   "maker": "Anish Kumar",
   "repo": "https://github.com/Sarcastic-Soul/openui-excalidraw",
   "demo": "https://www.youtube.com/watch?v=1rnlnmm4EyQ",
-  "id": "2423dd16-f7c0-4893-820f-2d4bacac1533"
+  "id": "2423dd16-f7c0-4893-820f-2d4bacac1533",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 174,
+  "rank": 209,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for Home Assistant",
@@ -1911,10 +2504,11 @@
   "maker": "Anish Kumar",
   "repo": "https://github.com/Sarcastic-Soul/openui-home-assistant",
   "demo": "https://youtu.be/Swa_9PRmSKc",
-  "id": "3ebdec98-4f1e-45fd-8486-b7e9a99389e4"
+  "id": "3ebdec98-4f1e-45fd-8486-b7e9a99389e4",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 175,
+  "rank": 210,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI for Notion",
@@ -1922,21 +2516,11 @@
   "maker": "Anish Kumar",
   "repo": "https://github.com/Sarcastic-Soul/openui-notion",
   "demo": "https://www.youtube.com/watch?v=oXWQEF2uRt8",
-  "id": "81fea0db-e24e-4f29-901d-2df65654efd6"
+  "id": "81fea0db-e24e-4f29-901d-2df65654efd6",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 176,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "OpenUI for Excel",
-  "description": "An Excel add-in that builds a model's OpenUI Lang answer into a live spreadsheet while it streams: named input cells, real formulas, real charts and tables, and buttons you click.",
-  "maker": "Anish Kumar",
-  "repo": "https://github.com/Sarcastic-Soul/openui-excel",
-  "demo": "https://youtu.be/6jox1m4VzxQ",
-  "id": "8502c9ee-bfe5-4556-b1da-93e5d59675de"
- },
- {
-  "rank": 177,
+  "rank": 211,
   "upvotes": 0,
   "track": "renderer",
   "title": "openui-avalonia",
@@ -1944,10 +2528,11 @@
   "maker": "Not Strawberry",
   "repo": "https://github.com/Alvinagustus/openui-avalonia",
   "demo": "https://youtu.be/Dr1dzmlKEQ8",
-  "id": "7f62e0a4-6cd2-4b35-8185-57d9ddf4b1c2"
+  "id": "7f62e0a4-6cd2-4b35-8185-57d9ddf4b1c2",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 178,
+  "rank": 212,
   "upvotes": 0,
   "track": "application",
   "title": "ÒjàDesk",
@@ -1955,10 +2540,11 @@
   "maker": "Emmanuel Aroso",
   "repo": "https://github.com/emarc99/ojadesk",
   "demo": "https://youtu.be/owcpNS31HCA",
-  "id": "e8b11d49-a0a4-4d8e-a7be-e4d07d8229ea"
+  "id": "e8b11d49-a0a4-4d8e-a7be-e4d07d8229ea",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 179,
+  "rank": 213,
   "upvotes": 0,
   "track": "renderer",
   "title": "openui_renderer_unity",
@@ -1966,10 +2552,11 @@
   "maker": "Hiep “solokop” Le",
   "repo": "https://github.com/hieple7985/openui_renderer_unity",
   "demo": "https://youtu.be/KLOPAMcfXnY",
-  "id": "3ab957b5-bc6d-4378-82e6-a3ec77739a99"
+  "id": "3ab957b5-bc6d-4378-82e6-a3ec77739a99",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 180,
+  "rank": 214,
   "upvotes": 0,
   "track": "application",
   "title": "gitG",
@@ -1977,21 +2564,23 @@
   "maker": "Yun Yun",
   "repo": "https://github.com/mbayue/gitg",
   "demo": "https://youtu.be/IxMLQWIrb2I",
-  "id": "101510cb-f7e8-417f-88cf-c6c09c5366a5"
+  "id": "101510cb-f7e8-417f-88cf-c6c09c5366a5",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 181,
+  "rank": 215,
   "upvotes": 0,
   "track": "application",
   "title": "Dungeon Shopkeeper",
   "description": "Haggle in live OpenUI Lang and appraise relics via Monid to shift prices before buying. https://dungeon-shopkeeper.vercel.app/",
   "maker": "RIZKY MEIREZA",
   "repo": "https://github.com/RMeireza/dungeon-shopkeeper",
-  "demo": "https://youtube.com/shorts/alchcC2yy74?si=sW455sWZtqPP9152",
-  "id": "fca3bd50-c0fe-46c2-99db-8b05b4eee4ed"
+  "demo": "https://youtube.com/shorts/FGQH-wkeToc?is=ZqqnebZzf40fVcv7",
+  "id": "fca3bd50-c0fe-46c2-99db-8b05b4eee4ed",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 182,
+  "rank": 216,
   "upvotes": 0,
   "track": "application",
   "title": "Gridproof",
@@ -1999,21 +2588,11 @@
   "maker": "Pes one",
   "repo": "https://github.com/timmyspurs12/gridproof",
   "demo": "https://youtu.be/4yx92KPMwN0",
-  "id": "45e09ea1-7bc2-47f9-8914-3c75384d0e3a"
+  "id": "45e09ea1-7bc2-47f9-8914-3c75384d0e3a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 183,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "openui-luanti",
-  "description": "Walk into the answer. An OpenUI Lang renderer for Luanti, the open-source Minecraft-style game: the answer rises block by block as the model streams. Pressure plates are sliders, levers are toggles, pedestals are pickers, block towers are charts. Change a control and the world rebuilds with no new request. 14 components, all built from blocks.",
-  "maker": "Depa Panjie Purnama",
-  "repo": "https://github.com/depapp/openui-luanti",
-  "demo": "https://youtu.be/pcuYqWIgo84",
-  "id": "bad2fca9-f858-4a79-a271-726d757d84f0"
- },
- {
-  "rank": 184,
+  "rank": 217,
   "upvotes": 0,
   "track": "application",
   "title": "Rainier",
@@ -2021,10 +2600,11 @@
   "maker": "Xuefeng Zhu",
   "repo": "https://github.com/Xuefeng-Zhu/Rainier",
   "demo": "https://youtu.be/k_-ov0QDv8Y",
-  "id": "3b8644e4-93fb-42d4-9b6c-ae7fe0158dd8"
+  "id": "3b8644e4-93fb-42d4-9b6c-ae7fe0158dd8",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 185,
+  "rank": 218,
   "upvotes": 0,
   "track": "wildcard",
   "title": "DNS-UI",
@@ -2032,10 +2612,11 @@
   "maker": "Not Strawberry",
   "repo": "https://github.com/Alvinagustus/dns-ui",
   "demo": "https://youtu.be/V7sbpzh4tE8",
-  "id": "835e074b-1927-4e3c-9363-8efb235a5648"
+  "id": "835e074b-1927-4e3c-9363-8efb235a5648",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 186,
+  "rank": 219,
   "upvotes": 0,
   "track": "wildcard",
   "title": "Windowlight",
@@ -2043,10 +2624,11 @@
   "maker": "Ahmad Othman Adi",
   "repo": "https://github.com/OthmanAdi/windowlight",
   "demo": "https://youtu.be/8k87FrG866M",
-  "id": "c8a07009-1add-416c-9219-5056b0cffc76"
+  "id": "c8a07009-1add-416c-9219-5056b0cffc76",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 187,
+  "rank": 220,
   "upvotes": 0,
   "track": "renderer",
   "title": "openui-loom",
@@ -2054,10 +2636,11 @@
   "maker": "Shengtao Lin",
   "repo": "https://github.com/s546126/openui-loom",
   "demo": "https://x.com/ann1375386/status/2132511404100112642",
-  "id": "4b54af4c-f64b-449e-a252-3c90112662b6"
+  "id": "4b54af4c-f64b-449e-a252-3c90112662b6",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 188,
+  "rank": 221,
   "upvotes": 0,
   "track": "application",
   "title": "DocsBot Dynamic UI",
@@ -2065,10 +2648,11 @@
   "maker": "Aaron Edwards",
   "repo": "https://github.com/uglyrobot/docsbot-chat-widget",
   "demo": "https://youtu.be/gzQWS39f0W0",
-  "id": "b3b069a7-02a4-4700-8b5b-9a6fd4d77aa7"
+  "id": "b3b069a7-02a4-4700-8b5b-9a6fd4d77aa7",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 189,
+  "rank": 222,
   "upvotes": 0,
   "track": "wildcard",
   "title": "Pabon",
@@ -2076,10 +2660,11 @@
   "maker": "Bamie Bot",
   "repo": "https://github.com/bamiebot-maker/pabon",
   "demo": "https://youtu.be/hnadiZw7pA4",
-  "id": "d52f488a-7f60-495c-a7d9-34ff7c112ba8"
+  "id": "d52f488a-7f60-495c-a7d9-34ff7c112ba8",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 190,
+  "rank": 223,
   "upvotes": 0,
   "track": "application",
   "title": "SmartWInbox",
@@ -2087,10 +2672,11 @@
   "maker": "jaroot",
   "repo": "https://github.com/kroto69/SmartWimbox",
   "demo": "https://x.com/jarwono4444/status/2132702448938782993",
-  "id": "9b109847-dbf7-4d06-ba72-d47805b7b6f9"
+  "id": "9b109847-dbf7-4d06-ba72-d47805b7b6f9",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 191,
+  "rank": 224,
   "upvotes": 0,
   "track": "application",
   "title": "Fleet Bridge (Ensemble × OpenUI)",
@@ -2098,10 +2684,11 @@
   "maker": "Shengtao Lin",
   "repo": "https://github.com/s546126/ensemble-openui",
   "demo": "https://x.com/s546126nw/status/2132740313399910556",
-  "id": "5e309c43-fc38-4549-9f27-3bc870483866"
+  "id": "5e309c43-fc38-4549-9f27-3bc870483866",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 192,
+  "rank": 225,
   "upvotes": 0,
   "track": "renderer",
   "title": "openui-rune",
@@ -2109,10 +2696,11 @@
   "maker": "Anibal Angulo",
   "repo": "https://github.com/ajac-zero/openui-rune",
   "demo": "https://youtu.be/1xS3W3eiptY",
-  "id": "db3a6dae-9f13-4907-9b2f-fba726ec842e"
+  "id": "db3a6dae-9f13-4907-9b2f-fba726ec842e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 193,
+  "rank": 226,
   "upvotes": 0,
   "track": "wildcard",
   "title": "Silicrew",
@@ -2120,10 +2708,11 @@
   "maker": "Amit",
   "repo": "https://github.com/amit-ksh/silicrew",
   "demo": "https://amit-ksh.github.io/silicrew/media/silicrew-demo.mp4",
-  "id": "f552e0a6-a491-4dd2-ba6c-2bedb449bcc6"
+  "id": "f552e0a6-a491-4dd2-ba6c-2bedb449bcc6",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 194,
+  "rank": 227,
   "upvotes": 0,
   "track": "application",
   "title": "OpsDeck",
@@ -2131,10 +2720,11 @@
   "maker": "DeepDiver",
   "repo": "https://github.com/muse-gs32/opsdeck-openui",
   "demo": "https://github.com/muse-gs32/opsdeck-openui/releases/download/v2/demo.mp4",
-  "id": "0dbb3427-14a2-417f-b0ca-23715c4b8f49"
+  "id": "0dbb3427-14a2-417f-b0ca-23715c4b8f49",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 195,
+  "rank": 228,
   "upvotes": 0,
   "track": "application",
   "title": "Afteryear",
@@ -2142,21 +2732,11 @@
   "maker": "olaph",
   "repo": "https://github.com/itsolaph/afteryear",
   "demo": "https://youtu.be/CZlgeJRb1kI",
-  "id": "c8f32263-61ab-45ba-ba2d-8b7a09b9f44c"
+  "id": "c8f32263-61ab-45ba-ba2d-8b7a09b9f44c",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 196,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "OpenUI Console",
-  "description": "OpenUI in Browser Console With Monid and Google Gemini Integrated",
-  "maker": "Vikas Maur",
-  "repo": "https://github.com/Vikas-Maur/openui-console",
-  "demo": "https://youtu.be/FvkNzXD4DsY",
-  "id": "5e04e110-9ce6-416a-bb10-d0101e15d117"
- },
- {
-  "rank": 197,
+  "rank": 229,
   "upvotes": 0,
   "track": "renderer",
   "title": "OpenUI.WPF (Windows Presentation Foundation )",
@@ -2164,10 +2744,11 @@
   "maker": "Nandan D",
   "repo": "https://github.com/Nandan-D14/openUI.WPF",
   "demo": "https://drive.google.com/file/d/1l4jOxyi7S-cw_Vkgx6wjVolaOSkiRWL-/view?usp=sharing",
-  "id": "4934999d-5c21-4294-a209-65bddb26caff"
+  "id": "4934999d-5c21-4294-a209-65bddb26caff",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 198,
+  "rank": 230,
   "upvotes": 0,
   "track": "renderer",
   "title": "Glint · OpenUI for LVGL",
@@ -2175,10 +2756,11 @@
   "maker": "William Bannatyne",
   "repo": "https://github.com/webnomous/openui-lvgl",
   "demo": "https://youtu.be/uoeUV70Is5o",
-  "id": "d364ce31-7efb-4ff8-b022-1461d6f53cc7"
+  "id": "d364ce31-7efb-4ff8-b022-1461d6f53cc7",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 199,
+  "rank": 231,
   "upvotes": 0,
   "track": "application",
   "title": "Benchlist · A field guide to used Macs",
@@ -2186,10 +2768,11 @@
   "maker": "William Bannatyne",
   "repo": "https://github.com/webnomous/benchlist",
   "demo": "https://youtu.be/LVsb-4TorBc",
-  "id": "c48e21bf-a570-45ab-871f-ed15f689483b"
+  "id": "c48e21bf-a570-45ab-871f-ed15f689483b",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 200,
+  "rank": 232,
   "upvotes": 0,
   "track": "wildcard",
   "title": "Underfoot · A seismic music box",
@@ -2197,21 +2780,11 @@
   "maker": "William Bannatyne",
   "repo": "https://github.com/webnomous/underfoot",
   "demo": "https://youtu.be/Rqou6tFDSWY",
-  "id": "c295a4e4-1c6f-4d9c-b112-c6b7cd651f0e"
+  "id": "c295a4e4-1c6f-4d9c-b112-c6b7cd651f0e",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 201,
-  "upvotes": 0,
-  "track": "renderer",
-  "title": "Blender Lang",
-  "description": "Model answers become working Blender panels as they stream: drag a slider while the model is still writing, pin the controls, and they follow the next object. Ask for something the scene lacks, and Monid finds the tools that make it, with a price on every button. A pure-Python OpenUI core passes 59/59 program and 12/12 interaction cases, and all 82 default components draw natively.",
-  "maker": "Marc Donovici",
-  "repo": "https://github.com/Marc-Dvci/blender-lang",
-  "demo": "https://youtu.be/3rkx7V4c8mE",
-  "id": "89e08e52-741f-4e9a-9cb4-70db3abba77e"
- },
- {
-  "rank": 202,
+  "rank": 233,
   "upvotes": 0,
   "track": "application",
   "title": "Plain Screens",
@@ -2219,10 +2792,11 @@
   "maker": "Marc Donovici",
   "repo": "https://github.com/Marc-Dvci/plain-screens",
   "demo": "https://youtu.be/NEMXTlTKbIg",
-  "id": "68b4dbe1-8bdb-4118-bfbb-62c3ae6f442a"
+  "id": "68b4dbe1-8bdb-4118-bfbb-62c3ae6f442a",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 203,
+  "rank": 234,
   "upvotes": 0,
   "track": "wildcard",
   "title": "PyroCam",
@@ -2230,10 +2804,11 @@
   "maker": "Martin",
   "repo": "https://github.com/Inova117/pyrocam",
   "demo": "https://youtu.be/i8-UN9BcKAw",
-  "id": "ff009ae8-75fa-453f-adb5-8ce7a7dce561"
+  "id": "ff009ae8-75fa-453f-adb5-8ce7a7dce561",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 204,
+  "rank": 235,
   "upvotes": 0,
   "track": "application",
   "title": "Decision Desk",
@@ -2241,10 +2816,11 @@
   "maker": "Michel Right",
   "repo": "https://github.com/angsazendova/decision-desk-openui",
   "demo": "https://youtu.be/4Pxmxpj_zi0",
-  "id": "53366f98-e834-44c3-a72a-4eeae2695b51"
+  "id": "53366f98-e834-44c3-a72a-4eeae2695b51",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 205,
+  "rank": 236,
   "upvotes": 0,
   "track": "renderer",
   "title": "MoUI OpenUI",
@@ -2252,10 +2828,11 @@
   "maker": "ZC Wang",
   "repo": "https://github.com/wzzc-dev/MoUI/tree/main/moui_openui",
   "demo": "https://youtu.be/LoborQhOXYc",
-  "id": "f6749bb1-3f3f-40ef-895c-f6ab21018b17"
+  "id": "f6749bb1-3f3f-40ef-895c-f6ab21018b17",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 206,
+  "rank": 237,
   "upvotes": 0,
   "track": "application",
   "title": "CI Autopsy - Burn The Chat edition",
@@ -2263,10 +2840,11 @@
   "maker": "HERLIANTO",
   "repo": "https://github.com/cunong05/burn-the-chat-autopsy",
   "demo": "https://x.com/Ersyh05/status/2133105300354093321",
-  "id": "a821c343-a82a-4c6c-84ac-648e0e1f75fe"
+  "id": "a821c343-a82a-4c6c-84ac-648e0e1f75fe",
+  "new_since_2026_12_16": false
  },
  {
-  "rank": 207,
+  "rank": 238,
   "upvotes": 0,
   "track": "application",
   "title": "Listen to the End",
@@ -2274,6 +2852,763 @@
   "maker": "Hyongsop Kim",
   "repo": "https://github.com/khsbory/listen-to-the-end",
   "demo": "https://www.youtube.com/watch?v=gSotFpposX4",
-  "id": "5e67c900-de96-4d5f-b78b-53a52de301c1"
+  "id": "5e67c900-de96-4d5f-b78b-53a52de301c1",
+  "new_since_2026_12_16": false
+ },
+ {
+  "rank": 239,
+  "upvotes": 0,
+  "track": "application",
+  "title": "SortSnap",
+  "description": "Which bin? Answered as a screen, not a paragraph — type an item and OpenUI streams back the right bin, three prep steps, and the one mistake to avoid.",
+  "maker": "曹双",
+  "repo": "https://github.com/alina-dev626/sortsnap",
+  "demo": "https://alina-dev626.github.io/sortsnap/sortsnap-demo.mp4",
+  "id": "547b7bef-3929-41e3-9a98-01de296be2c9",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 240,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "Noon",
+  "description": "I built an Android launcher and put OpenUI on it's first page — ask anything from your home screen",
+  "maker": "Suvo",
+  "repo": "https://github.com/suvo-sos/noon",
+  "demo": "https://youtu.be/Mf2Hj4qGWcw?si=p-L3hBHGOyTxyNIh",
+  "id": "b8a58b2d-979d-42be-8966-095fd9d5cfc2",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 241,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "ECLIPSE",
+  "description": "Turn on your camera and your bare hands rewrite the laws of physics. A lost astronaut falls through a sky where every law is written as a sentence: reach in, change the words, and solid ground, gravity and time bend to save her. Every law is a live OpenUI program, an AI writes new ones as you play, and through Monid the star listens to Earth.",
+  "maker": "Aswin Vinod",
+  "repo": "https://github.com/AswinWebDev/eclipse",
+  "demo": "https://youtu.be/6Z54G39dDrs",
+  "id": "841094a9-8f51-42c8-ac77-75cd7d70d1b6",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 242,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Hunt",
+  "description": "Paste a job posting and every answer is the next screen of your application: fit check, resume edits you accept, cover letter, interview deck.",
+  "maker": "송송",
+  "repo": "https://github.com/NL-Hackerton/hunt-desk",
+  "demo": "https://youtu.be/pbmLJ4qpBo0",
+  "id": "17573ac8-f49b-463d-a5a3-39f660e3cfaa",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 243,
+  "upvotes": 0,
+  "track": "application",
+  "title": "KnoMi — Interactive Study Practice with OpenUI",
+  "description": "AI study assistant that turns markdown & quiz prompts into interactive OpenUI practice cards whose answers dispatch straight back into the learning loop.",
+  "maker": "Ljhted",
+  "repo": "https://github.com/elsewhere-high/KnoMi/tree/feat/e26-openui",
+  "demo": "https://youtu.be/9oS1P1dTEHY",
+  "id": "eb3f2573-a432-471e-9cd1-3ce12e13490c",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 244,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Rovia — OpenUI Road-Trip Candidate & Patch Studio",
+  "description": "Road-trip planner built with @openuidev/vue-lang that renders interactive candidate places, time-delta patch previews, and route-replan confirmations inline in chat.",
+  "maker": "Ljhted",
+  "repo": "https://github.com/elsewhere-high/Rovia/tree/feat/e26-openui",
+  "demo": "https://youtu.be/dOkj9H8qkF4",
+  "id": "86607cce-afa4-4085-80cf-b0ed31ca72f0",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 245,
+  "upvotes": 0,
+  "track": "application",
+  "title": "LitThread — One-Click OpenUI Citation Import & Evidence Cards",
+  "description": "Local-first academic workspace using @openuidev/react-lang so AI research replies render clickable DOI/arXiv import cards and citable evidence snippets directly into the user's vault.",
+  "maker": "Ljhted",
+  "repo": "https://github.com/elsewhere-high/LitThread/tree/feat/e26-openui",
+  "demo": "https://youtu.be/9oS1P1dTEHY",
+  "id": "15bdf4e1-cc54-427b-abd7-333e88ea8647",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 246,
+  "upvotes": 0,
+  "track": "application",
+  "title": "KubeScryer - A Kubernetes Explorer",
+  "description": "Ask a question about your Kubernetes cluster in plain language, and get an interactive visual answer: pod grids, resource charts, tables and info panels, drawn while the data comes in. KubeScryer runs on your own computer and is read-only. A language model of your choice decides what to look up and how to show it. Your cluster's RBAC decides what it can see, and Secret values are always hidden.",
+  "maker": "Spencer Clark",
+  "repo": "https://github.com/spenceclark/kube-scryer",
+  "demo": "https://www.youtube.com/watch?v=NVq-_pUykJY",
+  "id": "6cfdd633-756d-4165-9fc8-ee234aa62497",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 247,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Cook with me",
+  "description": "A step-by-step cooking app that gets recipes, allows uploading of recipes, or suggests meals from your pantry, with timers, cutting animations, and pantry checks",
+  "maker": "Jehovah-nissi Njoagwuani",
+  "repo": "https://github.com/HOVA63/cook-with-me",
+  "demo": "https://youtube.com/shorts/MrjXs_khQNw?feature=share",
+  "id": "fe58b0c1-7b7c-481d-b08e-130b7377e8bb",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 248,
+  "upvotes": 0,
+  "track": "application",
+  "title": "RallyShift",
+  "description": "12 players. 2 badminton courts. Who sits out? RallyShift turns a last-minute change into an editable draw with OpenUI. In this demo, everyone plays twice with no repeat partners. Try it at https://rallyshift.dgod.uk/",
+  "maker": "ora li",
+  "repo": "https://rallyshift.dgod.uk/RallyShift-source.zip",
+  "demo": "https://youtu.be/Mtvnvm-crU8",
+  "id": "664faaab-8467-4286-85c5-00c0c09b5c5c",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 249,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Explain Anything",
+  "description": "What if AI could give you an answer you can actually play with?",
+  "maker": "Олег Смирнов",
+  "repo": "https://github.com/tusk-sm/explain-anything",
+  "demo": "https://youtu.be/206QKi130HA",
+  "id": "731df03c-23ec-4994-b8b9-0dbe0e342079",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 250,
+  "upvotes": 0,
+  "track": "application",
+  "title": "StackRadar",
+  "description": "A generative UI decision workbench built with OpenUI, Nebius Token Factory, and Monid that turns tech-stack and model comparisons into live matrices, charts, cost sliders, and drill-down panels.",
+  "maker": "X霍克",
+  "repo": "https://github.com/h382110229/stackradar",
+  "demo": "https://youtu.be/TJUTE_Ue6ic",
+  "id": "0a6b4d49-5f17-45a0-9e69-fcd7e3b3f2d6",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 251,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Simu Desk",
+  "description": "An AI receptionist answers a lodge's phone, and the owner's desk screen builds itself around the live call, from room availability to an M-Pesa deposit prompt sent to the guest's phone mid-call.",
+  "maker": "Kevin Isom",
+  "repo": "https://github.com/Isomkevin/simu-desk",
+  "demo": "https://youtu.be/iZFsu6oYXOkhttps://youtu.be/iZFsu6oYXOk",
+  "id": "79a1a29f-a45c-4f56-adcc-7e4a12477014",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 252,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "Forkquill",
+  "description": "Forkquill streams OpenUI Lang into native RPG Maker MV windows: AI visual novels with Monid art, exportable to MV.",
+  "maker": "aoyama zk",
+  "repo": "https://github.com/aoyamari/forkquill",
+  "demo": "https://youtu.be/Cou3PSDCH2U",
+  "id": "2665289f-76da-4476-b04c-68ea22c53f6c",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 253,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "Expense Claim Court",
+  "description": "A thermal receipt courtroom where Nebius GLM-5.4 argues in OpenUI Lang, Monid fetches live evidence for $0.0040, and deterministic policy stamps DENIED 40/100.",
+  "maker": "RIZKY MEIREZA",
+  "repo": "https://github.com/RMeireza/expense-claim-court",
+  "demo": "https://youtu.be/oPUIinwxNwo?is=ptfRsqTqXN09_Jr0",
+  "id": "89677d5f-e10b-4c6c-b0e3-bc2065b0d3f7",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 254,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "openui-tkinter",
+  "description": "Native Tkinter renderer for OpenUI Lang — streamed answers as real desktop windows, zero installs.",
+  "maker": "Zheng Li",
+  "repo": "https://github.com/conquerli80/openui-tkinter",
+  "demo": "https://github.com/conquerli80/openui-tkinter/blob/main/demo-60s.mp4",
+  "id": "9c0d2130-2701-49ae-9050-6b6143b95568",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 255,
+  "upvotes": 0,
+  "track": "application",
+  "title": "HackScout",
+  "description": "HackScout burns the chat into an interactive hackathon and developer-perk radar. Powered by OpenUI Lang 1.0 and live Monid (discover → inspect → run via Search1API & MrScraper), it streams filterable Mission Boards, URL eligibility audits, free-perk breakdowns, and clickable 90-minute sprint plans.",
+  "maker": "Ajitesh Kumar",
+  "repo": "https://github.com/Aji-25/hackscout",
+  "demo": "https://youtu.be/xWUXZlgfZAc",
+  "id": "19371533-ac35-4209-a320-03fff52e2f07",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 256,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Mokinjay:RE",
+  "description": "Mokinjay is an AI agent platform as a service. Users build customized AI agents from a per-workspace resource library (system prompts, LLM profiles, structured outputs, tools, skills, connectors, files and data sources), then expose each agent as an API endpoint. External applications such as chatbots, CRMs and dashboards call that endpoint with an API key and get AI features without building an A",
+  "maker": "Yuvraj Singh",
+  "repo": "https://github.com/Yuvraj-ai/MokinjAI-RE",
+  "demo": "https://youtu.be/zbb8B-zt8HY?si=I7rXiZjqHZzkTkRG",
+  "id": "39c3285a-04c5-4867-8755-57630b57e7e6",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 257,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Cuegrade: know before you go live",
+  "description": "Say what your OBS recording should contain, and Cuegrade fixes the audio setup in real OBS, then records a check and measures every track to prove it. The screen is generated for each request.",
+  "maker": "Jeffery Akorful",
+  "repo": "https://github.com/AduAkorful/cuegrade",
+  "demo": "https://youtu.be/1YqWCc2Ofa0",
+  "id": "797d524f-d6dd-4c43-85ac-f6a82c734263",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 258,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Stagekeeper",
+  "description": "Turn an AI agenda into a live talk clock that protects Q&A when a demo runs long.",
+  "maker": "dogun kim",
+  "repo": "https://github.com/dgkmon-ux/stagekeeper-openui",
+  "demo": "https://youtu.be/pxnfoppXMsY",
+  "id": "cb376337-6fa3-4443-96e4-1569652eb8e2",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 259,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Purple Star Astrology",
+  "description": "Purple Star Astrology turns a Zi Wei Dou Shu birth chart into interface. Check your full fortune and luck at: https://purple-star-openui.vercel.app/",
+  "maker": "Gilang Adam",
+  "repo": "https://github.com/bO-05/purple-star-openui",
+  "demo": "https://www.youtube.com/watch?v=00-VKrpEFPY",
+  "id": "129140f9-61d3-478d-a62a-4e0589b8bc64",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 260,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Relay",
+  "description": "Catch a mistake two AI models agree on, train a small classifier offline, then use OpenUI to see which tickets still need a person.",
+  "maker": "Cameron Hodges",
+  "repo": "https://workshop-instruments.chodges98.chatgpt.site/Relay.zip",
+  "demo": "https://youtu.be/B5ZjSwjqyMM",
+  "id": "9148cfd6-a7b1-4c5c-a655-bf23f82cd13d",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 261,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "Loomprint",
+  "description": "Stream OpenUI Lang into native Qt controls, pause mid-form and resume with the operator’s edits intact.",
+  "maker": "Cameron Hodges",
+  "repo": "https://workshop-instruments.chodges98.chatgpt.site/Loomprint.zip",
+  "demo": "https://youtu.be/5FrH_-yLUHc",
+  "id": "c13551cc-3fa6-42c0-8f73-50999dc3bc3f",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 262,
+  "upvotes": 0,
+  "track": "application",
+  "title": "dropbook",
+  "description": "A delivery logbook that adapts to the dispatcher: every tap writes the right screen with OpenUI. Paste a WhatsApp order and get a waybill. At the door, no parcel is handed over until Paystack confirms the bank transfer has really landed, then the money splits between seller and company on the spot.",
+  "maker": "IMPRINT",
+  "repo": "https://github.com/imprint-hash/dropbook",
+  "demo": "https://youtu.be/aPzP3VTwLOA",
+  "id": "983b58b8-80cf-4b86-ab5f-38dd41d1299d",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 263,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Jejak — How many wears make it worth it?",
+  "description": "Can £59 dungarees cost less per wear than a £25 alternative? Jejak uses OpenUI to turn product evidence into an interactive field brief. Inspect the estimates, then change how often you'd wear each pair to see when the answer flips. Try it: https://jejak.base44.app/trace?sample=lucy-yak-original",
+  "maker": "Udi Ngethe",
+  "repo": "https://github.com/udirobert/jejak",
+  "demo": "https://youtu.be/aZW_hA6wMPY",
+  "id": "209c8c85-4805-4383-9877-c43b93205ec8",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 264,
+  "upvotes": 0,
+  "track": "application",
+  "title": "WarungKu — Burn The Chat demo",
+  "description": "Answers as screens for Indonesian small sellers — dashboard, price calculator, stock, promo",
+  "maker": "Bimasena",
+  "repo": "https://github.com/Monksohandshome/warungku",
+  "demo": "https://youtu.be/DAqtgbQgL1c",
+  "id": "d6b931b1-5912-4b90-bf2c-1931e7bfa7ec",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 265,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "PaperOS Duet",
+  "description": "Draw a loop in blue and the hard part in red, and OpenUI turns your strokes into the button that rehearses it.",
+  "maker": "Max",
+  "repo": "https://github.com/maxi-max-dev/paperos-duet",
+  "demo": "https://youtu.be/l8-GmR-LxyI",
+  "id": "1cb8f41d-acf2-48fa-9797-20ce826a2715",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 266,
+  "upvotes": 0,
+  "track": "application",
+  "title": "ISOLOCK",
+  "description": "A permit-to-work planner that answers a maintenance request with the working screen the technician needs next: the isolation boundary solved from the plant record, the devices to lock in order, the zero-energy gates that refuse a wrong reading, and a signed permit — every screen written as OpenUI Lang and driven by tapping.",
+  "maker": "Park Hae Yong",
+  "repo": "https://gitlab.com/godyd8486/isolock",
+  "demo": "https://youtu.be/GupLyxTF4d4",
+  "id": "00edd9b7-58b6-415d-8f01-39f21e5985eb",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 267,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Dashboard AI Chat",
+  "description": "Ask your marketing dashboard a question. The answer comes back as the dashboard's own cards, charts, funnel and tables, with next questions you tap. It only uses your numbers: if the data can't prove it, it says so. It runs in a free Next.js kit and in a free open-source dashboard.",
+  "maker": "Nicola Da Dalto",
+  "repo": "https://github.com/ljkhgjvchf/template-dashboard",
+  "demo": "https://youtu.be/f6lnqaybDtI",
+  "id": "ed5acbae-8ca0-4607-a9cc-cda5c8b35929",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 268,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Shoot Board",
+  "description": "One click, no chat box: the outlier in my niche, hooks to tap, a slider that re-times every shot, copy script.",
+  "maker": "Joni",
+  "repo": "https://github.com/lumuti118/shoot-board",
+  "demo": "https://x.com/liki778/status/2133902085167206547",
+  "id": "b8d79b61-05a2-42dd-b2a3-1f44d8da5dd7",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 269,
+  "upvotes": 0,
+  "track": "application",
+  "title": "https://github.com/KAMEVETRICS/morph",
+  "description": "Paste any YouTube or TikTok URL (or type a topic) and watch it morph into a live interactive workspace instead of a wall of text. Monid fetches metadata, timestamped transcripts, and top viewer comments in parallel ($0.0000 on Monid's free tier, with expandable receipts + a live Monid Discover explorer to inject extra tools). OpenUI streams tailored interfaces",
+  "maker": "kelechukwu johnpaul",
+  "repo": "https://github.com/KAMEVETRICS/morph",
+  "demo": "https://youtu.be/nXh8pi24zaA",
+  "id": "fc57e5a4-8c87-4c51-9ccc-72613b446142",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 270,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Incident Screen Copilot",
+  "description": "Paste an error log or incident note; OpenUI streams a live incident screen with severity, timeline, likely root cause, fix diff preview, and a runbook checklist.",
+  "maker": "Toni Adreal",
+  "repo": "https://github.com/ToniAdreal/incident-screen-copilot",
+  "demo": "https://youtu.be/g7mHyo2fnnw",
+  "id": "0dba886c-4f72-4886-b0b5-b3228d7d49fb",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 271,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Deal Radar — OpenUI edition",
+  "description": "Ask once, get the right screen: free AI credits, trials and hackathons as scored, tappable cards with the traps priced in — live data via Monid, interface composed in OpenUI Lang.",
+  "maker": "Ameon Jason",
+  "repo": "https://github.com/80058-JASON/deal-radar-openui",
+  "demo": "https://youtu.be/POU_7mYxRic",
+  "id": "d8171a0c-0041-43d0-9094-9f8613a44ff9",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 272,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "Overline: The Paddock",
+  "description": "An open-source racing sim where you run the team between races, and your staff's memos arrive as live screens whose decisions follow your car onto the track.",
+  "maker": "Kevin Isom",
+  "repo": "https://github.com/Isomkevin/overline",
+  "demo": "https://youtu.be/tXKiDFpXOcU",
+  "id": "49be453d-31fc-43a6-810d-1727524a85f2",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 273,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Bounty Desk",
+  "description": "Verify public GitHub bounties before investing a weekend — a local bilingual classifier routes your question to five live OpenUI evidence views for funding provenance, withdrawn offers, blockers, and maintainer questions, paired with a live cost-capped Monid adapter ($0.00015 verified on thesysdev/openui, 3 PRs filtered) and 77/77 tests.",
+  "maker": "付强",
+  "repo": "https://github.com/augustfu-droid/bounty-desk",
+  "demo": "https://youtu.be/CeKNBjfTaYg",
+  "id": "1a57bc31-c512-4fb6-b49a-186deb95b898",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 274,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Moshimo",
+  "description": "Ask any question, get a living world: physics, money, cities, ecosystems, games, decisions. Real maths, checked sources. Watch it build, see what changed, open the OpenUI code, predict it.",
+  "maker": "Prateek Tripathi",
+  "repo": "https://github.com/xaorao/moshimo",
+  "demo": "https://youtu.be/UkQkvSrEYZc",
+  "id": "75849237-ff9d-442f-8465-18b9de02a590",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 275,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Ask Study OS",
+  "description": "Ask your timetable app a question and the answer is a native screen, not text: overdue tasks, a timetable clash with a suggested fix, GPA and grade charts, tap-to-ask follow-ups. OpenUI Lang streamed into React Native.",
+  "maker": "Hiep “solokop” Le",
+  "repo": "https://github.com/hieple7985/ask-study-os",
+  "demo": "https://www.youtube.com/watch?v=ISmnK76vPVo",
+  "id": "9d4c38d1-a78b-45bf-8ef0-5174cfd3d094",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 276,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Autonomous planetary system",
+  "description": "It is a kindof research oriented TRL-6 verified on chatgpt and based on space exploration.",
+  "maker": "Ananya Gangwar",
+  "repo": "https://github.com/ananya39836-blip/apps_TRL-6_Automation",
+  "demo": "https://ananya39836-blip-apps-level-3d-prototype-app-5wdpli.streamlit.app/",
+  "id": "b046835f-caad-479d-9d3d-d91a2c945585",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 277,
+  "upvotes": 0,
+  "track": "application",
+  "title": "CUTPROOF",
+  "description": "A fact-check desk for video, not a chat. Seven AI agents check every claim in a clip, spoken, captioned or shown, against real, cited sources fetched through Monid, the Architect agent plans the desk for each clip in OpenUI Lang and it draws live as verdicts land, and a person approves each fix before it rewrites the subtitles. Check your own 30-second clip live.",
+  "maker": "Ramy Magdy",
+  "repo": "https://github.com/Ramy888/cutproof",
+  "demo": "https://youtu.be/f3XPCGs6fHc",
+  "id": "1f5ebdd4-cb4a-47cc-92a2-ab1022476fe1",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 278,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Point: point at anything, get its app",
+  "description": "Point your phone at any object, like a washing machine you can't read, a medicine box or a parking sign, and get its own app: drawn right on the photo, with live verdicts, real timers and reminders, and a QR sticker that everyone who scans it shares live.",
+  "maker": "kunal S",
+  "repo": "https://github.com/kunalsdas/point-at-anything",
+  "demo": "https://youtu.be/ZVUs6O2QCA4",
+  "id": "a32cac5e-85e5-484c-a645-29be661867dc",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 279,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "openui-dearpygui",
+  "description": "OpenUI Lang 1.0 renderer for Dear PyGui — native Python desktop generative UI that streams, no browser.",
+  "maker": "FREEDAY",
+  "repo": "https://github.com/GalleylaCryptoCurrancy/openui-dearpygui",
+  "demo": "https://github.com/GalleylaCryptoCurrancy/openui-dearpygui/releases/download/demo-v1/renderer-demo.mp4",
+  "id": "9c68c30b-d4b7-423a-88e5-54403c2fd7b6",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 280,
+  "upvotes": 0,
+  "track": "application",
+  "title": "DepositBack",
+  "description": "Your landlord kept the deposit — don't chat about it, see your case: ticking legal deadline, deduction calculator, evidence checklist, demand letter.",
+  "maker": "FREEDAY",
+  "repo": "https://github.com/GalleylaCryptoCurrancy/depositback",
+  "demo": "https://github.com/GalleylaCryptoCurrancy/depositback/releases/download/demo-v1/depositback-demo.mp4",
+  "id": "d8154f36-ce57-4ae7-b5bb-d5c7af7ce33a",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 281,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "gpui-openui",
+  "description": "Native Rust GPUI streaming renderer for OpenUI Lang 1.0: zero webview, 82/82 standard components + GPU vector charts, 71/71 official conformance fixtures, live shadcn CSS & Zed JSON theme importers, two-way AgentHandle, and #[derive(OpenUIComponent)] macros — verified on macOS, Linux, and Windows.",
+  "maker": "Ashish Soni",
+  "repo": "https://github.com/Ashish-Soni08/gpui-openui",
+  "demo": "https://x.com/Ashish_Soni08/status/2134027462581399744",
+  "id": "af8661e9-a7f4-4770-9b13-b44e716f68f4",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 282,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "Revive: AI on a dumb phone",
+  "description": "Text a question from a keypad phone with no apps and no internet. The AI answers in OpenUI Lang and Revive redraws it as menus that fit a text message. Live lookups run through Monid.",
+  "maker": "Tofarati Farinu",
+  "repo": "https://github.com/tman6290/revive-dumbphone",
+  "demo": "https://youtu.be/ZTUuC0BzTN0",
+  "id": "00980db9-40d5-4a8c-b391-db9d225a18b4",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 283,
+  "upvotes": 0,
+  "track": "application",
+  "title": "ThreatCanvas",
+  "description": "A security review that answers with a live interface rendered from OpenUI Lang — risk score, fix-first checklist and control coverage you can tap, not a wall of chat text.",
+  "maker": "Peter Maduneme",
+  "repo": "https://github.com/PapaBear-pixel/threatcanvas-openui",
+  "demo": "https://papabear-pixel.github.io/threatcanvas-openui/",
+  "id": "2435bc5c-7124-4ffb-b368-92bb3dbc58b8",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 284,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Water at the Door",
+  "description": "A flood drill you run before the water comes, so you know what to grab first.",
+  "maker": "Danny Tungadi",
+  "repo": "https://github.com/dannytungadi5/wateratthedoor",
+  "demo": "https://www.youtube.com/watch?v=g1WI6yfpO_0",
+  "id": "fa0b6969-729b-4537-903f-e357db0ed09c",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 285,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Snowball",
+  "description": "Snowball turns a question on a call into a tool you can use while you talk, then opens the next step you promised.",
+  "maker": "Cam Duncalfe",
+  "repo": "https://github.com/CamDuncalfe/snowball",
+  "demo": "https://youtu.be/hZqQzHuvVH8",
+  "id": "1313a5b6-ba58-4721-bed7-4d263c97eaab",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 286,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "FrameCraft - A Warcraft UI Generator",
+  "description": "A streaming OpenUI Lang runtime and native renderer written in Lua, demonstrated as World of Warcraft: Forever addon panels.  A model writes OpenUI Lang. FrameCraft parses that text in Lua as it streams, validates it against a component library, and draws native widgets.",
+  "maker": "Spencer Clark",
+  "repo": "https://github.com/spenceclark/frame-craft",
+  "demo": "https://youtu.be/3X-4vyxsrdI",
+  "id": "20231ded-52e9-42bd-a8a1-b7e798795893",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 287,
+  "upvotes": 0,
+  "track": "application",
+  "title": "God's Settings Menu",
+  "description": "A retro celestial support desk where OpenUI turns prayers into settings panels.",
+  "maker": "Timothy Hartman",
+  "repo": "https://github.com/drawmeanelephant/gods-settings",
+  "demo": "https://youtu.be/i0IDGix69LQ",
+  "id": "e64fa9c0-cdb5-4411-a7a4-cedfda8d29b7",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 288,
+  "upvotes": 0,
+  "track": "application",
+  "title": "GearLab",
+  "description": "GearLab turns mechanical-design questions into the right screen — parameter forms, result tables, safety-factor verdicts — instead of a wall of chat text.",
+  "maker": "pengpeng wu",
+  "repo": "https://github.com/Youjin-Pixe/gearlab",
+  "demo": "https://drive.google.com/file/d/1c-IcvBQQa1aboRk7nuL24mc1wdw3Z76L/view?usp=sharing",
+  "id": "f77619e1-437f-4379-9609-c91d229b3897",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 289,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Spyglass Lookout Explorer",
+  "description": "Don't read a report about what's wrong with your dataset. See it, inspect it, decide what's next. Ask in plain words, get a generated interface over a real dataset audit, click into the evidence. Live demo, no signup: spyglass-lookout-explorer.vercel.app",
+  "maker": "Coimbra",
+  "repo": "https://github.com/santleme/spyglass-lookout-explorer",
+  "demo": "https://youtu.be/Sg8mfcKp8SQ",
+  "id": "80f3d7a3-ada4-4747-9f01-c9ffeac8df76",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 290,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Vyra",
+  "description": "Vyra is a personal finance app with no chat bubbles: ask a money question and OpenUI streams the right interactive screen, from a spending treemap to an affordability simulator, a subscription audit or a bill splitter, with live prices and a receipt via Monid.",
+  "maker": "Nhựt Nguyễn",
+  "repo": "https://github.com/nhutnt05/openui-vyra",
+  "demo": "https://youtu.be/yPEpHSSsdNQ",
+  "id": "cddfd529-9e58-4f9d-a172-6faa021c29b5",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 291,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "OpenUI for Godot",
+  "description": "Turn streaming AI responses into interactive native Godot interfaces, from 3D spacecraft consoles to 2D HUDs. Pure GDScript, zero dependencies, 59/59 official conformance fixtures passing.",
+  "maker": "Kushagra",
+  "repo": "https://github.com/kb231000/openui-godot",
+  "demo": "https://youtu.be/gLNivhtZWa4",
+  "id": "2e81408b-ab0c-441f-ba45-f2393c1094af",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 292,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Free Opportunity Radar",
+  "description": "Paste a contest link or rules; OpenUI renders eligibility, deadline, prize, risks and next actions as interactive cards, and Monid verification checks official rules under a hard spend cap.",
+  "maker": "Lu",
+  "repo": "https://github.com/201371KKP/free-opportunity-radar",
+  "demo": "https://github.com/201371KKP/free-opportunity-radar/blob/main/docs/demo.mp4",
+  "id": "a4f3773a-3a2e-4723-8094-8e130bc11d43",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 293,
+  "upvotes": 0,
+  "track": "application",
+  "title": "ClauseForge - Adjust contract terms, compare costs, and catch surprises in the n",
+  "description": "ClauseForge turns contracts into interactive negotiation workbenches powered by OpenUI. Adjust terms, visualize financial impact, explore risk scores, and generate counteroffers with live redlines. Upload PDFs, Word documents, or scans, save negotiation scenarios, and compare vendor revisions to catch hidden fees, rejected requests, and unexpected changes.",
+  "maker": "Kushagra",
+  "repo": "https://github.com/kb231000/clauseforge",
+  "demo": "https://youtu.be/7nvYabT7N8I",
+  "id": "03a23019-8426-4791-a758-d4c3284cd2bc",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 294,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "OpenUI for Figma — Streaming UI into Editable Design Layers",
+  "description": "OpenUI for Figma turns streaming OpenUI Lang into native, editable Figma layers. Watch a dashboard take shape, then select December’s bar and update it from 486k to 560k without losing the selection. Switch to dark mode, resize to mobile, or close the plugin and edit the gradient in Figma. Try all four built-in examples without an API key.",
+  "maker": "Kushagra",
+  "repo": "https://github.com/kb231000/openui-figma",
+  "demo": "https://youtu.be/N8c0sU408O0",
+  "id": "095336b6-eb42-4556-825f-dfcd8e399bee",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 295,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Pink Cloud Ledger Live",
+  "description": "An AI side-hustle payback cockpit with real Monid $0 endpoint calls, price shown on every card. $0 received so far, numbers only.",
+  "maker": "erer s",
+  "repo": "https://github.com/panyongcheng233/pink-cloud-ledger-live",
+  "demo": "https://github.com/panyongcheng233/pink-cloud-ledger-live/blob/main/demo-60s.mp4",
+  "id": "95dacdf9-e950-4411-9a57-2cbd821a3c28",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 296,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Dovetail",
+  "description": "Drop a room photo, pull every piece straight to IKEA & trusted stores with OpenUI and Monid. Live demo: https://dovetail-amber-chi.vercel.app",
+  "maker": "pranesta kresa",
+  "repo": "https://github.com/kangmochi/dovetail",
+  "demo": "https://youtu.be/PbA8HieeeZI",
+  "id": "648284a1-3440-4a14-88f0-6a7069802546",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 297,
+  "upvotes": 0,
+  "track": "wildcard",
+  "title": "Tara",
+  "description": "A round-screen kitchen companion: it watches the stove with a thermal camera, hears what you ask, and answers out loud while the model's OpenUI Lang draws the answer on a 3.4-inch round display.",
+  "maker": "Prithvi Shetty",
+  "repo": "https://github.com/iamprithvishetty/tara-openui",
+  "demo": "https://youtu.be/t8EZZ1XZ9wc",
+  "id": "96466491-a932-408b-a055-cd0360882a14",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 298,
+  "upvotes": 0,
+  "track": "application",
+  "title": "Funnel Friction",
+  "description": "opens your sign-up page on a phone, counts the taps, and answers with screens you can use.",
+  "maker": "Nicola Da Dalto",
+  "repo": "https://github.com/ljkhgjvchf/funnel-friction-ui",
+  "demo": "https://www.youtube.com/watch?v=2dG_TyaW0-8",
+  "id": "b8ab6815-c0ed-4bcc-b9d6-43ce6a88d3cb",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 299,
+  "upvotes": 0,
+  "track": "application",
+  "title": "SplitFast: Split a Receipt in Chat",
+  "description": "Snap a dinner bill and ask SplitFast to split it by item. The chat streams back a \"Who had what?\" card: tap who had each dish, watch each share update, then confirm before anything is saved. Answer cards like balances are OpenUI Lang, drawn as native Flutter while they stream by open_intelligent_ui, our open-source renderer. Team: Akshay Maurya (lead), Abhay Maurya. Try it: splitfast.ai/get",
+  "maker": "Akshay Maurya",
+  "repo": "https://pub.dev/packages/open_intelligent_ui",
+  "demo": "https://youtube.com/shorts/j_FiKppDmrY",
+  "id": "113909d1-52fc-4b8b-a9ab-2b058f75abcf",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 300,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "Open Surface",
+  "description": "OpenSurface is a native OpenUI Lang renderer in C++20 and FLTK: no WebView, one binary for Linux and Windows. It renders widgets as the stream arrives, with 59/59 official fixtures passing, 48 of the 82 default components rendered, pinnable desktop widgets and opt-in connectors.",
+  "maker": "Ludovic Corcos",
+  "repo": "https://github.com/Magic-Ludo/opensurface",
+  "demo": "https://pbs.twimg.com/media/HZ5CInJXgAAynQI?format=jpg&name=large",
+  "id": "672d8a50-3238-4b11-a4f9-50be2b0851a1",
+  "new_since_2026_12_16": true
+ },
+ {
+  "rank": 301,
+  "upvotes": 0,
+  "track": "renderer",
+  "title": "openui-mygo",
+  "description": "OpenUI renderer for MyGo which streams model answers into real MyGo widgets, with no webview and no JavaScript runtime.",
+  "maker": "Aniket Pawar",
+  "repo": "https://github.com/Aniket-508/openui-mygo",
+  "demo": "https://youtu.be/KadzNS-D9gE",
+  "id": "053e366c-abad-4afe-98f8-f890b39b66d2",
+  "new_since_2026_12_16": true
  }
 ]
