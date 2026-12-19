@@ -98,3 +98,47 @@ describe('tiles', () => {
     expect(texts.some((x) => x.text.endsWith('…') && x.px === 24)).toBe(true);
   });
 });
+
+describe('U7b: FilterToggle, VerdictBanner, Radar', () => {
+  const toggle = (on: boolean, speaking: boolean): TileSpec<'FilterToggle'> => ({
+    key: 'ft', kind: 'FilterToggle', partial: false, displayName: 'Reddit', role: 'view', order: 3,
+    props: { label: 'Reddit', on, source: 'reddit', speech: 'The headband cracks', speaking },
+  });
+  const waveH = (r: ReturnType<typeof recorder>): number[] =>
+    r.ops.filter((o) => o.startsWith('roundRect(') && o.endsWith(',3)')).map((o) => Number(o.split(',')[3]));
+  const draw = (s: TileSpec, now: number) => { const r = recorder(); (tileRenderers[s.kind as 'FilterToggle'].draw as (c: CanvasRenderingContext2D, s: TileSpec, n: number) => void)(r.ctx, s, now); return r; };
+  beforeEach(() => { forget('ft'); forget('vb'); forget('rd'); });
+
+  it('FilterToggle: ON показывает ON, субтитр и живую волну; Mute → OFF и волна ложится', () => {
+    draw(toggle(true, true), 0);
+    const live = draw(toggle(true, true), 1000);
+    expect(live.texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Reddit', 'ON', 'reddit', 'The headband cracks']));
+    expect(Math.max(...waveH(live))).toBeGreaterThan(20);
+    draw(toggle(false, true), 1100);
+    const muted = draw(toggle(false, true), 2000);
+    expect(muted.texts.map((t) => t.text)).toContain('OFF');
+    expect(Math.max(...waveH(muted))).toBeLessThanOrEqual(4.5);
+    expect(Math.min(...[...live.texts, ...muted.texts].map((t) => t.px))).toBeGreaterThanOrEqual(24);
+  });
+
+  it('VerdictBanner: число ≥ 72 px, заголовок и подпись на месте', () => {
+    const s: TileSpec<'VerdictBanner'> = { key: 'vb', kind: 'VerdictBanner', partial: false, displayName: 'Verdict', role: 'view', order: 5,
+      props: { headline: 'Sony XM5 wins', value: '$251', caption: 'best value' } };
+    draw(s, 0);
+    const r = draw(s, 1000);
+    expect(r.texts.find((t) => t.text === '$251')?.px).toBeGreaterThanOrEqual(72);
+    expect(r.texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Sony XM5 wins', 'best value']));
+  });
+
+  it('Radar: оси подписаны ≥ 24 px, серии морфятся к новым значениям', () => {
+    const radar = (v: number): TileSpec<'Radar'> => ({ key: 'rd', kind: 'Radar', partial: false, displayName: 'Radar', role: 'view', order: 4,
+      props: { title: 'Opinions', axes: ['Comfort', 'Sound', 'Price'], series: [{ name: 'Sony', values: [v, 5, 5] }, { name: 'Bose', values: [5, 5, 5] }] } });
+    draw(radar(5), 0);
+    const a = draw(radar(5), 1000);
+    expect(a.texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Comfort', 'Sound', 'Price']));
+    expect(Math.min(...a.texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
+    const mid = draw(radar(1), 1100) && draw(radar(1), 1200).ops.join('|'), end = draw(radar(1), 2000).ops.join('|');
+    expect(mid).not.toEqual(a.ops.join('|'));
+    expect(mid).not.toEqual(end);
+  });
+});

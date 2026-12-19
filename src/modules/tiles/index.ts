@@ -5,6 +5,9 @@ import { cardBody, fitCardWords } from './card.ts';
 import { drawFrame } from './frame.ts';
 import { switchboardBody } from './switchboard.ts';
 import { toolBody } from './tool.ts';
+import { toggleBody } from './toggle.ts';
+import { verdictBody } from './verdict.ts';
+import { radarBody } from './radar.ts';
 
 export { loadFonts } from './tokens.ts';
 export { startExit, forget } from './anim.ts';
@@ -26,5 +29,15 @@ const card: TileRenderer<'ComparisonCard'> = {
   },
 };
 
-/** Остальные виды — задачи U7b+. */
-export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card } satisfies Partial<TileRendererMap>;
+const filterToggle: TileRenderer<'FilterToggle'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.label, s.props.speech ?? '', (c, b, n) => toggleBody(c, b, n, s.props, s.key)),
+};
+const verdict: TileRenderer<'VerdictBanner'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.headline, '', (c, b) => verdictBody(c, b, s.props)),
+};
+const radar: TileRenderer<'Radar'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => radarBody(c, b, n, s.props, s.key)),
+};
+
+/** Остальные виды — задачи U11+. */
+export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar } satisfies Partial<TileRendererMap>;
