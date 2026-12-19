@@ -141,4 +141,16 @@ describe('U7b: FilterToggle, VerdictBanner, Radar', () => {
     expect(mid).not.toEqual(a.ops.join('|'));
     expect(mid).not.toEqual(end);
   });
+  it('Radar: >6 осей режутся до 6, max считается только по видимым 3 сериям', () => {
+    const mk = (big: number): TileSpec<'Radar'> => ({ key: 'rd2', kind: 'Radar', partial: false, displayName: 'Radar', role: 'view', order: 4,
+      props: { title: 'R', axes: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'], series: [
+        { name: 's1', values: [1, 1, 1, 1, 1, 1, 1, 1] }, { name: 's2', values: [1, 1, 1, 1, 1, 1, 1, 1] },
+        { name: 's3', values: [1, 1, 1, 1, 1, 1, 1, 1] }, { name: 's4', values: [big, big, big, big, big, big, big, big] }] } });
+    const r = draw(mk(100), 0);
+    const labels = r.texts.map((x) => x.text);
+    expect(labels).toEqual(expect.arrayContaining(['A6']));
+    expect(labels).not.toContain('A7');
+    // скрытая 4-я серия не влияет на масштаб
+    expect(draw(mk(100), 1000).ops.join('|')).toEqual(draw(mk(1), 1000).ops.join('|'));
+  });
 });
