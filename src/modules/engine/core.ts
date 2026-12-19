@@ -25,12 +25,20 @@ export interface Bot {
   rename?(name: string): void;
   /** Голос бота (SPEC §6.4): speak играет в его аудиотрек. */
   voice?: Voice;
+  /** Нативный опрос (R-10); нет метода или отказ — запасной план в чате. */
+  createPoll?(p: { pollKey: string; question: string; options: string[] }): Promise<void>;
+  /** Ответ на опрос: `pollId` — наш pollKey или чужой (опрос создал человек). */
+  onPollAnswer?(cb: (pollId: string, option: string, by: string) => void): void;
+  onReaction?(cb: (emoji: string, from: string) => void): void;
+  /** Вход/выход участников конференции (всех, фильтр ботов — в ядре). */
+  onParticipant?(cb: (joined: boolean, p: { participantId: string; name: string; moderator: boolean }) => void): void;
 }
 /** Настоящий Deny человека (ADR-0004): уходит `lobby.denied{by}`; любая другая ошибка входа — технический сбой, без `by`. */
 export class LobbyDenied extends Error {
   readonly by = 'moderator';
 }
 
+const GREETING = 'Type what you want to compare or plan. Admit or deny tools in the lobby. Mute a filter, kick a card.';
 type Knock = Extract<BrainToBody, { t: 'tool.knock' }>;
 export interface EngineDeps {
   url: string;
@@ -86,6 +94,8 @@ export function startEngine(d: EngineDeps): () => void {
   // токены обновляются повторным session.init (JWT живёт 15 мин): берём последний
   const getInit = (): Promise<Init> | undefined => prepared?.then(() => latest!);
   let ended = false;
+  const polls = new Map<string, string[]>(); // открытые опросы: pollKey → варианты
+  const ours = new Set<string>(); // имена наших ботов: не люди (SPEC §6.2)
   let frames = 0;
   let frameMs = 0; // самый долгий кадр за секунду
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
@@ -99,8 +109,43 @@ export function startEngine(d: EngineDeps): () => void {
     bot.onMuted((muted, by) => { trigger = performance.now(); if (muted) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
-      else if (publicChat) send({ t: 'chat.received', text, from });
+      else if (publicChat) {
+        // слово варианта при открытом опросе — ответ (запасной план R-10), а не запрос к planner
+        const hit = answer(undefined, text);
+        if (hit) send({ t: 'poll.answered', ...hit, by: from });
+        else send({ t: 'chat.received', text, from });
+      }
     });
+    if (!publicChat) return;
+    bot.onPollAnswer?.((id, option, by) => {
+      const hit = answer(id, option);
+      if (hit) send({ t: 'poll.answered', ...hit, by });
+    });
+    bot.onReaction?.((emoji, from) => send({ t: 'reaction', emoji, from }));
+    bot.onParticipant?.((joined, p) => { if (!ours.has(p.name)) send({ t: joined ? 'human.joined' : 'human.left', ...p }); });
+  }
+
+  /** Ответ → вариант открытого опроса: по id (наш pollKey), иначе по совпадению текста с вариантом (опрос человека / чат). */
+  function answer(id: string | undefined, text: string): { pollKey: string; option: string } | undefined {
+    const t = text.trim().toLowerCase();
+    for (const [pollKey, options] of id && polls.has(id) ? [[id, polls.get(id)!] as const] : polls) {
+      const option = options.find((o) => o.toLowerCase() === t);
+      if (option) return { pollKey, option };
+    }
+  }
+
+  function openPoll(m: { pollKey: string; question: string; options: string[] }): void {
+    polls.set(m.pollKey, m.options);
+    for (const e of entries.values()) {
+      if (e.spec.role !== 'operator') continue;
+      void e.bot?.then(async (b) => {
+        if (!b) return;
+        try { await b.createPoll!(m); } catch {
+          // нативного опроса нет: человек создаёт его сам по подсказке, ответом считаем и слово в чате
+          b.say?.(`${m.question} Create a poll with options ${m.options.join(' / ')}, or just type one.`);
+        }
+      });
+    }
   }
 
   function drop(key: string): void {
@@ -124,6 +169,7 @@ export function startEngine(d: EngineDeps): () => void {
     canvas.width = 640; canvas.height = 360; canvas.dataset.key = spec.key;
     canvas.style.order = String(spec.order);
     d.container.append(canvas);
+    ours.add(spec.displayName);
     const e: Entry = { spec, canvas, ctx: canvas.getContext('2d')! };
     entries.set(spec.key, e);
     // Роль tool — бот инструмента (U3b: tool.knock/lobby), здесь только рисуется.
@@ -134,7 +180,7 @@ export function startEngine(d: EngineDeps): () => void {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
           e.voice = bot.voice;
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
-          if (spec.role === 'operator') { operatorReady = true; send({ t: 'engine.ready', sessionId: d.sessionId }); }
+          if (spec.role === 'operator') { operatorReady = true; send({ t: 'engine.ready', sessionId: d.sessionId }); bot.say?.(GREETING); }
           wire(bot, { key: spec.key }, spec.role === 'operator', () => {
             drop(spec.key);
             if (spec.role !== 'operator') return;
@@ -175,6 +221,7 @@ export function startEngine(d: EngineDeps): () => void {
   function knock(m: Knock): void {
     if (!d.knock || tools.has(m.toolId) || knocking.has(m.toolId)) return;
     knocking.add(m.toolId);
+    ours.add(m.displayName);
     const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
     canvas.width = 640; canvas.height = 360;
     const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false };
@@ -236,6 +283,8 @@ export function startEngine(d: EngineDeps): () => void {
     else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
+    else if (m.t === 'poll.open') openPoll(m);
+    else if (m.t === 'poll.close') polls.delete(m.pollKey);
     else if (m.t === 'chat.send') { for (const e of entries.values()) if (e.spec.role === 'operator') void e.bot?.then((b) => b?.say?.(m.text)); }
     else if (m.t === 'session.end') {
       ended = true;
