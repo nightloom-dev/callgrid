@@ -11,7 +11,8 @@
     "arch": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
-    "e2e:live": "playwright test e2e/live"
+    "e2e:live": "playwright test e2e/live",
+    "spec:openui": "node src/modules/openui/gen-spec.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

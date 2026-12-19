@@ -1,4 +1,4 @@
-// Спайк S5: библиотека CallGrid без React — createLibrary из lang-core, компонент = null (рендерит хост, не фреймворк).
+// Библиотека OpenUI CallGrid (SPEC §5.5) без React: createLibrary из lang-core, компонент = null (рисует хост).
 import { createLibrary, defineComponent, defineFunction } from '@openuidev/lang-core';
 import { reactive } from '@openuidev/lang-core/runtime';
 import { z } from 'zod';
@@ -48,7 +48,7 @@ export const library = createLibrary({
   components: [
     c('Call', 'Root: one tile per array element', z.object({ tiles: Arr })),
     c('BarChart', 'Bar chart', z.object({ title: S, labels: Strs, values: Nums, unit: S.optional(), highlight: S.optional() })),
-    c('LineChart', 'Line chart', z.object({ title: S, labels: Strs, values: Nums, unit: S.optional(), delta: z.number().optional() })),
+    c('LineChart', 'Line chart', z.object({ title: S, labels: Strs, values: Nums, unit: S.optional(), delta: S.optional() })),
     c('Donut', 'Donut', z.object({ title: S, labels: Strs, values: Nums, center: S.optional() })),
     c('Radar', 'Radar', z.object({ title: S, axes: Strs, series: Arr })),
     c(
@@ -59,7 +59,7 @@ export const library = createLibrary({
         pros: Strs, cons: Strs, image: S.optional(), badge: S.optional(), action: S.optional(),
       }),
     ),
-    c('MapView', 'Map', z.object({ title: S, pins: Arr, route: Arr.optional() })),
+    c('MapView', 'Map', z.object({ title: S, pins: Arr, route: z.boolean().optional() })),
     c('Itinerary', 'Itinerary', z.object({ title: S, steps: Arr })),
     c('FilterToggle', 'Switch bound to a state variable', z.object({ label: S, on: reactive(z.boolean()), source: S.optional(), speech: S.optional() })),
     c('VerdictBanner', 'Verdict', z.object({ headline: S, value: S, caption: S.optional(), action: S.optional() })),
