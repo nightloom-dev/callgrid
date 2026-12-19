@@ -1,3 +1,4 @@
+/* global document, setInterval */
 // Бот-камера: canvas 640x360 со счётчиком кадров, перерисовка 15 Гц.
 export function counterCanvas(i) {
   const canvas = document.createElement('canvas');
