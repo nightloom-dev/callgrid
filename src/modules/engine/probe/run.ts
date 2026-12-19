@@ -1,22 +1,46 @@
 // Спайки S1-S2 без Jitsi: node src/modules/engine/probe/run.ts [ботов=8] [секунд=60]
+// Против живого Jitsi (meet.jit.si, VM, стенд U1): ... run.ts --jitsi https://<host> --room <имя> [ботов=8] [секунд=60]
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
+import { jitsiConfig } from './jitsi-config.ts';
 
-const n = Number(process.argv[2] ?? 8);
-const secs = Number(process.argv[3] ?? 60);
-const html = readFileSync(new URL('./probe.html', import.meta.url), 'utf8');
+const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { jitsi: { type: 'string' }, room: { type: 'string' } } });
+const n = Number(positionals[0] ?? 8);
+const secs = Number(positionals[1] ?? 60);
+const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+if (opt.jitsi && !opt.room) throw new Error('--jitsi требует --room <имя>');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const cdp = await browser.newBrowserCDPSession();
 const page = await browser.newPage();
-await page.route('http://localhost/**', (r) => r.fulfill({ contentType: 'text/html', body: html }));
-await page.goto(`http://localhost/?n=${n}`);
-await page.waitForFunction('window.ready === true');
+const joinMs = 20_000;
+let joins: { bot: number; joined: boolean; participantId?: string; error?: string }[] | undefined;
+if (opt.jitsi) {
+  // страница отдаётся с origin хоста (иначе Jitsi может отвергнуть вебсокет); lib-jitsi-meet грузится с самого хоста
+  const base = new URL(opt.jitsi).origin;
+  await page.route(`${base}/__probe/**`, (r) => {
+    const name = new URL(r.request().url()).pathname;
+    if (name.endsWith('/jitsi-join.js')) return r.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(read('./jitsi-join.ts')) });
+    return r.fulfill({ contentType: 'text/html', body: read('./jitsi.html').replace('src="/libs/', `src="${base}/libs/`) });
+  });
+  await page.goto(`${base}/__probe/`);
+  await page.waitForFunction('window.ready === true');
+  const args = [jitsiConfig(opt.jitsi, opt.room!), opt.room, n, joinMs].map((a) => JSON.stringify(a)).join(',');
+  joins = await page.evaluate(`window.start(${args})`);
+} else {
+  await page.route('http://localhost/**', (r) => r.fulfill({ contentType: 'text/html', body: read('./probe.html') }));
+  await page.goto(`http://localhost/?n=${n}`);
+  await page.waitForFunction('window.ready === true');
+}
 await (await browser.newPage()).bringToFront(); // в headless не снимает фокус: состояние пишем в итог
 const focus = await page.evaluate(() => ({ visibility: document.visibilityState, hasFocus: document.hasFocus() }));
 
-const frames = (): Promise<number[]> => page.evaluate('window.framesDecoded()');
+const joinedIdx = joins ? joins.filter((j) => j.joined).map((j) => j.bot) : [];
+const frames = async (): Promise<number[]> =>
+  joins ? ((await page.evaluate('window.outbound()')) as { framesSent: number }[]).map((o) => o.framesSent) : page.evaluate('window.framesDecoded()');
 const cpuSec = async () => {
   const { processInfo } = (await cdp.send('SystemInfo.getProcessInfo')) as { processInfo: { id: number; type: string; cpuTime: number }[] };
   return { total: processInfo.reduce((s, p) => s + p.cpuTime, 0), root: processInfo.find((p) => p.type === 'browser')?.id };
@@ -34,18 +58,20 @@ const rssMb = (root: number | undefined) => {
   return rows.reduce((s, [pid, , rss]) => s + (tree.has(pid) ? (rss ?? 0) : 0), 0) / 1024;
 };
 
-await new Promise((r) => setTimeout(r, 5000)); // прогрев кодека
+const noBots = joins && joinedIdx.length === 0; // некому слать кадры: сразу отчёт
+await new Promise((r) => setTimeout(r, noBots ? 0 : 5000)); // прогрев кодека
 const f0 = await frames();
 const c0 = await cpuSec();
 const t0 = Date.now();
 let peakMb = 0;
-for (let i = 0; i < secs; i++) {
+for (let i = 0; i < (noBots ? 0 : secs); i++) {
   await new Promise((r) => setTimeout(r, 1000));
   peakMb = Math.max(peakMb, rssMb(c0.root));
 }
-const dt = (Date.now() - t0) / 1000;
+const dt = (Date.now() - t0) / 1000 || 1;
 const f1 = await frames();
 const c1 = await cpuSec();
 const fps = f1.map((f, i) => +((f - (f0[i] ?? 0)) / dt).toFixed(1));
-console.log(JSON.stringify({ ...focus, bots: n, secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
+const report = joins && joins.map((j) => ({ ...j, ...(j.joined ? { fps: fps[j.bot] } : {}) }));
+console.log(JSON.stringify({ ...focus, bots: n, ...(report && { joined: joinedIdx.length, failed: n - joinedIdx.length, perBot: report }), secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
 await browser.close();
