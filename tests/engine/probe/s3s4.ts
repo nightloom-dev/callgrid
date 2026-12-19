@@ -42,10 +42,12 @@ try { report.enableLobby = await act(op, 'op', 'enableLobby'); } catch (e) { rep
 await wait(1500);
 
 // S3: четыре стука лесенкой по 400 мс.
-const tools = await botPage();
+const toolPages: Page[] = [];
 const knocks: Record<string, unknown> = {};
 for (const [i, n] of NAMES.entries()) {
-  knocks[n] = await start(tools, { name: `tool${i}`, jwt: jwt('tool', n), displayName: n });
+  const tp = await botPage();
+  toolPages.push(tp);
+  knocks[n] = await start(tp, { name: `tool${i}`, jwt: jwt('tool', n), displayName: n });
   await wait(400);
 }
 report.knocks = knocks;
@@ -57,12 +59,12 @@ report.operatorLobbyLog = (await logs(op, 'op')).filter((r) => r.ev.startsWith('
 const lobbyIds = (report.operatorLobbyLog as LogRow[]).filter((r) => r.ev === 'LOBBY_USER_JOINED').map((r) => (r.a as string[])[0]);
 const t0 = Date.now();
 await act(op, 'op', 'lobbyApproveAccess', lobbyIds[0]).catch((e) => (report.admitError = String(e)));
-await tools.waitForFunction(() => (window as any).logs.tool0.some((r: LogRow) => r.ev === 'CONFERENCE_JOINED'), null, { timeout: 5000 }).catch(() => undefined); // eslint-disable-line @typescript-eslint/no-explicit-any
+await toolPages[0]!.waitForFunction(() => (window as any).logs.tool0.some((r: LogRow) => r.ev === 'CONFERENCE_JOINED'), null, { timeout: 5000 }).catch(() => (report.admitTimeout = true)); // eslint-disable-line @typescript-eslint/no-explicit-any
 report.admitMs = Date.now() - t0;
 await act(op, 'op', 'lobbyDenyAccess', lobbyIds[1]).catch((e) => (report.denyError = String(e)));
 await wait(2000);
-report.tool0 = await logs(tools, 'tool0');
-report.tool1 = await logs(tools, 'tool1');
+report.tool0 = await logs(toolPages[0]!, 'tool0');
+report.tool1 = await logs(toolPages[1]!, 'tool1');
 
 // Обход лобби: view-бот с модераторским JWT и тихим аудио; затем S4 — Mute/Kick от второго модератора.
 const view = await botPage();
@@ -77,10 +79,10 @@ report.viewAfterMute = (await logs(view, 'view')).filter((r) => r.ev === 'TRACK_
 
 // Poll: оператор создаёт, tool0 (уже в комнате) отвечает.
 try {
-  report.pollsSupported = await act(op, 'op', 'getPolls').then(() => true);
+  report.pollsSupported = await op.evaluate(() => (window as any).bots.op.conf.getPolls()?.isSupported?.() === true); // eslint-disable-line @typescript-eslint/no-explicit-any
   await op.evaluate(() => { const p = (window as any).bots.op.conf.getPolls(); p.createPoll('p1', 'Что смотрим?', [{ name: 'food' }, { name: 'museums' }, { name: 'nightlife' }]); }); // eslint-disable-line @typescript-eslint/no-explicit-any
   await wait(1500);
-  await tools.evaluate(() => (window as any).bots.tool0.conf.getPolls().answerPoll('p1', [true, false, false])); // eslint-disable-line @typescript-eslint/no-explicit-any
+  await toolPages[0]!.evaluate(() => (window as any).bots.tool0.conf.getPolls().answerPoll('p1', [true, false, false])); // eslint-disable-line @typescript-eslint/no-explicit-any
   await wait(1500);
 } catch (e) { report.pollError = String(e); }
 report.opPollLog = (await logs(op, 'op')).filter((r) => r.ev.startsWith('POLL'));

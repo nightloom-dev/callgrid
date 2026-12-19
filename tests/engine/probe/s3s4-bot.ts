@@ -26,8 +26,8 @@ export function installBotHelper(): void {
     if (typeof x.getType === 'function') return { track: x.getType(), muted: x.isMuted?.(), owner: x.getParticipantId?.() };
     try { return JSON.parse(JSON.stringify(x)); } catch { return String(x); }
   };
-  const EVENTS = ['CONFERENCE_JOINED', 'CONFERENCE_FAILED', 'CONFERENCE_ERROR', 'KICKED', 'PARTICIPANT_KICKED', 'TRACK_MUTE_CHANGED',
-    'LOBBY_USER_JOINED', 'LOBBY_USER_LEFT', 'LOBBY_USER_UPDATED', 'MEMBERS_ONLY_CHANGED', 'INVITE_MESSAGE_RECEIVED',
+  const EVENTS = ['CONFERENCE_JOINED', 'CONFERENCE_FAILED', 'KICKED', 'PARTICIPANT_KICKED', 'TRACK_MUTE_CHANGED',
+    'LOBBY_USER_JOINED', 'LOBBY_USER_LEFT', 'LOBBY_USER_UPDATED', 'MEMBERS_ONLY_CHANGED', 
     'USER_JOINED', 'USER_LEFT', 'POLL_RECEIVED', 'POLL_ANSWER_RECEIVED', 'POLL_CLOSED', 'MESSAGE_RECEIVED'];
 
   w.startBot = (o: BotOpts) =>
@@ -41,6 +41,7 @@ export function installBotHelper(): void {
       });
       const bot: any = (w.bots[o.name] = { conn });
       const finish = (state: string) => resolve({ id: bot.conf?.myUserId?.(), state });
+      setTimeout(() => finish('timeout'), 15000); // повторный resolve игнорируется
       conn.addEventListener(J.events.connection.CONNECTION_FAILED, (...a: any[]) => { push('CONNECTION_FAILED', ser(a)); finish('connection-failed'); });
       conn.addEventListener(J.events.connection.CONNECTION_ESTABLISHED, async () => {
         const conf = (bot.conf = conn.initJitsiConference(o.room, { p2p: { enabled: false } }));
@@ -58,14 +59,14 @@ export function installBotHelper(): void {
           await conf.addTrack(track);
         }
         conf.on(E.CONFERENCE_JOINED, () => finish('joined'));
-        conf.on(E.CONFERENCE_ERROR, (e: string) => {
-          if (e === ERR.MEMBERS_ONLY) { push('KNOCK', o.displayName); conf.joinLobby(o.displayName).then(() => finish('knocking'), (err: unknown) => { push('joinLobby-error', String(err)); finish('lobby-error'); }); }
-          else if (e === ERR.CONFERENCE_ACCESS_DENIED) { finish('denied'); }
-        });
+        // закрытая комната и Deny приходят как CONFERENCE_FAILED (MEMBERS_ONLY_ERROR / CONFERENCE_ACCESS_DENIED)
         conf.on(E.CONFERENCE_FAILED, (e: string) => {
-          if (e === ERR.MEMBERS_ONLY || e === ERR.CONFERENCE_ACCESS_DENIED) return; // обработано в CONFERENCE_ERROR/ниже
+          if (e === ERR.MEMBERS_ONLY_ERROR && !bot.knocked) {
+            bot.knocked = true;
+            push('KNOCK', o.displayName);
+            conf.joinLobby(o.displayName).then(() => finish('knocking'), (err: unknown) => { push('joinLobby-error', String(err)); finish('lobby-error'); });
+          } else finish(e === ERR.CONFERENCE_ACCESS_DENIED || e === ERR.MEMBERS_ONLY_ERROR ? 'denied' : `failed:${e}`);
         });
-        conf.on(E.INVITE_MESSAGE_RECEIVED, () => { push('admit-join'); conf.join(); });
         conf.join();
       });
       conn.connect();
