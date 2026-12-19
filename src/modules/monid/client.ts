@@ -1,6 +1,5 @@
 // Клиент Monid на fetch (SPEC §2.2, §5.3): discover → inspect → run, баланс. Итоги S7 — docs/modules/monid.md.
-// TODO contract v0.1: Capability переедет в src/contracts (SPEC §5.5).
-export type Capability = 'prices' | 'opinions' | 'weather' | 'places' | 'search';
+import type { Capability } from '../../contracts/index.ts';
 
 export type Price = {
   type: 'PER_CALL' | 'PER_RESULT' | 'PER_UNIT' | 'METERED' | 'TIERED';
