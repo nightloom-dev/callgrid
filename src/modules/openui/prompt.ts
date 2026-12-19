@@ -1,10 +1,9 @@
 // Промпт UI-генерации (SPEC §5.6): ToolSpec способностей, правила, два примера.
 import { generateSystemPrompt, type ToolSpec } from '@openuidev/lang-core';
+import type { Capability } from '../../contracts/index.ts';
 import { library } from './library.ts';
 
-// TODO contract v0.1: Capability переедет в src/contracts; список — буквально из SPEC §5.5.
-export const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as const;
-export type Capability = (typeof CAPABILITIES)[number];
+export const CAPABILITIES: readonly Capability[] = ['prices', 'opinions', 'weather', 'places', 'search'];
 
 const str = { type: 'string' };
 const num = { type: 'number' };
@@ -31,7 +30,7 @@ const SPECS: Record<Capability, Omit<ToolSpec, 'name'>> = {
   search: io({ q: str }, { title: str, snippet: str, url: str }, 'Web search'),
 };
 
-export const toolSpecs = (caps: readonly Capability[] = CAPABILITIES): ToolSpec[] =>
+const toolSpecs = (caps: readonly Capability[] = CAPABILITIES): ToolSpec[] =>
   caps.map((name) => ({ name, ...SPECS[name] }));
 
 export const RULES = [

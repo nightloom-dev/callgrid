@@ -1,5 +1,6 @@
 // N5: промпт с нашими компонентами; оба примера парсятся без ошибок, ≤7 плиток, FilterToggle с биндингом.
-import { createStreamingParser, type ElementNode } from '@openuidev/lang-core';
+import { createStreamingParser, isReactiveAssign, type ElementNode } from '@openuidev/lang-core';
+import { createRendererRuntime } from '@openuidev/lang-core/runtime';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { specJson } from '../../src/modules/openui/gen-spec.ts';
@@ -28,6 +29,20 @@ describe('N5 prompt', () => {
     expect(tiles.length).toBeLessThanOrEqual(7);
     expect(els.length).toBe((r.root!.props.tiles as unknown[]).length);
     expect(tiles.some((t) => t.typeName === 'FilterToggle')).toBe(true);
+  });
+
+  it('FilterToggle.on связан с $state: prop — запись в $r, store.set виден в store', () => {
+    const rt = createRendererRuntime({ library });
+    const text = '$r = true\nroot = Call([t])\nt = FilterToggle("Reddit", $r, "reddit")';
+    rt.mount();
+    rt.render(text, false);
+    rt.commit();
+    const { tree, view } = rt.render(text, false);
+    const on = (tree.root!.props.tiles as ElementNode[])[0]!.props.on;
+    expect(isReactiveAssign(on) && on.target).toBe('$r');
+    expect(view.store.get('$r')).toBe(true);
+    view.store.set('$r', false);
+    expect(rt.render(text, false).view.store.get('$r')).toBe(false);
   });
 
   it('spec/openui-library.json актуален (npm run spec:openui)', () => {
