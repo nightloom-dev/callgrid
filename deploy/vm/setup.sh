@@ -28,9 +28,11 @@ check() {
   [[ $DOMAIN =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN выглядит неверно: $DOMAIN"
   local ip dns
   ip=$(curl -fsS4 https://api.ipify.org || true)
-  dns=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}')
-  [ -n "$dns" ] || die "у $DOMAIN нет A-записи"
-  if [ -n "$ip" ] && [ "$ip" != "$dns" ]; then die "$DOMAIN -> $dns, а IP этой VM $ip: поправьте DNS"; fi
+  dns=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
+  [ -n "$dns" ] || die "у $DOMAIN нет A-записи: создайте её на публичный IP VM и подождите DNS"
+  [ -n "$ip" ] || die "не удалось узнать публичный IP VM (api.ipify.org недоступен)"
+  [ "$ip" = "$dns" ] || die "$DOMAIN -> $dns, а IP этой VM $ip: поправьте DNS"
+  PUBLIC_IP=$ip
 }
 
 install_docker() {
@@ -69,7 +71,13 @@ prepare_jitsi() {
   setkv "$envf" ENABLE_LETSENCRYPT 1
   setkv "$envf" LETSENCRYPT_DOMAIN "$DOMAIN"
   setkv "$envf" LETSENCRYPT_EMAIL "$LE_EMAIL"
-  [ "$fresh" = 1 ] && bash "$JDIR/gen-passwords.sh"
+  if [ "$fresh" = 1 ]; then bash "$JDIR/gen-passwords.sh"; fi
+  rm -f "$JDIR/.env.bak" # gen-passwords оставляет копию с секретами
+  setkv "$envf" LETSENCRYPT_ACME_SERVER letsencrypt # по умолчанию в релизе ZeroSSL
+  setkv "$envf" JVB_ADVERTISE_IPS "$PUBLIC_IP"
+  # лаунчер на том же домене: nginx web проксирует /callgrid/ на контейнер приложения (R-3, kqg.10)
+  mkdir -p "$JDIR/config/web/nginx-custom"
+  cp "$REPO/deploy/vm/callgrid.nginx.conf" "$JDIR/config/web/nginx-custom/callgrid.conf"
   chmod 600 "$envf"
 }
 
@@ -80,7 +88,7 @@ prepare_app() {
   fi
   setkv "$APPENV" JITSI_DOMAIN "$DOMAIN"
   setkv "$APPENV" JITSI_URL "https://$DOMAIN"
-  setkv "$APPENV" PUBLIC_URL "https://$DOMAIN"
+  setkv "$APPENV" PUBLIC_URL "https://$DOMAIN/callgrid"
   setkv "$APPENV" JWT_APP_ID "$(getkv "$JDIR/.env" JWT_APP_ID)"
   setkv "$APPENV" JWT_APP_SECRET "$(getkv "$JDIR/.env" JWT_APP_SECRET)"
   chmod 600 "$APPENV"
@@ -101,11 +109,15 @@ smoke() {
   # TLS валиден (curl без -k) и Jitsi отдаёт страницу
   curl -fsS -o /dev/null --max-time 20 "$url/" && ok "TLS+web $url" || bad "TLS+web $url"
   # JWT включён: комната без токена не пускает гостя без модератора, config.js отдаётся
-  curl -fsS --max-time 20 "$url/config.js" | grep -q 'hosts' && ok "config.js" || bad "config.js"
+  local cfg
+  cfg=$(curl -fsS --max-time 20 "$url/config.js" || true)
+  grep -q 'hosts' <<<"$cfg" && ok "config.js" || bad "config.js"
+  # лаунчер через nginx Jitsi (не 502/404 от nginx)
+  [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/callgrid/")" = 200 ] && ok "launcher /callgrid/" || bad "launcher /callgrid/"
   # XMPP websocket (нужен клиенту и роботу)
   [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
     "$url/xmpp-websocket")" != 404 ] && ok "xmpp-websocket" || bad "xmpp-websocket"
-  # Все контейнеры Jitsi и приложение запущены
+  # контейнеры Jitsi и приложение запущены
   [ -z "$(cd "$JDIR" && docker compose ps --status exited --status restarting -q)" ] && ok "jitsi containers" || bad "jitsi containers"
   [ -n "$(cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose ps --status running -q)" ] && ok "app container" || bad "app container"
   # JVB: UDP 10000 проверить снаружи нельзя; слушает ли он — можно

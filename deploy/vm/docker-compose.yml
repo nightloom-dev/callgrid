@@ -5,6 +5,13 @@ services:
       context: ../..
       dockerfile: deploy/vm/Dockerfile
     env_file: ${APP_ENV:-/opt/callgrid/app.env}
-    ports: ["127.0.0.1:3000:3000"]
+    networks:
+      meet.jitsi:
+        aliases: [callgrid-app]
     restart: unless-stopped
     shm_size: 1gb # Chromium падает на 64 МБ /dev/shm
+
+networks:
+  meet.jitsi:
+    external: true
+    name: jitsi_meet.jitsi # сеть compose Jitsi: проект = каталог /opt/callgrid/jitsi

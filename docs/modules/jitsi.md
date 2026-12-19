@@ -31,7 +31,7 @@ docker, openssl, curl.
 HTTP→HTTPS), приложение (`deploy/vm/Dockerfile`: Node 24 + Chromium Playwright, `docker-compose.yml`) с
 `/opt/callgrid/app.env` (из `deploy/vm/.env.example`, chmod 600, `JWT_APP_SECRET` общий с Jitsi), затем smoke
 (TLS, `config.js`, xmpp-websocket, контейнеры, UDP 10000). Команды: `up` (по умолчанию), `smoke`, `down`.
-Командный VPS не используем (R-3). Не проверено: живой прогон (VM ещё нет), только `bash -n`.
+Лаунчер — на том же домене, `https://<домен>/callgrid/` (nginx web Jitsi: `deploy/vm/callgrid.nginx.conf`, порт приложения наружу не публикуется; URL лаунчера — относительные). `JVB_ADVERTISE_IPS` = публичный IP. Командный VPS не используем (R-3). Не проверено: живой прогон (VM ещё нет), только `bash -n`.
 
 ### Инструкция человеку
 1. Создать почасовую VM Ubuntu 24.04, 8 vCPU / 16 ГБ (Hetzner или DigitalOcean) на 2026-12-20 06:00Z … 2026-12-22 08:00Z.
