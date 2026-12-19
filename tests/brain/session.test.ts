@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
 import { brainFor } from '../../src/main.ts';
+import { createSession } from '../../src/modules/brain/session.ts';
 import { createFakeLlm } from '../../src/modules/llm/fake.ts';
 import { createFakeMonid } from '../../src/modules/monid/fake.ts';
 
@@ -142,5 +143,45 @@ describe('жизненный цикл', () => {
     void b.send({ t: 'human.left', ...h });
     await vi.advanceTimersByTimeAsync(60_001);
     expect(b.of('session.end')).toMatchObject([{ reason: 'human left' }]);
+  });
+});
+
+describe('лимит запросов и onEnd', () => {
+  const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
+  const make = (extra: { maxRequests?: number; ttlMs?: number }) => {
+    const log: BrainToBody[] = [];
+    const ends: string[] = [];
+    const session = createSession({
+      emit: (m) => log.push(m),
+      plan: async () => ({ domain: 'other' }) as never, // запрос «не понят»: считается в лимит, стуков нет
+      generate: async function* () {},
+      makeLobby: () => ({}) as never,
+      makeHost: () => ({}) as never,
+      onEnd: (r) => ends.push(r),
+      ...extra,
+    });
+    return { log, ends, session };
+  };
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('запрос сверх maxRequests → session.end «limit» и один onEnd', async () => {
+    const { log, ends, session } = make({ maxRequests: 2 });
+    for (const q of ['раз', 'два']) { void session.onEvent(chatEv(q)); await settle(); }
+    expect(ends).toEqual([]);
+    void session.onEvent(chatEv('три'));
+    await settle();
+    expect(log.filter((m) => m.t === 'session.end')).toMatchObject([{ reason: 'limit' }]);
+    expect(ends).toEqual(['limit']);
+    void session.onEvent(chatEv('четыре'));
+    await vi.advanceTimersByTimeAsync(600_001); // TTL уже не сработает повторно
+    expect(ends).toEqual(['limit']);
+  });
+
+  it('TTL вызывает onEnd с причиной ttl', async () => {
+    const { ends } = make({ ttlMs: 1000 });
+    await vi.advanceTimersByTimeAsync(1001);
+    expect(ends).toEqual(['ttl']);
   });
 });
