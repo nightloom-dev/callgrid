@@ -13,7 +13,7 @@ const Strs = z.array(S);
 
 type Row = { item: string; price?: number; sentiment?: number; mentions?: number; topComplaint?: string };
 
-export const rank = defineFunction({
+const rank = defineFunction({
   name: 'Rank',
   description: 'Merge prices with enabled opinion sets, drop excluded, sort by score desc then price asc',
   params: z.object({ prices: Arr, opinionSets: z.array(Arr), excluded: Strs }),
@@ -36,7 +36,7 @@ export const rank = defineFunction({
   },
 });
 
-export const without = defineFunction({
+const without = defineFunction({
   name: 'Without',
   description: 'Rows whose field value is not in values',
   params: z.object({ rows: Arr, field: S, values: Arr }),

@@ -15,8 +15,8 @@
 - Критерии демо: все спайки решены или с запасным планом; контракт v0 заморожен; AC-1 проходит в e2e-live и вручную.
 - Как запустить демо: `npm run jitsi:dev`; `npm run dev -- --fake-llm --fake-monid`; `npm run e2e:live`
 - Запасной план: S1/S2 — headful под Xvfb, iframe/страница на бота, ≤ 6 плиток; S3 — «Kick = Deny»; нет докера — meet.jit.si.
-- Новые допущения: —
-- Отчёт арх-аудита: —
+- Новые допущения: A-11 (ComparisonCard без фото), A-12 (mapArgs без strict structured output).
+- Отчёт арх-аудита: 2026-12-19 16:10Z на 4ddf921 (доки 77959ef); критично — 7ab.36 (session.init и плитка оператора не связаны в main.ts); хвосты 0fi.44–0fi.47. Подробно — bd comment callgrid-7ab.
 
 ## M1: Живой А-лайт — status: planned
 

@@ -1,9 +1,9 @@
-// Браузерные бандлы (esbuild). launcher.js и robot.js добавят свои задачи.
+// Браузерные бандлы (esbuild): engine.js, robot.js (модератор для e2e-live). launcher.js добавит своя задача.
 import { build } from 'esbuild';
 import { copyFile, readdir } from 'node:fs/promises';
 
 await build({
-  entryPoints: { engine: 'src/engine.ts' },
+  entryPoints: { engine: 'src/engine.ts', robot: 'src/modules/engine/robot.ts' },
   outdir: 'dist',
   bundle: true,
   format: 'esm',
