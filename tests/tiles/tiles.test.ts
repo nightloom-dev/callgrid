@@ -135,7 +135,7 @@ describe('U7b: FilterToggle, VerdictBanner, Radar', () => {
       props: { title: 'Opinions', axes: ['Comfort', 'Sound', 'Price'], series: [{ name: 'Sony', values: [v, 5, 5] }, { name: 'Bose', values: [5, 5, 5] }] } });
     draw(radar(5), 0);
     const a = draw(radar(5), 1000);
-    expect(a.texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Comfort', 'Sound', 'Price']));
+    expect(a.texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Comfort', 'Sound', 'Price', 'Sony', 'Bose']));
     expect(Math.min(...a.texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
     const mid = draw(radar(1), 1100) && draw(radar(1), 1200).ops.join('|'), end = draw(radar(1), 2000).ops.join('|');
     expect(mid).not.toEqual(a.ops.join('|'));

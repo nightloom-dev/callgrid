@@ -28,6 +28,12 @@ export function radarBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p:
     ctx.globalAlpha = 0.25; ctx.fillStyle = SERIES_COLOR[si]!; ctx.fill();
     ctx.globalAlpha = 1; ctx.strokeStyle = SERIES_COLOR[si]!; ctx.lineWidth = 3; ctx.stroke();
   });
+  // легенда: цвет → имя серии, слева сверху
+  p.series.slice(0, 3).forEach((s, si) => {
+    const y = b.y + MIN_PX + si * (MIN_PX + 4);
+    ctx.fillStyle = SERIES_COLOR[si]!; ctx.fillRect(b.x, y - 16, 16, 16);
+    fitText(ctx, s.name, b.x + 24, y, 140, MIN_PX, 400, C.text);
+  });
   p.axes.forEach((a, i) => {
     const [x, y] = pt(i, 1);
     const c = Math.cos(ang(i)), s = Math.sin(ang(i));
