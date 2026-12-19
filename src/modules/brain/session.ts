@@ -34,7 +34,9 @@ export interface SessionDeps {
 const SWITCHBOARD = 'switchboard';
 
 export function createSession(d: SessionDeps) {
-  const send = (m: Out) => d.emit({ ...m, ts: Date.now() } as BrainToBody);
+  let dead = false;
+  const emit = (m: BrainToBody) => { if (!dead) d.emit(m); };
+  const send = (m: Out) => emit({ ...m, ts: Date.now() } as BrainToBody);
   const chat = (text: string) => send({ t: 'chat.send', text });
   const needs = new Map<string, Promise<Row[] | null>>(); // способность[:источник] → строки
   const names = new Map<string, string>(); // key плитки → имя (для planner)
@@ -43,6 +45,7 @@ export function createSession(d: SessionDeps) {
   let queued: string | undefined;
   let admitted: () => void = () => {};
   let goneTimer: ReturnType<typeof setTimeout> | undefined;
+  let boardTimer: ReturnType<typeof setTimeout> | undefined;
   let humans = 0;
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
@@ -50,7 +53,7 @@ export function createSession(d: SessionDeps) {
   });
   const host = d.makeHost({
     emit(m) {
-      d.emit(m);
+      emit(m);
       if (m.t === 'tile.remove') names.delete(m.key);
       if (m.t !== 'tile.upsert') return;
       const { tile } = m;
@@ -85,7 +88,7 @@ export function createSession(d: SessionDeps) {
       clearTimeout(timer);
       if (patch) host.beginPatch();
       try {
-        for await (const c of d.generate({ query, plan, program: host.program, patch })) host.push(c);
+        for await (const c of d.generate({ query, plan, program: host.program, patch })) { if (dead) break; host.push(c); }
       } finally { host.end(); }
     } catch {
       chat('Не получилось, попробуйте ещё раз');
@@ -98,8 +101,11 @@ export function createSession(d: SessionDeps) {
   }
 
   return {
+    /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
+    dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
     /** События Body → Brain (§5.8). */
     async onEvent(e: BodyToBrain): Promise<void> {
+      if (dead) return;
       switch (e.t) {
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
         case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
@@ -117,7 +123,7 @@ export function createSession(d: SessionDeps) {
           break;
         case 'tile.kicked':
           if (e.toolId) await lobby.kick(e.toolId);
-          else if (e.key === SWITCHBOARD) setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
+          else if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
           else if (e.key) host.kick(e.key);
           break;
         case 'poll.answered': host.answerPoll(e.pollKey, e.option); break;
