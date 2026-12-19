@@ -24,3 +24,47 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 Не проверено: фоновая вкладка в headful / вкладка судьи (R-4 б). Нужен Jitsi (U1): вход через lib-jitsi-meet (`probe/jitsi-join.ts` написан, не запускался),
 разные participant id, зритель в Tile View, `createLocalTracksFromMediaStreams` на реальном JitsiLocalTrack,
 ограничения simulcast/битрейта на сервере. Выбор схемы (realm / iframe / страница) в ADR-0004 — после живой проверки.
+
+## Спайки S3–S4 (callgrid-7ab.7)
+
+Статус: **живой прогон не выполнен** — у агента нет доступа к docker (`docker ps`: permission denied), стенда U1 нет.
+Написан и проверен только компиляцией (tsc, eslint) прогон `tests/engine/probe/s3s4.ts`; все выводы ниже — из
+`research/jitsi.md` (по исходникам lib-jitsi-meet), а не из замеров.
+
+### Как прогнать (человеку/агенту с docker)
+
+```bash
+npm run jitsi:dev && set -a && . .jitsi-dev/.env && set +a
+JITSI_HOST=localhost:8000 CHROMIUM_PATH=<chrome-headless-shell> node tests/engine/probe/s3s4.ts
+```
+
+Скрипт (Playwright headless): человек = веб-UI по JWT модератора; оператор-робот и боты = lib-jitsi-meet с
+`/libs/lib-jitsi-meet.min.js` (домен `meet.jitsi`, muc `muc.meet.jitsi`, `ws://…/xmpp-websocket`). Печатает JSON-отчёт
+и пишет скриншоты `s3-four-knocks.png`, `s4-poll-human.png` в `.longhaul/tmp/` (`OUT=`). Лежит в `tests/`, не в `src/`,
+потому что берёт `JitsiAuth.mint` из launcher (INV-6).
+
+Что замеряет: 4 стука лесенкой по 400 мс именами вида «Reddit · $0.0010 · ~1.2s» (LOBBY_USER_JOINED у оператора);
+Admit → `CONFERENCE_JOINED` (мс); Deny → исход у стучавшегося; view-бот (JWT модератора, тихий аудиотрек) входит без
+стука; Mute модератором → `TRACK_MUTE_CHANGED` с актором; Kick модератора модератором → `KICKED`; `getPolls()`,
+`createPoll` → `POLL_RECEIVED`, `answerPoll` → `POLL_ANSWER_RECEIVED`.
+
+### Не проверено (весь список)
+
+- Работает ли обход лобби по JWT модератора для view-ботов (ключевое для ADR-0004).
+- Может ли модератор (оператор или человек в UI) Mute/Kick другого модератора (view-бот).
+- Пароль комнаты и `muc_lobby_whitelist` как запасные обходы — не пробовались.
+- Имя «Reddit · $0.0010 · ~1.2s» целиком в уведомлениях и панели участников; группировка при 4 стуках; Tile View.
+- Admit → `CONFERENCE_JOINED` ≤ 1 с (по Lobby.js бот сам входит по приглашению, действий не нужно); Deny → `CONFERENCE_FAILED`
+  с `MEMBERS_ONLY_ERROR`/`CONFERENCE_ACCESS_DENIED` (какой именно — по прогону).
+- Mute/Kick со стороны человека в UI (скрипт проверяет только робота); кнопка Mute в меню плитки бота с тихим аудио.
+- Есть ли в стоковом docker-jitsi-meet компонент polls; человек видит опрос в панели и отвечает.
+- `enableLobby()` у модераторского JWT; точные сигнатуры `createPoll/answerPoll` (по памяти, см. Polls.ts).
+- Не проверялось, что JWT роли `tool` (аутентифицирован, не модератор) стучится, а не входит как гость.
+
+### Запасные планы (из PHASE0 §3, R-8, R-10)
+
+- Лобби не управляется → «Kick = Deny»: кандидат входит камерой-ценником, Kick за 6 с — отказ ($0).
+- Обход не вышел: пароль комнаты → whitelist → view-боты входят до включения лобби (лобби включается перед
+  первым стуком).
+- Нет Mute → аудиотрек всегда с шумом −60 dB / TTS. Нет опроса от бота → человек создаёт опрос по подсказке в чате;
+  совсем нет — слова в чате (`food`/`museums`/`nightlife`).
