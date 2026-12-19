@@ -11,12 +11,21 @@ describe('planner на записях', () => {
     expect(p?.needs.map((n) => n.capability)).toEqual(expect.arrayContaining(['prices', 'opinions']));
     expect(p?.needs.every((n) => n.discover.length > 0)).toBe(true);
     expect(p?.items?.length).toBe(3);
+    const op = p!.needs.find((n) => n.capability === 'opinions')!.args as { items?: string[]; source?: string };
+    expect(op.items?.length).toBeGreaterThan(0);
+    expect(['reddit', 'youtube', 'web']).toContain(op.source);
   });
 
-  it.each([1, 2, 3, 4])('фраза %i даёт валидный план', async (i) => {
+  it.each([1, 2, 3])('фраза %i даёт валидный план', async (i) => {
     const p = await plan(fx(i), 'q');
     expect(p).not.toBeNull();
     expect(p!.needs.length).toBeLessThanOrEqual(4);
+  });
+
+  it('странный запрос: domain other, needs пуст', async () => {
+    const p = await plan(fx(4), 'q');
+    expect(p?.domain).toBe('other');
+    expect(p?.needs).toEqual([]);
   });
 
   it('плана-поездки: places', async () => {

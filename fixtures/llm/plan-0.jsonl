@@ -1,39 +1,54 @@
-{"t":2084,"chunk":"{\"mode\":\"new\",\""}
-{"t":2084,"chunk":"domain\":\"compare\",\"title"}
-{"t":2084,"chunk":"\":\"Сравнение на"}
-{"t":2084,"chunk":"ушников Sony WH-"}
-{"t":2084,"chunk":"1000XM5, Air"}
-{"t":2262,"chunk":"Pods Max и Bose"}
-{"t":2265,"chunk":" QC Ultra\",\"need"}
-{"t":2265,"chunk":"s\":[{\"capability\":"}
-{"t":2265,"chunk":"\"prices\",\"args\":{\""}
-{"t":2265,"chunk":"items\":[\"Sony WH"}
-{"t":2267,"chunk":"-1000XM5\",\"A"}
-{"t":2321,"chunk":"irPods Max\",\"B"}
-{"t":2321,"chunk":"ose QC Ultra\""}
-{"t":2321,"chunk":"]},\"discover\":\"product"}
-{"t":2456,"chunk":" price com"}
-{"t":2456,"chunk":"parison shops"}
-{"t":2456,"chunk":" marketplace\",\"why\":\""}
-{"t":2457,"chunk":"с"}
-{"t":2457,"chunk":"равнить цены тр"}
-{"t":2457,"chunk":"ёх мо"}
-{"t":2457,"chunk":"делей наушников\"},{"}
-{"t":2457,"chunk":"\"capability\":\"opinions"}
-{"t":2459,"chunk":"\",\"args\":{\"items\":[\""}
-{"t":2627,"chunk":"Sony WH-1000"}
-{"t":2628,"chunk":"XM5\",\"AirPods"}
-{"t":2629,"chunk":" Max\",\"Bose QC"}
-{"t":2629,"chunk":" Ultra\"],\"source"}
-{"t":2629,"chunk":"\":\"reddit\"},\""}
-{"t":2629,"chunk":"discover\":\"reddit search"}
-{"t":2629,"chunk":" posts comments re"}
-{"t":2643,"chunk":"views\",\"why\":\"узн"}
-{"t":2689,"chunk":"ать отзывы и жал"}
-{"t":2689,"chunk":"обы пользователей на"}
-{"t":2709,"chunk":" каждую модель\"}"}
-{"t":2754,"chunk":"],\"items\":[\"S"}
-{"t":2754,"chunk":"ony WH-1000X"}
-{"t":2875,"chunk":"M5\",\"AirPods"}
-{"t":2876,"chunk":" Max\",\"Bose Q"}
-{"t":2876,"chunk":"C Ultra\"]}"}
+{"t":2689,"chunk":"{\"mode\":\"new\",\""}
+{"t":2734,"chunk":"domain\":\"compare\",\"title"}
+{"t":2734,"chunk":"\":\"Сравнение на"}
+{"t":2734,"chunk":"ушников"}
+{"t":2746,"chunk":" Sony WH-1000X"}
+{"t":2768,"chunk":"M5, AirPods"}
+{"t":2793,"chunk":" Max и Bose QC"}
+{"t":2814,"chunk":" Ultra\",\"needs\":["}
+{"t":2835,"chunk":"{\"capability\":\"prices"}
+{"t":2857,"chunk":"\",\"args\":{\"items\":[\""}
+{"t":2881,"chunk":"Sony WH-1000"}
+{"t":2904,"chunk":"XM5\",\"AirPods"}
+{"t":2924,"chunk":" Max\",\"Bose QC"}
+{"t":2945,"chunk":" Ultra\"]},\""}
+{"t":2966,"chunk":"discover\":\"product"}
+{"t":2988,"chunk":" price comparison headphones\",\""}
+{"t":3008,"chunk":"why\":\"с"}
+{"t":3028,"chunk":"рав"}
+{"t":3062,"chunk":"нить цены тр"}
+{"t":3072,"chunk":"ёх мо"}
+{"t":3092,"chunk":"делей наушников\"},{"}
+{"t":3116,"chunk":"\"capability\":\"opinions"}
+{"t":3136,"chunk":"\",\"args\":{\"items\":[\""}
+{"t":3164,"chunk":"Sony WH-1000"}
+{"t":3178,"chunk":"XM5\",\"AirPods"}
+{"t":3200,"chunk":" Max\",\"Bose QC"}
+{"t":3225,"chunk":" Ultra\"],\"source"}
+{"t":3243,"chunk":"\":\"reddit\"},\""}
+{"t":3266,"chunk":"discover\":\"reddit search"}
+{"t":3286,"chunk":" posts comments\",\""}
+{"t":3309,"chunk":"why\":\"уз"}
+{"t":3330,"chunk":"нать реаль"}
+{"t":3350,"chunk":"ные от"}
+{"t":3379,"chunk":"зывы и жалоб"}
+{"t":3390,"chunk":"ы пользователей\"},"}
+{"t":3418,"chunk":"{\"capability\":\"op"}
+{"t":3430,"chunk":"inions\",\"args\":{\""}
+{"t":3452,"chunk":"items\":[\"Sony W"}
+{"t":3470,"chunk":"H-1000XM5"}
+{"t":3491,"chunk":"\",\"AirPods Max"}
+{"t":3514,"chunk":"\",\"Bose QC "}
+{"t":3580,"chunk":"Ultra\"],\"source\":\""}
+{"t":3580,"chunk":"youtube\"},\"discover"}
+{"t":3596,"chunk":"\":\"youtube search video re"}
+{"t":3608,"chunk":"views\",\"why\":\"получить"}
+{"t":3629,"chunk":" обзоры и с"}
+{"t":3649,"chunk":"равнения звука и"}
+{"t":3675,"chunk":" шумоподавления"}
+{"t":3690,"chunk":"\"}],\"items\":"}
+{"t":3711,"chunk":"[\"Sony WH"}
+{"t":3732,"chunk":"-1000XM5"}
+{"t":3755,"chunk":"\",\"AirPods"}
+{"t":3778,"chunk":" Max\",\"Bose QC"}
+{"t":3801,"chunk":" Ultra\"]}"}

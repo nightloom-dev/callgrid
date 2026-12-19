@@ -1,46 +1,43 @@
-{"t":674,"chunk":"{\"mode\":\"new\",\""}
-{"t":733,"chunk":"domain\":\"compare\",\"title"}
-{"t":733,"chunk":"\":\"i"}
-{"t":733,"chunk":"Phone 17 vs"}
-{"t":733,"chunk":" Pixel 11\",\"need"}
-{"t":740,"chunk":"s\":[{\"capability\":"}
-{"t":798,"chunk":"\"prices\",\"args\":{\""}
-{"t":798,"chunk":"items\":[\"iPhone "}
-{"t":806,"chunk":"17\",\"Pixel 11"}
-{"t":856,"chunk":"\"]},\"discover\":\""}
-{"t":856,"chunk":"ph"}
-{"t":871,"chunk":"one pr"}
-{"t":918,"chunk":"ices sh"}
-{"t":918,"chunk":"opping mar"}
-{"t":938,"chunk":"ketplace compare\",\"why\":"}
-{"t":980,"chunk":"\"сравнить цены об"}
-{"t":980,"chunk":"оих тел"}
-{"t":998,"chunk":"ефонов\"},{\"cap"}
-{"t":1043,"chunk":"ability\":\"opinions\",\"args"}
-{"t":1043,"chunk":"\":{\"items\":[\"iP"}
-{"t":1060,"chunk":"hone 17\",\"Pix"}
-{"t":1106,"chunk":"el 11\"],\"source\":"}
-{"t":1106,"chunk":"\"reddit\"},\"disc"}
-{"t":1126,"chunk":"over\":\"reddit search"}
-{"t":1164,"chunk":" posts comments ph"}
-{"t":1169,"chunk":"one reviews\",\"why\":\""}
-{"t":1226,"chunk":"узнать отзывы и"}
-{"t":1228,"chunk":" жалобы пользователей"}
-{"t":1232,"chunk":" на о"}
-{"t":1294,"chunk":"ба тел"}
-{"t":1350,"chunk":"ефона\"},{\"capability"}
-{"t":1350,"chunk":"\":\"search\",\"args\":{\""}
-{"t":1350,"chunk":"query\":\"iPhone "}
-{"t":1350,"chunk":"17 vs P"}
-{"t":1360,"chunk":"ixel 11 com"}
-{"t":1417,"chunk":"parison camera battery"}
-{"t":1430,"chunk":"\"},\"discover\":"}
-{"t":1430,"chunk":"\"web search product compar"}
-{"t":1474,"chunk":"ison reviews\",\"why"}
-{"t":1483,"chunk":"\":\"найти сравн"}
-{"t":1492,"chunk":"ительные обзоры по"}
-{"t":1535,"chunk":" камере и батарее\""}
-{"t":1535,"chunk":"}],\"items\":[\"i"}
-{"t":1552,"chunk":"Phone 17\",\""}
-{"t":1598,"chunk":"Pixel 11\"]"}
-{"t":1598,"chunk":"}"}
+{"t":1200,"chunk":"{\"mode\":\"new\",\""}
+{"t":1282,"chunk":"domain\":\"compare\",\"title"}
+{"t":1282,"chunk":"\":\"i"}
+{"t":1282,"chunk":"Phone 17 vs"}
+{"t":1282,"chunk":" Pixel 11\",\"need"}
+{"t":1306,"chunk":"s\":[{\"capability\":"}
+{"t":1323,"chunk":"\"prices\",\"args\":{\""}
+{"t":1346,"chunk":"items\":[\"iPhone "}
+{"t":1366,"chunk":"17\",\"Pixel 11"}
+{"t":1390,"chunk":"\"]},\"discover\":\""}
+{"t":1406,"chunk":"product"}
+{"t":1428,"chunk":" prices comparison sh"}
+{"t":1451,"chunk":"op"}
+{"t":1469,"chunk":"ping\",\"why\":\"сравн"}
+{"t":1493,"chunk":"ить цены на о"}
+{"t":1512,"chunk":"ба смартфона\"},{"}
+{"t":1539,"chunk":"\"capability\":\"opinions"}
+{"t":1556,"chunk":"\",\"args\":{\"items\":[\""}
+{"t":1583,"chunk":"iPhone 17\",\""}
+{"t":1601,"chunk":"Pixel 11\"],\""}
+{"t":1625,"chunk":"source\":\"reddit\"},"}
+{"t":1644,"chunk":"\"discover\":\"reddit"}
+{"t":1669,"chunk":" search posts comments\",\"why\":"}
+{"t":1693,"chunk":"\"узнать м"}
+{"t":1708,"chunk":"нения ре"}
+{"t":1729,"chunk":"альных пользователей и"}
+{"t":1749,"chunk":" ж"}
+{"t":1771,"chunk":"алобы\"},{\"cap"}
+{"t":1795,"chunk":"ability\":\"opinions\",\"args"}
+{"t":1814,"chunk":"\":{\"items\":[\"iP"}
+{"t":1836,"chunk":"hone 17\",\"Pix"}
+{"t":1857,"chunk":"el 11\"],\"source\":"}
+{"t":1878,"chunk":"\"youtube\"},\"disc"}
+{"t":1918,"chunk":"over\":\"yout"}
+{"t":1920,"chunk":"ube search reviews"}
+{"t":1939,"chunk":" videos\",\"why\":"}
+{"t":1959,"chunk":"\"найти обз"}
+{"t":1979,"chunk":"оры и срав"}
+{"t":2000,"chunk":"нительные тес"}
+{"t":2023,"chunk":"ты\"}],\"items"}
+{"t":2045,"chunk":"\":[\"iPhone"}
+{"t":2072,"chunk":" 17\",\"Pix"}
+{"t":2101,"chunk":"el 11\"]}"}

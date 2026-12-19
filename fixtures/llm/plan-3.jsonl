@@ -1,41 +1,43 @@
-{"t":490,"chunk":"{\"mode\":\"new\",\""}
-{"t":578,"chunk":"domain\":\"plan\",\"title"}
-{"t":578,"chunk":"\":\"Вы"}
-{"t":578,"chunk":"ходные в Токио\",\"need"}
-{"t":578,"chunk":"s\":[{\"capability\":"}
-{"t":594,"chunk":"\"places\",\"args\":{\"city"}
-{"t":619,"chunk":"\":\"T"}
-{"t":639,"chunk":"okyo\"},\"discover"}
-{"t":658,"chunk":"\":\"t"}
-{"t":680,"chunk":"our"}
-{"t":703,"chunk":"ist att"}
-{"t":726,"chunk":"ractions places"}
-{"t":733,"chunk":" to"}
-{"t":753,"chunk":" vis"}
-{"t":775,"chunk":"it in Tokyo\",\""}
-{"t":797,"chunk":"why\":\"под"}
-{"t":818,"chunk":"об"}
-{"t":845,"chunk":"рать места для по"}
-{"t":861,"chunk":"ездки на выходные\"},"}
-{"t":885,"chunk":"{\"capability\":\"weather"}
-{"t":909,"chunk":"\",\"args\":{\"city\":\""}
-{"t":929,"chunk":"Tokyo\"},\""}
-{"t":951,"chunk":"discover\":\"weather forec"}
-{"t":983,"chunk":"ast Tokyo week"}
-{"t":995,"chunk":"end\",\"why\":\"о"}
-{"t":1020,"chunk":"ценить погоду на выход"}
-{"t":1038,"chunk":"ные\"},{\"capability\":"}
-{"t":1064,"chunk":"\"op"}
-{"t":1080,"chunk":"inions\",\"args\":{\"query"}
-{"t":1105,"chunk":"\":\"best"}
-{"t":1123,"chunk":" places to visit Toky"}
-{"t":1150,"chunk":"o weekend\"},\"disc"}
-{"t":1172,"chunk":"over\":\"reddit search"}
-{"t":1188,"chunk":" posts comments\",\""}
-{"t":1212,"chunk":"why\":\"узн"}
-{"t":1234,"chunk":"ать отзывы"}
-{"t":1255,"chunk":" путешественников о"}
-{"t":1277,"chunk":" популярных местах"}
-{"t":1302,"chunk":"\"}],\"items"}
-{"t":1319,"chunk":"\":[\"Tok"}
-{"t":1339,"chunk":"yo\"]}"}
+{"t":466,"chunk":"{\"mode\":\"new\",\""}
+{"t":554,"chunk":"domain\":\"plan\",\"title"}
+{"t":554,"chunk":"\":\"Вы"}
+{"t":554,"chunk":"ходные в Токио\",\"need"}
+{"t":554,"chunk":"s\":[{\"capability\":"}
+{"t":569,"chunk":"\"places"}
+{"t":587,"chunk":"\",\"args\":{\"city\":\""}
+{"t":611,"chunk":"Токио\",\"kinds\":"}
+{"t":630,"chunk":"[\"muse"}
+{"t":655,"chunk":"ums\",\"parks\",\"food"}
+{"t":673,"chunk":"\",\"nightlife\"]},"}
+{"t":694,"chunk":"\"discover\":\"toky"}
+{"t":716,"chunk":"o places att"}
+{"t":738,"chunk":"ractions things"}
+{"t":758,"chunk":" to do\",\""}
+{"t":778,"chunk":"why\":\"под"}
+{"t":805,"chunk":"об"}
+{"t":826,"chunk":"рать интересные места для вы"}
+{"t":840,"chunk":"ходных в Токио\"},"}
+{"t":866,"chunk":"{\"capability\":\"weather"}
+{"t":885,"chunk":"\",\"args\":{\"city\":\""}
+{"t":910,"chunk":"Токио\",\"days\":2},"}
+{"t":930,"chunk":"\"discover\":\"we"}
+{"t":950,"chunk":"ather forecast city"}
+{"t":979,"chunk":"\",\"why\":\"про"}
+{"t":1002,"chunk":"верить погоду на выход"}
+{"t":1022,"chunk":"ные,"}
+{"t":1044,"chunk":" чтобы сп"}
+{"t":1073,"chunk":"ланировать по"}
+{"t":1097,"chunk":"ездки\"},{\"capability"}
+{"t":1120,"chunk":"\":\"opinions\",\"args\":"}
+{"t":1138,"chunk":"{\"items\":[\"Токио"}
+{"t":1168,"chunk":" вы"}
+{"t":1168,"chunk":"ходные достопримеч"}
+{"t":1181,"chunk":"ательности\"],\"source"}
+{"t":1201,"chunk":"\":\"reddit\""}
+{"t":1222,"chunk":"},\"discover\":\""}
+{"t":1247,"chunk":"reddit search posts"}
+{"t":1271,"chunk":" comments\",\"why\":\"уз"}
+{"t":1297,"chunk":"нать мнения путеш"}
+{"t":1312,"chunk":"ественников о популярных мест"}
+{"t":1334,"chunk":"ах\"}],\"items\":"}
+{"t":1357,"chunk":"[\"Токио\"]}"}

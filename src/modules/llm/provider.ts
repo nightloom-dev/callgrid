@@ -18,6 +18,7 @@ export interface LlmProvider {
 const MODEL_FAST = process.env.LLM_MODEL_FAST ?? 'claude-haiku-5-5';
 
 // Haiku — мышление выключено; Sonnet 5.5 — `between_tools` (research §1)
+// на Sonnet 5.5 «мышление выключено» = between_tools; disabled даёт 400 (7ab.14)
 const thinkingFor = (model: string) => (model.includes('sonnet') ? { type: 'between_tools' } : { type: 'disabled' });
 
 export function anthropicProvider(apiKey: string): LlmProvider {

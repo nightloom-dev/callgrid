@@ -12,6 +12,28 @@ export interface Plan {
   items?: string[];
 }
 
+const str = { type: 'string' };
+const strs = { type: 'array', items: str };
+// args по способности — входы SPEC §5.5
+const ARGS: Record<Capability, Record<string, object>> = {
+  prices: { items: strs },
+  opinions: { items: strs, source: { enum: ['reddit', 'youtube', 'web'] } },
+  weather: { city: str, days: { type: 'integer' } },
+  places: { city: str, kinds: strs },
+  search: { q: str },
+};
+const need = (c: Capability) => ({
+  type: 'object',
+  additionalProperties: false,
+  required: ['capability', 'args', 'discover', 'why'],
+  properties: {
+    capability: { enum: [c] },
+    args: { type: 'object', additionalProperties: false, required: Object.keys(ARGS[c]), properties: ARGS[c] },
+    discover: str,
+    why: str,
+  },
+});
+
 const PLAN_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -19,35 +41,18 @@ const PLAN_SCHEMA = {
   properties: {
     mode: { enum: ['new', 'patch'] },
     domain: { enum: ['compare', 'plan', 'other'] },
-    title: { type: 'string' },
-    needs: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['capability', 'args', 'discover', 'why'],
-        properties: {
-          capability: { enum: [...CAPABILITIES] },
-          args: {
-            type: 'object',
-            additionalProperties: false,
-            properties: { items: { type: 'array', items: { type: 'string' } }, city: { type: 'string' }, source: { type: 'string' }, query: { type: 'string' } },
-          },
-          discover: { type: 'string' },
-          why: { type: 'string' },
-        },
-      },
-    },
-    items: { type: 'array', items: { type: 'string' } },
+    title: str,
+    needs: { type: 'array', items: { anyOf: CAPABILITIES.map(need) } },
+    items: strs,
   },
 };
 
 const DESCRIPTIONS: Record<Capability, string> = {
-  prices: 'цены товаров по items (магазины, маркетплейсы)',
-  opinions: 'отзывы и жалобы (reddit, форумы) по items; args.source',
-  weather: 'погода в городе/на даты',
-  places: 'места и достопримечательности города; args.city',
-  search: 'общий веб-поиск по запросу',
+  prices: 'цены товаров; args {items}',
+  opinions: 'отзывы и жалобы; args {items, source: reddit|youtube|web}',
+  weather: 'погода; args {city, days}',
+  places: 'места города; args {city, kinds[] — food, museums, nightlife…}',
+  search: 'общий веб-поиск; args {q}',
 };
 
 const SYSTEM = `Ты планировщик голосового ассистента. По запросу пользователя верни JSON плана.
