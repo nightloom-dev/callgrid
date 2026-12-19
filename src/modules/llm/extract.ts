@@ -50,20 +50,17 @@ export async function mapArgs(llm: LlmProvider, args: object, inputSchema: objec
   }
 }
 
-/** Сырой output → строки способности. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`. */
+/** Сырой output → строки способности. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
 export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown): Promise<Row[]> {
   const raw = (typeof output === 'string' ? output : JSON.stringify(output) ?? '').slice(0, MAX_OUTPUT);
   if (!raw) return [];
-  try {
-    const out = (await collect(llm, {
-      system:
-        'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
-      user: `Способность: ${cap}\nОтвет:\n${raw}`,
-      schema: rowsSchema(cap),
-    })) as { rows?: Row[] };
-    const rows = Array.isArray(out.rows) ? out.rows : [];
-    return 'evidence' in ROW[cap] ? rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim()) : rows;
-  } catch {
-    return [];
-  }
+  // сбой LLM или невалидный JSON бросает: lobby ставит failed и идёт на failover; [] — только «данных нет»
+  const out = (await collect(llm, {
+    system:
+      'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
+    user: `Способность: ${cap}\nОтвет:\n${raw}`,
+    schema: rowsSchema(cap),
+  })) as { rows?: Row[] };
+  const rows = Array.isArray(out.rows) ? out.rows : [];
+  return 'evidence' in ROW[cap] ? rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim()) : rows;
 }
