@@ -4,18 +4,19 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { LobbyDenied } from '../../src/modules/engine/core.ts';
 import { joinAsCanvasBot, knockAsTool } from '../../src/modules/engine/jitsi-join.ts';
 
-const ev = { connection: { CONNECTION_ESTABLISHED: 'ce', CONNECTION_FAILED: 'cf' }, conference: { CONFERENCE_JOINED: 'j', CONFERENCE_FAILED: 'f' } };
+const ev = { connection: { CONNECTION_ESTABLISHED: 'ce', CONNECTION_FAILED: 'cf' }, conference: { CONFERENCE_JOINED: 'j', CONFERENCE_FAILED: 'f', USER_ROLE_CHANGED: 'role' } };
 const errors = { conference: { MEMBERS_ONLY_ERROR: 'members', CONFERENCE_ACCESS_DENIED: 'denied' } };
 const cfg = { domain: 'd', muc: 'm', serviceUrl: 's', room: 'r', name: 'n', canvas: { captureStream: () => ({}) } as unknown as HTMLCanvasElement };
 
 type Fn = ReturnType<typeof vi.fn>;
 let conn: EventEmitter & { addEventListener: EventEmitter['on']; disconnect: Fn; initJitsiConference: Fn };
-let conf: EventEmitter & { setLastN: Fn; join: Fn; leave: Fn; joinLobby: Fn; enableLobby: Fn };
+let conf: EventEmitter & { setLastN: Fn; join: Fn; leave: Fn; joinLobby: Fn; enableLobby: Fn; isModerator: Fn };
 let connectFails = false;
 beforeEach(() => {
   connectFails = false;
   conf = Object.assign(new EventEmitter(), {
     setLastN: vi.fn(), setDisplayName: vi.fn(), join: vi.fn(), leave: vi.fn(), joinLobby: vi.fn(), enableLobby: vi.fn(), addTrack: vi.fn(),
+    isModerator: vi.fn(() => true), myUserId: () => 'me',
   }) as unknown as typeof conf;
   conn = Object.assign(new EventEmitter(), {
     connect() { queueMicrotask(() => conn.emit(connectFails ? 'cf' : 'ce', new Error('conn'))); },
@@ -74,6 +75,22 @@ it('enableLobby у оператора упал: бот уходит, вход о
   await r;
   expect(conf.leave).toHaveBeenCalled();
   expect(conn.disconnect).toHaveBeenCalled();
+});
+
+it('роль moderator приходит после входа: enableLobby — только после USER_ROLE_CHANGED своего id', async () => {
+  conf.isModerator.mockReturnValue(false);
+  // дальше publish — у фейкового AudioContext нет анализатора, исход входа не предмет теста
+  const p = joinAsCanvasBot({ ...cfg, lobby: true }).catch(() => undefined);
+  await when(() => conf.join.mock.calls.length > 0);
+  conf.emit('j');
+  await new Promise((r) => setTimeout(r, 0));
+  conf.emit('role', 'other', 'moderator');
+  await new Promise((r) => setTimeout(r, 0));
+  expect(conf.enableLobby).not.toHaveBeenCalled();
+  conf.emit('role', 'me', 'moderator');
+  await when(() => conf.enableLobby.mock.calls.length > 0);
+  expect(conf.listenerCount('role')).toBe(0); // слушатель роли снят
+  await p;
 });
 
 it('ACCESS_DENIED до стука — сбой, не Deny человека', async () => {

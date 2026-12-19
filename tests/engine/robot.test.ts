@@ -9,7 +9,7 @@ const person = (id: string, name: string) => ({ getId: () => id, getDisplayName:
 const answerPoll = vi.fn();
 function fake() {
   const conf = Object.assign(new EventEmitter(), {
-    lobbyApproveAccess: vi.fn(), lobbyDenyAccess: vi.fn(), muteParticipant: vi.fn(), kickParticipant: vi.fn(), leave: vi.fn(), getPolls: () => ({ answerPoll }),
+    lobbyApproveAccess: vi.fn(), lobbyDenyAccess: vi.fn(), muteParticipant: vi.fn(), kickParticipant: vi.fn(), leave: vi.fn(), sendTextMessage: vi.fn(), getPolls: () => ({ answerPoll }),
     getParticipants: () => [person('p1', 'Bose · view'), person('p2', 'Switchboard')],
   });
   return { conf, robot: makeRobot(J, conf) };
@@ -35,6 +35,13 @@ it('Mute (аудио) и Kick по имени участника', async () => {
   expect(conf.muteParticipant).toHaveBeenCalledWith('p1', 'audio');
   expect(conf.kickParticipant).toHaveBeenCalledWith('p2', 'robot');
   await expect(robot.kick('Nobody')).rejects.toThrow('в комнате нет');
+});
+
+it('say шлёт в общий чат, members — id и имя участников', () => {
+  const { conf, robot } = fake();
+  robot.say('Сравни Sony и Bose');
+  expect(conf.sendTextMessage).toHaveBeenCalledWith('Сравни Sony и Bose');
+  expect(robot.members()).toEqual([{ id: 'p1', name: 'Bose · view' }, { id: 'p2', name: 'Switchboard' }]);
 });
 
 it('пул: открывается заранее size раз, отдаёт по одному, упавшее пропускается, лишнее — undefined', async () => {

@@ -1,6 +1,7 @@
 // N4a: runtime-хост ядро против тестовой библиотеки (tests/openui/library.ts), без LLM и Body.
 import type { BrainToBody } from '../../src/contracts/index.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { parseBrainToBody } from '../../src/contracts/protocol.ts';
 import { createHost } from '../../src/modules/openui/host.ts';
 import { library } from '../../src/modules/openui/library.ts';
 
@@ -48,6 +49,7 @@ describe('runtime-хост', () => {
       vi.advanceTimersByTime(120);
     }
     h.end();
+    await vi.runAllTimersAsync(); // bars ждёт данных Query: до них — скелетон (partial)
     expect(firstAt / PROGRAM.length).toBeLessThanOrEqual(0.7);
     expect(upserts().some((u) => u.tile.partial)).toBe(true);
     const last = new Map(upserts().map((u) => [u.tile.key, u.tile]));
@@ -56,6 +58,26 @@ describe('runtime-хост', () => {
     expect([...last.values()].map((t) => t.order)).toEqual([1, 2, 3, 4, 5]);
     expect(types('poll.open')).toHaveLength(1);
     expect(types('tile.remove')).toHaveLength(0);
+    h.dispose();
+  });
+
+  it('финальные upsert проходят контракт: опущенные аргументы (null в OpenUI Lang) не уходят как null', async () => {
+    const h = mk();
+    stream(h, PROGRAM);
+    await vi.runAllTimersAsync();
+    const done = upserts().filter((u) => !u.tile.partial);
+    expect(done.map((u) => u.tile.key)).toContain('reddit_toggle'); // speech опущен
+    for (const u of done) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
+    h.dispose();
+  });
+
+  it('partial до данных Query проходит контракт: недостающие обязательные props — пустые', async () => {
+    const h = mk();
+    stream(h, 'root = Call([b])\nq = Query("prices", {}, {rows: []})\nb = BarChart(q.rows[0].t, ["a"], [1])\n');
+    const first = upserts()[0]!;
+    expect(first.tile).toMatchObject({ partial: true, props: { title: '' } });
+    for (const u of upserts()) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
+    await vi.runAllTimersAsync();
     h.dispose();
   });
 

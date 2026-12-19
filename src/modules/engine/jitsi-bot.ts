@@ -38,6 +38,7 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
       const f = (joined: boolean) => (id: string, u: any) => cb(joined, { participantId: id, name: name(u), moderator: !!u?.isModerator?.() });
       conf.on(ev.USER_JOINED, f(true));
       conf.on(ev.USER_LEFT, f(false));
+      for (const p of conf.getParticipants()) f(true)(p.getId(), p); // вошедшие до подписки (человек раньше оператора)
     },
   };
 }
