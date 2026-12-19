@@ -28,8 +28,14 @@ export interface SessionDeps {
   admitWaitMs?: number; // «или через 8 с» (§3.2)
   /** Mute Switchboard → режим `$0-only` (§5.8); связывает main.ts со spend (monid). */
   setZeroOnly?(on: boolean): void;
-  humanGoneMs?: number; // `human.left` дольше этого → session.end (§5.8, 60 с)
+  ttlMs?: number; // SESSION_TTL_S, по умолчанию 10 мин (§5.1)
+  humanGoneMs?: number; // человек ушёл > 60 с
+  maxRequests?: number; // 8
+  /** Сессия завершена (после session.end в движок): launcher убирает комнату. */
+  onEnd?(reason: string): void;
 }
+
+export type SessionState = 'idle' | 'planning' | 'knocking' | 'generating' | 'live' | 'ended';
 
 const SWITCHBOARD = 'switchboard';
 
@@ -44,9 +50,21 @@ export function createSession(d: SessionDeps) {
   let busy = false;
   let queued: string | undefined;
   let admitted: () => void = () => {};
-  let goneTimer: ReturnType<typeof setTimeout> | undefined;
   let boardTimer: ReturnType<typeof setTimeout> | undefined;
+  let state: SessionState = 'idle';
+  let requests = 0;
   const humans = new Set<string>();
+  let goneTimer: ReturnType<typeof setTimeout> | undefined;
+  const ended = () => state === 'ended'; // отдельная функция: TS не сужает state через замыкания
+  const end = (reason: string) => {
+    if (state === 'ended') return;
+    state = 'ended';
+    clearTimeout(ttl);
+    clearTimeout(goneTimer);
+    send({ t: 'session.end', reason });
+    d.onEnd?.(reason);
+  };
+  const ttl = setTimeout(() => end('ttl'), d.ttlMs ?? 600_000);
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
@@ -70,13 +88,22 @@ export function createSession(d: SessionDeps) {
   const lobby = d.makeLobby(send);
 
   async function chatReceived(query: string): Promise<void> {
-    if (busy) { queued = query; return; } // очередь из одного (§5.1)
+    if (ended()) return;
+    if (busy) { // очередь из одного (§5.1)
+      if (queued === undefined) chat('В очереди: обработаю после текущего запроса');
+      queued = query;
+      return;
+    }
+    if (requests >= (d.maxRequests ?? 8)) return end('limit');
+    requests++;
     busy = true;
+    state = 'planning';
     try {
       const plan = await d.plan(query, [...names.values()]);
       if (!plan || plan.domain === 'other') return chat('Не понял, переформулируйте');
       const patch = plan.mode === 'patch';
       if (!patch) { host.newProgram(); needs.clear(); spoken.clear(); }
+      state = 'knocking';
       const first = new Promise<void>((r) => { admitted = r; });
       const settled = plan.needs.map((n) => {
         const p = lobby.need(n.capability, n.args, n.discover).catch(() => null);
@@ -86,6 +113,8 @@ export function createSession(d: SessionDeps) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       await Promise.race([first, Promise.all(settled), new Promise((r) => { timer = setTimeout(r, d.admitWaitMs ?? 8000); })]);
       clearTimeout(timer);
+      if (ended()) return;
+      state = 'generating';
       if (patch) host.beginPatch();
       try {
         for await (const c of d.generate({ query, plan, program: host.program, patch })) { if (dead) break; host.push(c); }
@@ -94,6 +123,7 @@ export function createSession(d: SessionDeps) {
       chat('Не получилось, попробуйте ещё раз');
     } finally {
       busy = false;
+      if (!ended()) state = 'live';
       const q = queued;
       queued = undefined;
       if (q) void chatReceived(q);
@@ -101,23 +131,25 @@ export function createSession(d: SessionDeps) {
   }
 
   return {
+    get state() { return state; },
+    end,
     /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
-    dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
+    dispose(): void { dead = true; clearTimeout(ttl); clearTimeout(goneTimer); clearTimeout(boardTimer); },
     /** События Body → Brain (§5.8). */
     async onEvent(e: BodyToBrain): Promise<void> {
-      if (dead) return;
+      if (dead || ended()) return;
       switch (e.t) {
-        case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
-        case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
-        case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'human.joined': humans.add(e.participantId); clearTimeout(goneTimer); break;
         case 'human.left':
           humans.delete(e.participantId);
           if (humans.size === 0) {
             clearTimeout(goneTimer);
-            goneTimer = setTimeout(() => send({ t: 'session.end', reason: 'human left' }), d.humanGoneMs ?? 60_000);
+            goneTimer = setTimeout(() => end('human-left'), d.humanGoneMs ?? 60_000);
           }
           break;
+        case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
+        case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
+        case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'tile.muted':
           if (e.key === SWITCHBOARD) d.setZeroOnly?.(e.muted);
           else if (e.key) { host.mute(e.key, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key }); }
