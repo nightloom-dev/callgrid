@@ -137,7 +137,7 @@ def after_worker(p, st, tid, job):
     meta = meta_of(t)
     wt, branch = job["wt"], meta.get("branch")
     new = [d["id"] for d in deps or [] if d.get("issue_type") == "decision" and d.get("status") != "closed"]
-    if new or t.get("status") not in ("in_progress", "open"):
+    if new or t.get("status") not in ("in_progress", "open", "approved"):  # approved: rebase after a land conflict
         return hand_off(p, st, tid, "stopped", f"воркер {tid} остановился" + (f": decision {', '.join(new)}" if new else
                         f", статус {t.get('status')}") + f" — «{said(job)}»")
     if git("-C", wt, "rev-list", "--count", "origin/main..HEAD") in ("", "0"):
