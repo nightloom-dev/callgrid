@@ -4,7 +4,7 @@
 Статусы: planned · active · demo (ждёт гейтов) · done.
 Гейты выключены (`gates = false`): демо вехи — сообщением `to:human`. Срок M3 — freeze, не двигаем.
 
-## M0: Сквозной путь на записях в настоящем Jitsi — status: active
+## M0: Сквозной путь на записях в настоящем Jitsi — status: done (2026-12-19 20:00Z; ручная проверка AC-1 — у человека)
 
 - Эпик: callgrid-7ab
 - Срок: 2026-12-19 19:00Z (спайки S0–S8 и go/no-go — 16:00Z, контракт v0 — 15:00Z)
@@ -26,7 +26,7 @@
   Лобби по JWT держит свой модуль Prosody `callgrid_lobby_bypass` (ADR-0004): на meet.jit.si его нет.
 - Отчёт арх-аудита: 2026-12-19 16:10Z на 4ddf921 (доки 77959ef); критично — 7ab.36 (session.init и плитка оператора не связаны в main.ts); хвосты 0fi.44–0fi.47. Подробно — bd comment callgrid-7ab.
 
-## M1: Живой А-лайт — status: planned
+## M1: Живой А-лайт — status: active
 
 - Эпик: callgrid-0fi
 - Срок: 2026-12-20 01:00Z
