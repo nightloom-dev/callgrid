@@ -11,6 +11,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
+      DO_NOT_TRACK: '1' # телеметрия lang-core (CONFLICTS R-25)
       LONGHAUL_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
