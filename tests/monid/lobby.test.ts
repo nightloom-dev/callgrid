@@ -127,6 +127,20 @@ describe('lobby', () => {
 
   const disc = (...names: string[]) => fx('discover-weather-forecast').results.filter((r: { provider: string }) => names.includes(r.provider));
 
+  it('settle(rows) закрыл need → Kick ждущего премиального не стучит альтернативами', async () => {
+    const s = setup();
+    const p = s.lobby.need('weather', args, 'weather forecast');
+    await tick();
+    const [primary, premium] = s.tools();
+    expect(premium).toBeTruthy();
+    await s.lobby.admit(primary!.toolId);
+    expect(await p).toEqual([row]);
+    const before = s.tools().length;
+    await s.lobby.kick(premium!.toolId);
+    await tick();
+    expect(s.tools()).toHaveLength(before);
+  });
+
   it('LLM бросает → failover на следующего, need не виснет', async () => {
     const s = setup();
     const bad = vi.fn(async () => { throw new Error('llm down'); });
