@@ -1,7 +1,9 @@
 // Голос эксперта (SPEC §5.9, §6.4): TTS через Monid → кэш в памяти → speak {audioUrl: /api/audio/<id>}.
 // Кандидат выбирается раз на сессию, без стука в Lobby (R-14); стоимость — отдельной строкой в ledger (onCost).
-import { estimatePrice } from '../monid/client.ts';
-import type { Inspect, Monid } from '../monid/client.ts';
+
+/** Инъекция (реализация — monid/tts.ts, связывание в main.ts). */
+export type Synth = (text: string, signal?: AbortSignal) =>
+  Promise<{ audio: Uint8Array; mime: string; costUsd?: number; label?: string } | null>;
 
 export type Speak = { type: 'speak'; key: string; audioUrl: string; text: string; durationMs: number };
 export type Subtitle = { type: 'subtitle'; key: string; text: string };
@@ -16,36 +18,16 @@ export function durationMs(b: Buffer): number {
   return Math.round((b.length * 8) / 128); // ponytail: 128 kbps вместо разбора кадров mp3
 }
 
-export function createVoice(o: {
-  monid: Monid; paid: boolean; fetch?: typeof fetch;
-  onCost?: (c: { label: string; costUsd: number }) => void;
-}) {
-  const f = o.fetch ?? fetch;
+export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { label: string; costUsd: number }) => void }) {
   const clips = new Map<string, Clip>(); // id → аудио (раздаёт /api/audio/<id>)
   const byText = new Map<string, string>(); // текст → id (кэш повторов)
-  let tts: Promise<Inspect | undefined> | undefined;
-  let seq = 0;
-
-  const pick = async () => {
-    const items = (await o.monid.discover('text to speech')).filter((i) =>
-      i.metrics?.status !== 'outage' && (i.price.type === 'PER_UNIT' || i.price.type === 'PER_CALL'));
-    const best = items.sort((a, b) => estimatePrice(a.price) - estimatePrice(b.price))[0];
-    return best && o.monid.inspect(best.provider, best.endpoint);
-  };
 
   const fetchClip = async (text: string): Promise<Clip | undefined> => {
-    const c = await (tts ??= pick());
-    if (!c) return;
-    const r = await o.monid.run({ provider: c.provider, endpoint: c.endpoint, input: { body: { text } },
-      maxCost: estimatePrice(c.price, 1, text.length) * 2, idempotencyKey: `tts-${++seq}-${text}` });
-    if (r.costUsd) o.onCost?.({ label: `🔊 ${c.providerName ?? c.provider}`, costUsd: r.costUsd });
-    if (r.state !== 'ok') return;
-    const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string };
-    const mime = typeof out === 'string' ? 'audio/mpeg' : (out.mime ?? 'audio/mpeg');
-    const b64 = typeof out === 'string' ? out : out.audioBase64;
-    const url = typeof out === 'string' ? undefined : out.audioUrl;
-    const bytes = b64 ? Buffer.from(b64, 'base64') : url ? Buffer.from(await (await f(url)).arrayBuffer()) : undefined;
-    return bytes && { bytes, mime, durationMs: durationMs(bytes) };
+    const r = await o.synth(text);
+    if (!r) return;
+    if (r.costUsd) o.onCost?.({ label: r.label ?? '🔊', costUsd: r.costUsd });
+    const bytes = Buffer.from(r.audio);
+    return { bytes, mime: r.mime, durationMs: durationMs(bytes) };
   };
 
   const store = (text: string, clip: Clip) => {

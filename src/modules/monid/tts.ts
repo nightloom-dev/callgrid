@@ -1,0 +1,28 @@
+// TTS через Monid (SPEC §5.9): кандидат — самый дешёвый PER_CALL/PER_UNIT не в outage, выбирается раз на сессию (R-14).
+import { estimatePrice } from './client.ts';
+import type { Inspect, Monid } from './client.ts';
+
+export type SynthResult = { audio: Uint8Array; mime: string; costUsd: number; label: string };
+
+export function createSynth(m: Monid, f: typeof fetch = fetch) {
+  let pick: Promise<Inspect | undefined> | undefined;
+  let seq = 0;
+  const choose = async () => {
+    const best = (await m.discover('text to speech'))
+      .filter((i) => i.metrics?.status !== 'outage' && (i.price.type === 'PER_UNIT' || i.price.type === 'PER_CALL'))
+      .sort((a, b) => estimatePrice(a.price) - estimatePrice(b.price))[0];
+    return best && m.inspect(best.provider, best.endpoint);
+  };
+  return async (text: string, signal?: AbortSignal): Promise<SynthResult | null> => {
+    const c = await (pick ??= choose());
+    if (!c || signal?.aborted) return null;
+    const r = await m.run({ provider: c.provider, endpoint: c.endpoint, input: { body: { text } },
+      maxCost: estimatePrice(c.price, 1, text.length) * 2, idempotencyKey: `tts-${++seq}-${text}` });
+    if (r.state !== 'ok') return null;
+    const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string };
+    const o = typeof out === 'string' ? { audioBase64: out } : out;
+    const audio = o.audioBase64 ? Buffer.from(o.audioBase64, 'base64')
+      : o.audioUrl ? Buffer.from(await (await f(o.audioUrl, { signal })).arrayBuffer()) : undefined;
+    return audio && { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label: `🔊 ${c.providerName ?? c.provider}` };
+  };
+}
