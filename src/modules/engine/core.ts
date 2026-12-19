@@ -7,12 +7,24 @@ import type { TileSpec } from '../../contracts/tiles.ts';
 import { drawGeneric } from './generic.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
-export interface Bot { participantId: string; leave(): Promise<void>; onKicked(cb: (by: string) => void): void }
+export interface Bot {
+  participantId: string;
+  leave(): Promise<void>;
+  onKicked(cb: (by: string) => void): void;
+  /** Remote mute/unmute аудиотрека плитки (не своё). */
+  onMuted(cb: (muted: boolean, by: string) => void): void;
+  /** Сообщения чата: публичные и приватные боту. */
+  onChat?(cb: (text: string, from: string, priv: boolean) => void): void;
+  say?(text: string): void;
+}
+type Knock = Extract<BrainToBody, { t: 'tool.knock' }>;
 export interface EngineDeps {
   url: string;
   sessionId: string;
   /** false — mirror: боты не создаются, Jitsi не трогаем. */
   join?: (a: { init: Init; spec: TileSpec; canvas: HTMLCanvasElement }) => Promise<Bot>;
+  /** Стук tool-бота в лобби: резолвится при Admit, отклоняется при Deny. */
+  knock?: (a: { init: Init; knock: Knock; canvas: HTMLCanvasElement }) => Promise<Bot>;
   /** Один раз на session.init до первого входа бота (загрузка lib-jitsi-meet). */
   prepare?: (init: Init) => Promise<void>;
   container: HTMLElement;
@@ -31,10 +43,21 @@ export function startEngine(d: EngineDeps): () => void {
   const send = (m: { t: BodyToBrain['t'] } & Record<string, unknown>): void => {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...m, ts: Date.now() }));
   };
+  const tools = new Map<string, Bot>(); // впущенные tool-боты
   let init: Promise<Init> | undefined;
   let frames = 0;
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
   let lastEventToFrameMs: number | undefined;
+
+  // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
+  function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
+    bot.onKicked((by) => { onKicked?.(); send({ t: 'tile.kicked', ...target, by }); });
+    bot.onMuted((muted, by) => send({ t: 'tile.muted', ...target, muted, by }));
+    bot.onChat?.((text, from, priv) => {
+      if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
+      else if (publicChat) send({ t: 'chat.received', text, from });
+    });
+  }
 
   function drop(key: string): void {
     const e = entries.get(key);
@@ -62,7 +85,7 @@ export function startEngine(d: EngineDeps): () => void {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
           if (spec.role === 'operator') send({ t: 'engine.ready', sessionId: d.sessionId });
-          bot.onKicked((by) => { drop(spec.key); send({ t: 'tile.kicked', key: spec.key, by }); });
+          wire(bot, { key: spec.key }, spec.role === 'operator', () => drop(spec.key));
           return bot;
         }, (err) => { console.error('bot join failed', spec.key, err); return undefined; });
     }
@@ -83,6 +106,25 @@ export function startEngine(d: EngineDeps): () => void {
     }, EXIT_MS);
   }
 
+  function knock(m: Knock): void {
+    if (!d.knock || tools.has(m.toolId)) return;
+    const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
+    canvas.width = 640; canvas.height = 360;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
+    ctx.fillStyle = '#fff'; ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m.displayName, 320, 190);
+    // лобби включает оператор: до его входа не стучимся
+    const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
+    void (init ?? Promise.reject(new Error('tool.knock before session.init')))
+      .then(async (i) => { await operator; return d.knock!({ init: i, knock: m, canvas }); })
+      .then((bot) => {
+        tools.set(m.toolId, bot);
+        send({ t: 'lobby.admitted', toolId: m.toolId });
+        send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
+        wire(bot, { toolId: m.toolId }, false, () => tools.delete(m.toolId));
+      }, () => send({ t: 'lobby.denied', toolId: m.toolId }));
+  }
+
   ws.onmessage = (ev) => {
     const p = parseBrainToBody(ev.data as string);
     if (!p.ok) { console.error('bad message', p.error); return; }
@@ -92,7 +134,13 @@ export function startEngine(d: EngineDeps): () => void {
       if (!d.join) send({ t: 'engine.ready', sessionId: d.sessionId });
     } else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
-    else if (m.t === 'session.end') for (const k of [...entries.keys()]) remove(k);
+    else if (m.t === 'tool.knock') knock(m);
+    else if (m.t === 'chat.send') { for (const e of entries.values()) if (e.spec.role === 'operator') void e.bot?.then((b) => b?.say?.(m.text)); }
+    else if (m.t === 'session.end') {
+      for (const k of [...entries.keys()]) remove(k);
+      for (const b of tools.values()) void b.leave();
+      tools.clear();
+    }
   };
 
   const frame = setInterval(() => {

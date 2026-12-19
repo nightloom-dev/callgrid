@@ -2,7 +2,8 @@
 import { tileRenderers, loadFonts, startExit, forget } from './modules/tiles/index.ts';
 import { startEngine } from './modules/engine/core.ts';
 import type { Bot } from './modules/engine/core.ts';
-import { joinAsCanvasBot } from './modules/engine/probe/jitsi-join.ts';
+import { joinAsCanvasBot, knockAsTool } from './modules/engine/probe/jitsi-join.ts';
+import { wrapConference } from './modules/engine/jitsi-bot.ts';
 import { jitsiConfig } from './modules/engine/probe/jitsi-config.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -38,13 +39,13 @@ startEngine({
     prepare: (init) => loadScript(init.jitsi.libUrl),
     join: async ({ init, spec, canvas }): Promise<Bot> => {
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
-      const jwt = spec.role === 'operator' ? init.tokens.operator : init.tokens.view;
-      const conf = await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas });
-      return {
-        participantId: conf.myUserId(),
-        leave: () => conf.leave(),
-        onKicked: (cb) => conf.on(JitsiMeetJS.events.conference.KICKED, (actor: any) => cb(actor?.getDisplayName?.() ?? actor?.getId?.() ?? '')),
-      };
+      const operator = spec.role === 'operator';
+      const jwt = operator ? init.tokens.operator : init.tokens.view;
+      return wrapConference(JitsiMeetJS, await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator }));
+    },
+    knock: async ({ init, knock, canvas }): Promise<Bot> => {
+      const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
+      return wrapConference(JitsiMeetJS, await knockAsTool({ ...cfg, room: init.jitsi.room, jwt: init.tokens.tool, name: knock.displayName, canvas }));
     },
   }),
 });

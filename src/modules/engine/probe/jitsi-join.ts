@@ -1,32 +1,78 @@
-// Вход бота в Jitsi с canvas как камерой. Браузерный код; НЕ прогонялся (нет docker, см. docs/modules/engine.md).
+// Вход ботов в Jitsi с canvas как камерой. Браузерный код; живого Jitsi не было (docs/modules/engine.md «Не проверено»).
 // Подгрузка: <script src="https://<host>/libs/lib-jitsi-meet.min.js"> (R-24). Типы lib-jitsi-meet — свои, минимальные.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const JitsiMeetJS: any;
 
 let inited = false;
 
+interface Cfg { domain: string; muc: string; serviceUrl: string; room: string; jwt?: string; name: string }
+
 // Стенд U1: domain 'meet.jitsi', muc 'muc.meet.jitsi', serviceUrl 'ws://localhost:8000/xmpp-websocket'.
 // meet.jit.si: muc 'conference.meet.jit.si'. Токен lib-jitsi-meet сама дописывает в ?token= из jwt.
-export async function joinAsCanvasBot(opts: { domain: string; muc: string; serviceUrl: string; room: string; jwt?: string; name: string; canvas: HTMLCanvasElement }) {
+async function connect(c: Cfg) {
   if (!inited) JitsiMeetJS.init({});
   inited = true;
-  const { domain, muc, serviceUrl, room, jwt, name, canvas } = opts;
-  const conn = new JitsiMeetJS.JitsiConnection(null, jwt, { hosts: { domain, muc }, serviceUrl });
+  const conn = new JitsiMeetJS.JitsiConnection(null, c.jwt, { hosts: { domain: c.domain, muc: c.muc }, serviceUrl: c.serviceUrl });
   await new Promise<void>((ok, fail) => {
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_ESTABLISHED, () => ok());
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_FAILED, fail);
     conn.connect();
   });
-  const conf = conn.initJitsiConference(room, {});
-  conf.setDisplayName(name);
-  const [track] = await JitsiMeetJS.createLocalTracksFromMediaStreams([
+  const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false } });
+  conf.setLastN(0); // боты никого не принимают (SPEC §6.1)
+  conf.setDisplayName(c.name);
+  return conf;
+}
+
+/** Тихий аудиотрек: белый шум −60 dB (gain 0,001), чтобы в меню плитки был Mute (ADR-0004). */
+export function silentAudioStream(): MediaStream {
+  const ac = new AudioContext();
+  const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = ac.createBufferSource();
+  const gain = ac.createGain();
+  const dest = ac.createMediaStreamDestination();
+  src.buffer = buf; src.loop = true; gain.gain.value = 0.001;
+  src.connect(gain).connect(dest);
+  src.start();
+  return dest.stream;
+}
+
+async function publish(conf: any, canvas: HTMLCanvasElement) {
+  const tracks = await JitsiMeetJS.createLocalTracksFromMediaStreams([
     { stream: canvas.captureStream(15), sourceType: 'camera', mediaType: 'video' },
+    { stream: silentAudioStream(), sourceType: 'microphone', mediaType: 'audio' },
   ]);
-  await new Promise<void>((ok, fail) => {
-    conf.on(JitsiMeetJS.events.conference.CONFERENCE_JOINED, () => ok());
-    conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, fail);
-    conf.join();
+  for (const t of tracks) await conf.addTrack(t);
+}
+
+const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => void) => new Promise<void>((ok, fail) => {
+  conf.on(JitsiMeetJS.events.conference.CONFERENCE_JOINED, () => ok());
+  conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, (e: unknown) => onFail(e, fail));
+});
+
+/** view/operator: JWT модератора, входит мимо лобби; `lobby` — оператор включает его до первого стука. */
+export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; lobby?: boolean }) {
+  const conf = await connect(opts);
+  const j = joined(conf, (e, fail) => fail(e));
+  conf.join();
+  await j;
+  if (opts.lobby) await conf.enableLobby();
+  await publish(conf, opts.canvas);
+  return conf;
+}
+
+/** tool: аутентифицированный не-модератор стучится в лобби. Резолвится при Admit, отклоняется при Deny. */
+export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
+  const conf = await connect(opts);
+  const j = joined(conf, (e, fail) => {
+    if (e !== JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR) return fail(e); // после стука любой отказ — Deny
+    // лобби включено → стук; сбой стука = отказ, иначе промис повиснет
+    Promise.resolve().then(() => conf.joinLobby(opts.name)).catch(fail);
   });
-  await conf.addTrack(track);
+  conf.join();
+  await j;
+  await publish(conf, opts.canvas);
   return conf;
 }
