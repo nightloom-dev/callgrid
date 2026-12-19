@@ -16,6 +16,7 @@ import { createJitsiAuth } from './modules/launcher/index.ts';
 import { bootstrap } from './modules/server/bootstrap.ts';
 import { run } from './modules/server/cli.ts';
 import { createSessions } from './modules/server/sessions.ts';
+import type { Hub } from './modules/server/server.ts';
 import type { LlmProvider } from './modules/llm/provider.ts';
 import type { Monid } from './modules/monid/client.ts';
 
@@ -48,9 +49,11 @@ export function brainFor(llm: LlmProvider, monid: Monid) {
   return { create, voice };
 }
 
-const argv = process.argv.slice(2);
-const env = process.env;
-if (import.meta.main) await run(argv, argv.includes('--replay') ? undefined : (hub) => {
+/** Связывание сервера; env вынесен параметром ради теста. */
+export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
+  if (env.NODE_ENV === 'production' && (!env.JWT_APP_SECRET || env.JWT_APP_SECRET === 'change-me')) {
+    throw new Error('JWT_APP_SECRET не задан или равен дефолту «change-me»: в проде запрещено');
+  }
   const { create, voice } = brainFor(llmFromEnv(argv, env), monidFromEnv(argv, env));
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
@@ -63,15 +66,18 @@ if (import.meta.main) await run(argv, argv.includes('--replay') ? undefined : (h
     auth: sessions.auth,
     audio: voice.audio,
     onEvent: sessions.onEvent,
-    onConnect(id) {
+    onConnect(id: string) {
       const h = sessions.get(id);
       if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl, capUsd: SESSION_CAP_USD })) hub().send(id, m);
     },
     // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
-    onStart(h) {
+    onStart(h: Hub) {
       const s = sessions.create({ ip: 'dev' });
       console.log(`engine: http://localhost:${h.port}/engine.html?session=${s.id}&token=${s.engineToken}`);
       console.log(`human:  ${jitsiUrl.replace(/\/$/, '')}/${s.room}?jwt=${auth.mint(s.room, 'human', 'You')}#config.prejoinConfig.enabled=false`);
     },
   };
-});
+}
+
+const argv = process.argv.slice(2);
+if (import.meta.main) await run(argv, argv.includes('--replay') ? undefined : (hub) => wire(argv, process.env, hub));
