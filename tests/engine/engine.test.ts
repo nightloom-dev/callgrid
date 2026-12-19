@@ -233,6 +233,30 @@ it('повторный tool.knock, пока стук идёт, не даёт в�
   await page.close(); await h.close();
 }, 20_000);
 
+it('tile.remove привязанной плитки и tool.leave выводят tool-бота; metrics несёт frameMs', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
+  const knock = (id: string) => h.send('s1', { t: 'tool.knock', ts: 1, toolId: id, capability: 'c', displayName: `${id} · $0.0010`, priceUsd: 0.001, p50Ms: 1 });
+  knock('t1'); knock('t2');
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'lobby.admitted')).toHaveLength(2));
+  h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'bars' });
+  h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't2', key: 'other' });
+  h.send('s1', { t: 'tile.remove', ts: 1, key: 'bars', reason: 'program' });
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1']), { timeout: 5000 });
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ toolId: 't1' }]));
+  h.send('s1', { t: 'tool.leave', ts: 1, toolId: 't2', badge: '$0.00' });
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1', 'leave t2']));
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'metrics').length).toBeGreaterThan(0), { timeout: 5000 });
+  const m = evs.find((e) => e.t === 'metrics') as { frameMs?: number };
+  expect(m.frameMs).toBeGreaterThanOrEqual(0);
+  expect(m.frameMs).toBeLessThan(1000);
+  await page.close(); await h.close();
+}, 20_000);
+
 it('сокет закрыт кодом 4000 replaced → клиент не переподключается', async (ctx) => {
   if (!browser) return ctx.skip();
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined });
