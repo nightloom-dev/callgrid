@@ -1,3 +1,4 @@
+import type { Voice } from '../../src/modules/engine/audio.ts';
 // wrapConference на фейковой конференции: Kick, remote Mute (только чужой рукой, только аудио), чат.
 import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
@@ -50,4 +51,11 @@ it('leave закрывает и конференцию, и соединение 
   const conf = Object.assign(new EventEmitter(), { myUserId: () => 'me', leave: vi.fn().mockRejectedValue(new Error('x')) });
   await expect(wrapConference(J, conf, conn).leave()).rejects.toThrow('x');
   expect(conn.disconnect).toHaveBeenCalledTimes(1);
+});
+
+it('leave закрывает голос (AudioContext), даже если leave конференции упал', async () => {
+  const voice = { close: vi.fn() } as unknown as Voice;
+  const conf = Object.assign(new EventEmitter(), { myUserId: () => 'me', leave: vi.fn().mockRejectedValue(new Error('x')) });
+  await expect(wrapConference(J, conf, undefined, voice).leave()).rejects.toThrow('x');
+  expect(voice.close).toHaveBeenCalledTimes(1);
 });
