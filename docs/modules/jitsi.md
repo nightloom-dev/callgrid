@@ -1,14 +1,14 @@
 # Модуль jitsi — dev-стенд и деплой
 
 - Владелец: naezo (OWNERS)
-- Пути: `deploy/`, `scripts/jitsi-dev.sh`; `JitsiAuth` живёт в `src/modules/launcher/`
+- Пути: `deploy/`; `JitsiAuth` живёт в `src/modules/launcher/`
 - Связанные ADR: нет (R-2 в CONFLICTS)
 
 ## Назначение
 Стоковые образы docker-jitsi-meet, меняем только `.env` (R-2). S0, AC-0.2.
 
 ## Публичный API
-- `npm run jitsi:dev` = `scripts/jitsi-dev.sh up` (также `down`, `status`). Нужны docker и openssl.
+- `npm run jitsi:dev` (= `bash deploy/jitsi-dev.sh`, по умолчанию up) (также `down`, `status`). Нужны docker и openssl.
 - Скрипт качает релиз `stable-11509-2` в `.jitsi-dev/` (в .gitignore), собирает `.env`: `env.example` релиза +
   `deploy/jitsi/.env.example` (JWT, гости, лобби, prejoin off, P2P off, XMPP websocket,
   `PUBLIC_URL=http://localhost:8000`) + пароли `gen-passwords.sh` + случайный `JWT_APP_SECRET`.

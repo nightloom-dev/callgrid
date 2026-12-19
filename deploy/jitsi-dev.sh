@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Локальный стоковый docker-jitsi-meet: scripts/jitsi-dev.sh up|down|status
+# Локальный стоковый docker-jitsi-meet: deploy/jitsi-dev.sh up|down|status
 # Релиз качается в .jitsi-dev/ (в .gitignore); .env = env.example релиза + deploy/jitsi/.env.example + пароли.
 set -euo pipefail
 
@@ -26,7 +26,7 @@ prepare() {
   bash "$DIR/gen-passwords.sh"
 }
 
-case ${1:-} in
+case ${1:-up} in
   up)
     prepare
     (cd "$DIR" && docker compose up -d)
