@@ -14,8 +14,11 @@ describe('голос эксперта', () => {
     const costs: unknown[] = [];
     const v = createVoice({ synth: synthOf(2500), paid: true, onCost: (c) => costs.push(c) });
     const m = await v.speak('k1', 'Нашёл три варианта');
-    expect(m).toMatchObject({ type: 'speak', key: 'k1', audioUrl: '/api/audio/a1', durationMs: 2500 });
-    expect(v.audio('a1')!.mime).toBe('audio/wav');
+    expect(m).toMatchObject({ type: 'speak', key: 'k1', durationMs: 2500 });
+    const id = (m as { audioUrl: string }).audioUrl.replace('/api/audio/', '');
+    expect(id).toMatch(/^[0-9a-f-]{36}$/); // неугадываемый, не a1/a2
+    expect(v.audio(id)!.mime).toBe('audio/wav');
+    expect(v.audio('a1')).toBeUndefined();
     expect(costs).toEqual([{ label: '🔊 voxfake', costUsd: 0.0004 }]);
   });
 
