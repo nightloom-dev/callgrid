@@ -21,7 +21,7 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 Вывод: схема «8 ботов в одном realm» укладывается в ≤2 ядер и ≤1,5 ГБ, без замираний в headless (страница там всегда visible и с фокусом; фоновая вкладка в headful — не проверено).
 Нагрузка loopback близка к реальной отправке (кодирование то же), но без SFU и сети; приём 8 плиток зрителем не входит.
 
-Не проверено: фоновая вкладка в headful / вкладка судьи (R-4 б). Нужен Jitsi (U1): вход через lib-jitsi-meet (`probe/jitsi-join.ts` написан, не запускался),
+Не проверено: фоновая вкладка в headful / вкладка судьи (R-4 б). Нужен Jitsi (U1): вход через lib-jitsi-meet (`jitsi-join.ts` написан, не запускался),
 разные participant id, зритель в Tile View, `createLocalTracksFromMediaStreams` на реальном JitsiLocalTrack,
 ограничения simulcast/битрейта на сервере. Выбор схемы (realm / iframe / страница) в ADR-0004 — после живой проверки.
 
@@ -36,7 +36,7 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 Бот → протокол: `onKicked` → `tile.kicked`, `onMuted` → `tile.muted{muted,by}` (по `key` или `toolId`), чат → `chat.received`
 (публичный — только от бота оператора, приватный — от плитки-адресата с `toKey`); `chat.send` → `say` оператора; `session.end` выводит и tool-ботов.
 `jitsi-bot.ts` — `wrapConference(JitsiMeetJS, conf)`: Kick = `KICKED`, Mute = `TRACK_MUTE_CHANGED` своего аудиотрека с актором ≠ null,
-чат = `MESSAGE_RECEIVED`/`PRIVATE_MESSAGE_RECEIVED`. Вход (`probe/jitsi-join.ts`): `setLastN(0)`, `p2p.enabled=false`, тихий аудиотрек
+чат = `MESSAGE_RECEIVED`/`PRIVATE_MESSAGE_RECEIVED`. Вход (`jitsi-join.ts`): `setLastN(0)`, `p2p.enabled=false`, `disableSimulcast`, тихий аудиотрек
 (шум, gain 0,001 = −60 dB) у каждого бота (Mute в меню плитки), оператор — `enableLobby()` после входа, tool — `knockAsTool`
 (`MEMBERS_ONLY_ERROR` → `joinLobby(имя)`; `CONFERENCE_JOINED` = Admit, Deny = `CONFERENCE_ACCESS_DENIED` только после стука; повторный `MEMBERS_ONLY`, сбой `joinLobby`, `ACCESS_DENIED` до стука, вход без стука, оператор не вошёл — `lobby.denied` без `by`).
 Тесты: `tests/engine/jitsi-bot.test.ts` (фейковая конференция), `engine.test.ts` (ядро в Chromium с фейковым входом: стук, Admit/Deny, Mute, Kick, чат).

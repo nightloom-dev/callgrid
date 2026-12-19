@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { jitsiConfig } from '../../src/modules/engine/probe/jitsi-config.ts';
+import { jitsiConfig } from '../../src/modules/engine/jitsi-config.ts';
 
 describe('jitsiConfig', () => {
   it('meet.jit.si: muc conference.<host>, wss с room', () => {

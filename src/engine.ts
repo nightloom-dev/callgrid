@@ -4,9 +4,9 @@ import { startEngine } from './modules/engine/core.ts';
 import type { Bot } from './modules/engine/core.ts';
 import { loadScript } from './modules/engine/load-script.ts';
 import { createPool } from './modules/engine/pool.ts';
-import { joinAsCanvasBot, knockAsTool, openConnection } from './modules/engine/probe/jitsi-join.ts';
+import { joinAsCanvasBot, knockAsTool, openConnection } from './modules/engine/jitsi-join.ts';
 import { wrapConference } from './modules/engine/jitsi-bot.ts';
-import { jitsiConfig } from './modules/engine/probe/jitsi-config.ts';
+import { jitsiConfig } from './modules/engine/jitsi-config.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare const JitsiMeetJS: any;

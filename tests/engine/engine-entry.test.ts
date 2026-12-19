@@ -9,7 +9,7 @@ vi.mock('../../src/modules/tiles/index.ts', () => ({ tileRenderers: {}, loadFont
 vi.mock('../../src/modules/engine/core.ts', () => ({ startEngine: (o: unknown) => { h.opts = o; } }));
 vi.mock('../../src/modules/engine/load-script.ts', () => ({ loadScript: async () => undefined }));
 vi.mock('../../src/modules/engine/jitsi-bot.ts', () => ({ wrapConference: (_J: unknown, conf: unknown) => conf }));
-vi.mock('../../src/modules/engine/probe/jitsi-join.ts', () => ({ openConnection: h.open, joinAsCanvasBot: h.join, knockAsTool: vi.fn() }));
+vi.mock('../../src/modules/engine/jitsi-join.ts', () => ({ openConnection: h.open, joinAsCanvasBot: h.join, knockAsTool: vi.fn() }));
 
 const init = { jitsi: { libUrl: 'http://j/lib.js', room: 'r' }, tokens: { view: 'v', operator: 'o', tool: 't' } };
 const spec = { role: 'view', displayName: 'Bot' };
