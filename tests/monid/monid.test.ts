@@ -99,6 +99,9 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
     const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
     expect(o).toMatchObject({ state: 'ok', costUsd: 0.00188 });
     expect(((f.mock.calls[0] as unknown[])[1] as RequestInit).headers).toMatchObject({ 'Idempotency-Key': 'tool-1' });
+    // живой Monid: `output` — query-параметр, в теле даёт 400 VALIDATION_FAILED (kqg.13)
+    expect((f.mock.calls[0] as unknown[])[0]).toBe('https://api.monid.ai/v1/run?output=inline');
+    expect(JSON.parse(((f.mock.calls[0] as unknown[])[1] as RequestInit).body as string)).not.toHaveProperty('output');
   });
 
   it('бесплатный провайдерский 404 → empty; платный пустой список остаётся ok с фактическим cost (0 строк → empty решает извлечение)', async () => {
