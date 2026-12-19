@@ -3,7 +3,7 @@
 import type { Capability, CapabilityArgs, Plan } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
 
-export interface Offered {
+interface Offered {
   capability: Capability;
   args: CapabilityArgs[Capability];
   status: 'admitted' | 'pending';
