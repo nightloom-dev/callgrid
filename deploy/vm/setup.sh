@@ -78,7 +78,7 @@ prepare_jitsi() {
   # лаунчер на том же домене: nginx web проксирует /callgrid/ на контейнер приложения (R-3, kqg.10)
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf
-  cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; WEB_RESTART=1; }
+  cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # первый выпуск: web ещё не поднят с этим файлом, рестарт не нужен
   chmod 600 "$envf"
 }
 
