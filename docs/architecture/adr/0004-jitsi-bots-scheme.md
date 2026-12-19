@@ -1,6 +1,6 @@
 # ADR-0004: Схема ботов Jitsi — realm, лобби, Mute/Kick, опрос
 
-- Статус: proposed (до живой проверки S1–S4)
+- Статус: accepted (S1–S3 вживую на локальном стенде 2026-12-19 18:33Z, e2e-live AC-1; S4 — запасной план в силе)
 - Дата: 2026-12-19
 - Машина/автор: naezo
 - Задача: callgrid-7ab (M0, спайки S1–S4, S8; PHASE0 §3, CONFLICTS R-8, R-10)
@@ -8,10 +8,8 @@
 ## Контекст
 
 Плитка — участник Jitsi с canvas-камерой. Нужны: N ботов от одного движка, вход инструментов через лобби
-с ценой в имени, Mute/Kick человеком, опрос. Docker для агентов не выдан (H4), так что живого стенда (S0) нет.
-Проверено только в loopback (engine.md): 1 бот — 15 к/с, 0,09 ядра, 518 МБ;
-8 ботов за 60 с — 15 к/с у всех, 0,49 ядра, 756 МБ. Лобби, Mute, Kick и Poll пока известны только по исходникам
-lib-jitsi-meet (`research/jitsi.md`). Прогон `tests/engine/probe/s3s4.ts` написан, но ни разу не запускался.
+с ценой в имени, Mute/Kick человеком, опрос. Loopback (engine.md): 8 ботов за 60 с — 15 к/с у всех, 0,49 ядра, 756 МБ.
+Живой стенд — docker-jitsi-meet stable-11509-2 (`npm run jitsi:dev`).
 
 ## Варианты
 
@@ -41,14 +39,17 @@ lib-jitsi-meet (`research/jitsi.md`). Прогон `tests/engine/probe/s3s4.ts` 
 - **Ресурсы** (S8, callgrid-7ab.8: 8 анимированных ботов, 600 с, loopback): 0 замёрзших плиток, 0,80 ядра и 906 МБ на сессию.
   `MAX_SESSIONS=4` на VM 8 vCPU / 16 ГБ рядом с Jitsi (упор в CPU). SFU и приём зрителем не замерялись.
 
-**Проверка (proposed → accepted)**: S1–S2 вживую на meet.jit.si, человек модератором
-(`node src/modules/engine/probe/run.ts --jitsi https://meet.jit.si --room <room> 8 60`); S3–S4 — `s3s4.ts`
-на VM (H5) или на локальном стенде, когда будет docker. Если S3 не подтвердится на живом сервере до 2026-12-20 06:00Z,
-вход инструментов в M1 переходит на «Kick = Deny».
+**Проверено вживую** (e2e/live/ac-1-end-to-end.spec.ts, 3/3): оператор и 6 view-ботов в одном realm, стук с ценой,
+Admit двух инструментов, Mute FilterToggle и Kick карточки-модератора человеком-модератором. Что выяснилось:
+- роль moderator Jicofo выдаёт после CONFERENCE_JOINED: `enableLobby` — только после USER_ROLE_CHANGED (`moderator()`
+  в jitsi-join.ts), иначе «user is not moderator»;
+- стоковый Prosody не пускает модератора по JWT мимо лобби (нет `mod_token_lobby_bypass`). Свой модуль `callgrid_lobby_bypass` (deploy/jitsi/prosody-plugins-custom,
+  `XMPP_MUC_MODULES`): owner и роль moderator в `muc-occupant-pre-join`, приоритет −3. Без роли вход висит. R-8 — вариант 1.
+Опрос (S4) вживую не прогнан; на нём — запасной план выше.
 
 ## Последствия
 
 - Инварианты: новых нет; правило без `check:` в INVARIANTS.md не попадает.
 - Зависимости: нет. lib-jitsi-meet грузится с Jitsi-хоста (`/libs/lib-jitsi-meet.min.js`), не из npm.
 - Модули: engine (realm, роли, лобби, тихий аудиотрек, опрос), launcher (роли JWT уже есть в `ports.ts`),
-  jitsi (лобби и polls в конфиге стенда). Контракты не меняются.
+  jitsi (лобби, polls и модуль Prosody в стенде; на VM — тот же deploy/jitsi). Контракты не меняются.

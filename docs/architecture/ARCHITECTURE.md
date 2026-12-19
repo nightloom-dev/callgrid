@@ -80,7 +80,7 @@ Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фик�
   единый гейт — `scripts/verify`.
 - ADR-0003: раскладка `src/modules/<м>/`, контракты в `src/contracts/`, бандлы esbuild в `dist/`. Ключей в
   бандлах быть не должно, тест — callgrid-0fi.46.
-- ADR-0004 (proposed до живой проверки S1–S4): realm-схема ботов (одна страница движка, у каждого бота своё
+- ADR-0004 (accepted: S1–S3 вживую, лобби по JWT — модуль Prosody `callgrid_lobby_bypass`): realm-схема ботов (одна страница движка, у каждого бота своё
   соединение). JWT-роли: operator и view — модераторы, tool стучится в лобби. Технический сбой входа =
   `lobby.denied` без `by` (brain делает failover). Mute работает через тихий аудиотрек −60 dB, опрос —
   `createPoll` оператора, `MAX_SESSIONS=4`. Если S3 не подтвердится к 2026-12-20 06:00Z, запасной вариант —
