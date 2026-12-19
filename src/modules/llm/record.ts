@@ -1,10 +1,10 @@
-// S6 probe: npm run record -- --probe  (fetch к Messages API, stream; ключ из ANTHROPIC_API_KEY или .env корня)
+// npm run record -- --probe (S6) | --plan (5 фраз planner → fixtures/llm/plan-N.jsonl, строки {t,chunk})
+// S6-проба: --probe гоняет 5 запросов на модель через anthropicProvider; ключ из ANTHROPIC_API_KEY или .env корня
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { anthropicProvider, recordStream, type LlmProvider } from './provider.ts';
+import { planRequest } from './planner.ts';
 
-const MODELS: Record<string, object> = {
-  'claude-haiku-5-5': { type: 'disabled' },
-  'claude-sonnet-5-5': { type: 'between_tools' }, // API: на Sonnet 5.5 «мышление выключено» = between_tools, disabled даёт 400
-};
+const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
 
 const SYSTEM = `Ты генерируешь UI на OpenUI Lang. Только программа, без прозы и без markdown-ограждений.
 Компоненты: BarChart(title, labels, values, unit, highlight), ComparisonCard(id, title, price, ...),
@@ -68,46 +68,34 @@ function validate(p: string, compare: boolean): string[] {
   return errs;
 }
 
-async function run(key: string, model: string, query: string) {
+async function run(llm: LlmProvider, model: string, query: string) {
   const t0 = performance.now();
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model, max_tokens: 2000, stream: true, thinking: MODELS[model],
-      system: [{ type: 'text', text: SYSTEM, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: query }],
-    }),
-  });
-  if (!res.ok || !res.body) throw new Error(`${model} ${res.status} ${await res.text()}`);
-  let text = '', ttft = 0, buf = '';
-  const dec = new TextDecoder();
-  for await (const chunk of res.body) {
-    buf += dec.decode(chunk, { stream: true });
-    const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
-    for (const l of lines) {
-      if (!l.startsWith('data: ')) continue;
-      const ev = JSON.parse(l.slice(6)) as { type: string; delta: { type: string; text: string } };
-      if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') {
-        if (!ttft) ttft = performance.now() - t0;
-        text += ev.delta.text;
-      }
-    }
+  let text = '', ttft = 0;
+  for await (const chunk of llm.stream({ model, system: SYSTEM, user: query, maxTokens: 2000 })) {
+    if (!ttft) ttft = performance.now() - t0;
+    text += chunk;
   }
   return { ttft_ms: Math.round(ttft), total_ms: Math.round(performance.now() - t0), text };
 }
 
 if (process.argv.includes('--probe')) {
-  const key = loadKey();
+  const llm = anthropicProvider(loadKey());
   const rows: object[] = [];
-  for (const model of Object.keys(MODELS)) {
+  for (const model of MODELS) {
     for (const [i, query] of QUERIES.entries()) {
-      const r = await run(key, model, query);
+      const r = await run(llm, model, query);
       const errors = validate(r.text, i < 2);
       rows.push({ model, query, ...r, errors, valid: !errors.length });
       console.log(model, i, `ttft=${r.ttft_ms} total=${r.total_ms}`, errors.join(';') || 'ok');
     }
   }
   writeFileSync('fixtures/llm/probe.jsonl', rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
+
+if (process.argv.includes('--plan')) {
+  const llm = anthropicProvider(loadKey());
+  for (const [i, query] of QUERIES.entries()) {
+    writeFileSync(`fixtures/llm/plan-${i}.jsonl`, await recordStream(llm.stream(planRequest(query))));
+    console.log('plan', i, query);
+  }
 }
