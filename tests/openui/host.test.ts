@@ -2,7 +2,7 @@
 import type { BrainToBody } from '../../src/contracts/index.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHost } from '../../src/modules/openui/host.ts';
-import { library } from './library.ts';
+import { library } from '../../src/modules/openui/library.ts';
 
 const PROGRAM = `root = Call([bars, sony, airpods, bose, reddit_toggle, poll])
 $kicked = []

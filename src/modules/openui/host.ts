@@ -11,7 +11,7 @@ const FAREWELL = '👋';
 
 type Out = BrainToBody extends infer M ? (M extends unknown ? Omit<M, 'ts'> : never) : never;
 
-export interface HostOptions {
+interface HostOptions {
   library: Library; // ponytail: дефолтные дженерики
   toolProvider?: () => ToolProviderInput | undefined;
   emit(msg: BrainToBody): void;
