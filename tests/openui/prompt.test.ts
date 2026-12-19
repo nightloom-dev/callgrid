@@ -28,7 +28,9 @@ describe('N5 prompt', () => {
     const tiles = els.filter((t) => t.typeName !== 'Poll');
     expect(tiles.length).toBeLessThanOrEqual(7);
     expect(els.length).toBe((r.root!.props.tiles as unknown[]).length);
-    expect(tiles.some((t) => t.typeName === 'FilterToggle')).toBe(true);
+    const ft = tiles.find((t) => t.typeName === 'FilterToggle');
+    expect(ft).toBeDefined();
+    expect(ft!.props.on).toMatchObject({ k: 'StateRef' });
   });
 
   it('FilterToggle.on связан с $state: prop — запись в $r, store.set виден в store', () => {
