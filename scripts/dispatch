@@ -203,8 +203,9 @@ def after_land(p, st, tid, job):
     if "✓ PR" in out:
         return log(f"{tid}: посажена")
     wt = ROOT / ".longhaul" / "tmp" / f"wt-{tid}"
-    if "патч изменился" in out and wt.is_dir() and st["runs"].get(f"{tid}.reviewer", 0) < 4:
-        return start(p, st, tid, "reviewer", wt)  # land rebased on main and the patch changed
+    if ("патч изменился" in out or "ревью не на этот коммит" in out) and wt.is_dir() \
+            and st["runs"].get(f"{tid}.reviewer", 0) < 4:
+        return start(p, st, tid, "reviewer", wt)  # the branch moved after the approve (rebase, conflict fix)
     if "отстала от main" in out and st["runs"].get(f"{tid}.land", 0) < 3:
         return start(p, st, tid, "land", ROOT)
     if "конфликтует" in out and wt.is_dir() and st["runs"].get(f"{tid}.worker", 0) < 4:
@@ -246,6 +247,10 @@ def fill(p, st):
         for t in [i for i in own if i.get("status") == status]:
             if role in LLM and free <= 0:
                 return
+            if role == "worker":  # a blocker (`blocked-by`) still open: the worker would only stop again
+                deps, err = bd_json(p, "dep", "list", t["id"])
+                if err or any(d.get("dependency_type") == "blocks" and d.get("status") != "closed" for d in deps):
+                    continue
             wt, err = (ROOT, "") if role == "land" else worktree_for(p, t)
             if not wt:
                 hand_off(p, st, t["id"], "wt", f"{t['id']}: не восстановил worktree — {err}")
