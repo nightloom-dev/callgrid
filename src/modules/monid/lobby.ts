@@ -41,19 +41,22 @@ export function createLobby(d: LobbyDeps) {
   const ledger: LedgerRow[] = [];
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
-  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean };
+  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; live: number };
 
   const leave = (a: Active & { need: Need }, state: LedgerRow['state'], cost: number, ms: number, rows: number, why: string) => {
     ledger.push({ toolId: a.k.toolId, provider: a.k.c.provider, endpoint: a.k.c.endpoint, capability: a.need.cap, state, priceUsd: a.k.priceUsd, costUsd: cost, ms, rows });
     d.emit({ t: 'tool.status', toolId: a.k.toolId, state, costUsd: cost, rows, ms, badge: badge(cost, why) });
     d.emit({ t: 'tool.leave', toolId: a.k.toolId, badge: badge(cost, why) });
     tools.delete(a.k.toolId);
+    a.need.live--;
   };
 
   /** Постучать кандидатом; resolve — строки или null («no source»). */
-  async function knock(need: Need, settle: (v: Row[] | null) => void): Promise<void> {
-    const c = need.queue.shift();
-    if (!c || need.denied) return settle(null);
+  async function knock(need: Need, settle: (v: Row[] | null) => void, pick?: DiscoverItem): Promise<void> {
+    const c = pick ?? need.queue.shift();
+    if (need.denied) return settle(null);
+    if (!c) return need.live ? undefined : settle(null); // «no source» — только когда никто не ждёт Admit/run
+    need.live++;
     const ins = await d.monid.inspect(c.provider, c.endpoint);
     const kd = knockData(need.cap, ins);
     const k: Knocked = { toolId: `tool-${++n}`, c, ins, priceUsd: kd.priceUsd, p50Ms: kd.p50Ms ?? 0 };
@@ -61,7 +64,6 @@ export function createLobby(d: LobbyDeps) {
     d.emit({ t: 'tool.knock', toolId: k.toolId, capability: need.cap, displayName: kd.displayName, priceUsd: k.priceUsd, p50Ms: k.p50Ms });
   }
 
-  // ponytail: пустая очередь одного из двух стучащихся (primary+premium) сразу даёт «no source»
   const failover = (a: Active & { need: Need }) => knock(a.need, a.settle);
 
   async function runTool(a: Active & { need: Need }): Promise<void> {
@@ -113,12 +115,12 @@ export function createLobby(d: LobbyDeps) {
       const picked = pickCandidates(await d.monid.discover(query, 8), d.perRunMaxUsd);
       if (!picked.length) return null;
       return new Promise((settle) => {
-        const need: Need = { cap, args, queue: picked, denied: false };
+        const need: Need = { cap, args, queue: picked, denied: false, live: 0 };
         const primary = estimatePrice(picked[0]!.price);
         const premium = picked.slice(1).find((c) => estimatePrice(c.price) >= 10 * primary);
         if (premium) need.queue = [picked[0]!, ...picked.slice(1).filter((c) => c !== premium)];
         void knock(need, settle);
-        if (premium) void knock({ ...need, queue: [premium] }, settle);
+        if (premium) void knock(need, settle, premium);
       });
     },
     admit: (toolId: string) => { const a = tools.get(toolId); return a ? runTool(a) : Promise.resolve(); },

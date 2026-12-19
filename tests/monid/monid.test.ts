@@ -119,14 +119,14 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
     expect(f.mock.calls.filter(([u]) => String(u).endsWith('/runs/r1'))).toHaveLength(3);
   });
 
-  it('таймаут 12 с: stop по runId, state timeout', async () => {
+  it('таймаут 8 с: stop по runId, state timeout', async () => {
     const f = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/stop')) return res(200, { status: 'STOPPED' });
       if (init?.method === 'POST') return res(202, { runId: 'r2', status: 'RUNNING' });
       return res(200, { runId: 'r2', status: 'RUNNING' });
     });
     const p = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
-    await vi.advanceTimersByTimeAsync(11_900);
+    await vi.advanceTimersByTimeAsync(7_900);
     expect(f.mock.calls.some(([u]) => String(u).endsWith('/stop'))).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
     expect(await p).toMatchObject({ state: 'timeout', costUsd: 0 });

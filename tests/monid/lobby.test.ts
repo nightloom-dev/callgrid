@@ -107,4 +107,21 @@ describe('lobby', () => {
     expect(await p).toBeNull();
     expect((run.mock.calls[0] as unknown as [{ maxCost: number }])[0].maxCost).toBeCloseTo(k.priceUsd * 1.2);
   });
+
+  it('primary упал, очередь пуста, премиальный ждёт Admit → не «no source»; Deny премиального → null', async () => {
+    const two = fx('discover-weather-forecast').results.filter((r: { provider: string }) => ['crawl4ai', 'accuweather'].includes(r.provider));
+    const run = vi.fn(async () => ({ state: 'failed', costUsd: 0, ms: 1, error: 'x' }) as RunOutcome);
+    const s = setup({ discover: async () => two, run });
+    let out: unknown = 'pending';
+    void s.lobby.need('weather', args, 'w').then((v) => { out = v; });
+    await tick();
+    const [cheap, premium] = s.sent.filter((m) => m.t === 'tool.knock');
+    expect(premium).toBeTruthy();
+    await s.lobby.admit(cheap!.toolId);
+    await tick();
+    expect(out).toBe('pending');
+    s.lobby.deny(premium!.toolId);
+    await tick();
+    expect(out).toBeNull();
+  });
 });

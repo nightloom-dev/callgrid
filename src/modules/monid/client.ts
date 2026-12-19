@@ -27,7 +27,7 @@ export interface Monid {
   balance(): Promise<{ balance: number; held: number }>;
 }
 
-const RUN_TIMEOUT_MS = 12000; // задача 0fi.5: выбросы до 17 с (S7); SPEC §5.3 говорит 8 с
+const RUN_TIMEOUT_MS = 8000; // SPEC §5.3
 const POLL_MS = 500;
 const TERMINAL = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT']);
 
