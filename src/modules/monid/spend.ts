@@ -20,10 +20,10 @@ export function limitsFromEnv(env: Record<string, string | undefined> = process.
 
 /** Общий на процесс: траты и вызовы LLM за сутки UTC. */
 export function createDaily(now: () => number = Date.now) {
-  let day = '', usd = 0, llm = 0;
+  let day = '', usd = 0, llm = 0, held = 0; // held — не сбрасывается сменой суток: run ещё идёт
   const roll = () => { const d = new Date(now()).toISOString().slice(0, 10); if (d !== day) { day = d; usd = 0; llm = 0; } };
   return {
-    usd: () => (roll(), usd), llm: () => (roll(), llm),
+    usd: () => (roll(), usd), held: () => held, hold: (v: number) => { held += v; }, release: (v: number) => { held = Math.max(0, held - v); }, llm: () => (roll(), llm),
     addUsd: (v: number) => { roll(); usd += v; }, addLlm: () => { roll(); llm++; },
   };
 }
@@ -31,7 +31,7 @@ export type Daily = ReturnType<typeof createDaily>;
 
 export function createSpend(limits: Limits, daily: Daily) {
   let spent = 0, held = 0, muted = false, prompts = 0, llm = 0;
-  const dailyHit = () => daily.usd() + held >= limits.globalDailyCapUsd;
+  const dailyHit = () => daily.usd() + daily.held() >= limits.globalDailyCapUsd;
   const mode = (): 'paid' | '$0-only' => (muted || dailyHit() ? '$0-only' : 'paid');
   return {
     limits, mode, spent: () => spent, held: () => held,
@@ -41,11 +41,11 @@ export function createSpend(limits: Limits, daily: Daily) {
     canSpend(est: number): boolean {
       if (est <= 0) return true;
       return mode() === 'paid' && est <= limits.perRunMaxUsd && spent + held + est <= limits.sessionCapUsd
-        && daily.usd() + held + est <= limits.globalDailyCapUsd;
+        && daily.usd() + daily.held() + est <= limits.globalDailyCapUsd;
     },
-    hold(est: number) { held += est; },
+    hold(est: number) { held += est; daily.hold(est); },
     /** После run: снять холд, учесть фактический cost.value. */
-    settle(est: number, cost: number) { held = Math.max(0, held - est); spent += cost; daily.addUsd(cost); },
+    settle(est: number, cost: number) { const r = Math.min(est, held); held -= r; daily.release(r); spent += cost; daily.addUsd(cost); },
     /** Новая подсказка в чате; false → «session limit». */
     prompt: () => prompts < limits.maxPrompts && (prompts++, true),
     /** Перед вызовом LLM; false → вызов не делаем. */
