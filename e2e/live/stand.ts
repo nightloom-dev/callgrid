@@ -22,12 +22,14 @@ function secret(): string {
 export function stand() {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
-  const port = 4700 + Math.floor(Math.random() * 200);
+  let port = 0; // по parallelIndex: у одновременных воркеров Playwright он разный — серверы не сталкиваются
   let server: ChildProcess | undefined;
   let out = ''; // stdout сервера: ссылки и строки «fake-llm: stream» (по одной на вызов LLM)
   let links: { engine: string; room: string; jwt: string };
 
-  test.beforeAll(async () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright требует деструктуризацию фикстур первым аргументом
+  test.beforeAll(async ({}, info) => {
+    port = 4700 + info.parallelIndex;
     server = spawn(process.execPath, ['src/main.ts', '--fake-llm', '--fake-monid'], {
       env: { ...process.env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
       stdio: ['ignore', 'pipe', 'inherit'],
