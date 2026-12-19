@@ -23,6 +23,7 @@ if (opt.jitsi) {
   const base = new URL(opt.jitsi).origin;
   await page.route(`${base}/__probe/**`, (r) => {
     const name = new URL(r.request().url()).pathname;
+    if (name.endsWith('/counter.js')) return r.fulfill({ contentType: 'text/javascript', body: read('./counter.js') });
     if (name.endsWith('/jitsi-join.js')) return r.fulfill({ contentType: 'text/javascript', body: stripTypeScriptTypes(read('./jitsi-join.ts')) });
     return r.fulfill({ contentType: 'text/html', body: read('./jitsi.html').replace('src="/libs/', `src="${base}/libs/`) });
   });
@@ -31,7 +32,10 @@ if (opt.jitsi) {
   const args = [jitsiConfig(opt.jitsi, opt.room!), opt.room, n, joinMs].map((a) => JSON.stringify(a)).join(',');
   joins = await page.evaluate(`window.start(${args})`);
 } else {
-  await page.route('http://localhost/**', (r) => r.fulfill({ contentType: 'text/html', body: read('./probe.html') }));
+  await page.route('http://localhost/**', (r) =>
+    r.request().url().endsWith('/counter.js')
+      ? r.fulfill({ contentType: 'text/javascript', body: read('./counter.js') })
+      : r.fulfill({ contentType: 'text/html', body: read('./probe.html') }));
   await page.goto(`http://localhost/?n=${n}`);
   await page.waitForFunction('window.ready === true');
 }

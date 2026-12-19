@@ -4,23 +4,12 @@
 <script src="/libs/lib-jitsi-meet.min.js"></script>
 <script type="module">
 // Страница отдаётся run.ts с адреса хоста (тот же origin, что и Jitsi). Боты: canvas со счётчиком -> joinAsCanvasBot.
+import { counterCanvas } from './counter.js';
 import { joinAsCanvasBot } from './jitsi-join.js';
 const bots = [];
 window.start = async (cfg, room, n, joinMs) => {
   const one = async (i) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 640; canvas.height = 360;
-    const ctx = canvas.getContext('2d');
-    let k = 0;
-    setInterval(() => { // setInterval, не rAF: rAF у страницы без фокуса замирает
-      k++;
-      ctx.fillStyle = `hsl(${(k * 7 + i * 40) % 360} 60% 40%)`;
-      ctx.fillRect(0, 0, 640, 360);
-      ctx.fillStyle = '#fff';
-      ctx.font = '120px monospace';
-      ctx.fillText(`#${i} ${k}`, 40, 200);
-      ctx.fillRect((k * 9) % 600, 300, 40, 40);
-    }, 1000 / 15);
+    const canvas = counterCanvas(i);
     let timer;
     try {
       const conf = await Promise.race([
