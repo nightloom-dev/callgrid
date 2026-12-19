@@ -16,7 +16,7 @@ export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<Serve
     : undefined;
   const hub: Hub = await startServer({
     ...brain?.(() => hub),
-    port, staticDir: 'dist', replay,
+    port, staticDir: 'dist', assetsDir: 'assets', replay,
     journal: (line) => appendFileSync(journalPath, `${line}\n`),
   });
   console.log(`server :${hub.port}${replay ? ` replay=${values.replay}` : ''}`);

@@ -1,6 +1,6 @@
 // Ядро движка в настоящем Chromium против настоящего server (--replay scenario-a, время сжато); Jitsi заменён фейком входа.
 // Без Chromium (CI ставит его только для e2e) тест пропускается; путь — CHROMIUM_PATH.
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
@@ -22,6 +22,8 @@ let browser: Browser | undefined;
 let hub: Hub;
 const events: BodyToBrain[] = [];
 beforeAll(async () => {
+  writeFileSync(join(out, 'engine.html'), '<!doctype html><script type="module" src="/engine.js"></script>');
+  hub = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => events.push(m) });
   try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch { return; }
   // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
   await build({
@@ -37,9 +39,6 @@ beforeAll(async () => {
         } }) });`, loader: 'ts' },
     bundle: true, format: 'esm', platform: 'browser', outfile: join(out, 'engine.js'),
   });
-  const { writeFileSync } = await import('node:fs');
-  writeFileSync(join(out, 'engine.html'), '<!doctype html><script type="module" src="/engine.js"></script>');
-  hub = await startServer({ port: 0, staticDir: out, replay: fast, journal: () => undefined, onEvent: (_s, m) => events.push(m) });
 }, 30_000);
 afterAll(async () => { await hub?.close(); await browser?.close(); });
 
@@ -76,4 +75,10 @@ it('mirror: плитки на странице без входа ботов', as
   await vi.waitFor(async () => expect(await page.locator('canvas').count()).toBeGreaterThan(5), { timeout: 10_000 });
   expect(await logOf(page)).toEqual([]);
   await page.close();
+});
+
+it('шрифты плиток отдаются сервером по пути loadFonts как font/woff2', async () => {
+  const r = await fetch(`http://localhost:${hub.port}/assets/fonts/inter-latin-700-normal.woff2`);
+  expect([r.status, r.headers.get('content-type')]).toEqual([200, 'font/woff2']);
+  expect((await fetch(`http://localhost:${hub.port}/assets/../package.json`)).status).toBe(404);
 });
