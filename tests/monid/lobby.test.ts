@@ -124,4 +124,67 @@ describe('lobby', () => {
     await tick();
     expect(out).toBeNull();
   });
+
+  const disc = (...names: string[]) => fx('discover-weather-forecast').results.filter((r: { provider: string }) => names.includes(r.provider));
+
+  it('LLM бросает → failover на следующего, need не виснет', async () => {
+    const s = setup();
+    const bad = vi.fn(async () => { throw new Error('llm down'); });
+    const lobby = createLobby({ monid: createFakeMonid(), llm: bad, emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01 });
+    let out: unknown = 'pending';
+    void lobby.need('weather', args, 'weather forecast').then((v) => { out = v; });
+    await tick();
+    for (let i = 0; i < 6 && out === 'pending'; i++) {
+      const k = s.sent.filter((m) => m.t === 'tool.knock' && !lobby.ledger.some((r) => r.toolId === m.toolId)).at(-1);
+      if (k) await lobby.admit(k.toolId);
+      await tick();
+    }
+    expect(out).toBeNull();
+    expect(lobby.ledger.some((r) => r.state === 'failed')).toBe(true);
+    expect(lobby.ledger.length).toBeGreaterThan(1);
+  });
+
+  it('inspect бросает → кандидат пропущен, need резолвится', async () => {
+    const s = setup({ inspect: async () => { throw new Error('boom'); } });
+    expect(await s.lobby.need('weather', args, 'weather forecast')).toBeNull();
+  });
+
+  it('Kick во время извлечения: ledger — фактическая цена run', async () => {
+    let release!: (v: unknown) => void;
+    const s = setup();
+    const lobby = createLobby({
+      monid: createFakeMonid(), emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01,
+      llm: async (_s, _u, schema) => ((schema as { properties?: { rows?: unknown } }).properties?.rows ? new Promise((r) => { release = r; }) : { queryParams: {} }),
+    });
+    void lobby.need('weather', args, 'weather forecast');
+    await tick();
+    const k = s.knock0();
+    const adm = lobby.admit(k.toolId);
+    await tick();
+    await lobby.kick(k.toolId);
+    release({ rows: [row] });
+    await adm;
+    expect(lobby.ledger[0]).toMatchObject({ state: 'stopped' });
+    expect(lobby.ledger[0]!.costUsd).toBeGreaterThan(0);
+    expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toMatch(/^\$0\.\d*[1-9]\d* · kicked$/);
+  });
+
+  it('бесплатный primary: дорогая альтернатива не стучится как премиальная', async () => {
+    const free = { ...disc('crawl4ai')[0], price: { type: 'PER_CALL', amount: { value: 0, currency: 'USD' } }, score: 0.1 };
+    const paid = disc('accuweather')[0];
+    const s = setup({ discover: async () => [free, paid] });
+    void s.lobby.need('weather', args, 'w');
+    await tick();
+    expect(s.tools()).toHaveLength(1);
+  });
+
+  it('повторный Admit не запускает второй run', async () => {
+    const run = vi.fn(async () => ({ state: 'ok', costUsd: 0.001, ms: 1, output: {} }) as RunOutcome);
+    const s = setup({ run });
+    void s.lobby.need('weather', args, 'weather forecast');
+    await tick();
+    const id = s.knock0().toolId;
+    await Promise.all([s.lobby.admit(id), s.lobby.admit(id)]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });

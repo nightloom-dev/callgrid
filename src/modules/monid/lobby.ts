@@ -1,7 +1,7 @@
 // Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick; ledger.
 import type { BrainToBody, Capability, CapabilityArgs } from '../../contracts/index.ts';
-import { estimatePrice, knockData, pickCandidates } from './client.ts';
-import type { DiscoverItem, Inspect, Monid } from './client.ts';
+import { knockData, pickPlan } from './client.ts';
+import type { DiscoverItem, Inspect, Monid, RunOutcome } from './client.ts';
 
 type Out = BrainToBody extends infer M ? (M extends { t: infer T } ? Omit<M, 'ts'> & { t: T } : never) : never;
 export type LedgerRow = {
@@ -10,7 +10,7 @@ export type LedgerRow = {
 };
 export type Row = Record<string, unknown>;
 /** Structured output: schema → разобранный JSON. LLM_MODEL_FAST подставляет вызывающий (monid не импортирует llm). */
-export type Llm = (system: string, user: string, schema: object) => Promise<unknown>;
+type Llm = (system: string, user: string, schema: object) => Promise<unknown>;
 export interface LobbyDeps {
   monid: Monid; llm: Llm; emit(m: Out): void;
   /** spend cap §5.4: можно ли тратить estimate сейчас */
@@ -32,10 +32,10 @@ const ROWS: Record<Capability, object> = {
   search: rowSchema({ title: str, snippet: str, url: str }, false),
 };
 
-export const badge = (cost: number, why: string) => `${cost === 0 ? '$0.00' : `$${cost.toFixed(4)}`} · ${why}`;
+const badge = (cost: number, why: string) => `${cost === 0 ? '$0.00' : `$${cost.toFixed(4)}`} · ${why}`;
 
 type Knocked = { toolId: string; c: DiscoverItem; ins: Inspect; priceUsd: number; p50Ms: number };
-type Active = { k: Knocked; ac?: AbortController; settle(v: Row[] | null): void };
+type Active = { k: Knocked; ac?: AbortController; kicked?: boolean; settle(v: Row[] | null): void };
 
 export function createLobby(d: LobbyDeps) {
   const ledger: LedgerRow[] = [];
@@ -57,7 +57,13 @@ export function createLobby(d: LobbyDeps) {
     if (need.denied) return settle(null);
     if (!c) return need.live ? undefined : settle(null); // «no source» — только когда никто не ждёт Admit/run
     need.live++;
-    const ins = await d.monid.inspect(c.provider, c.endpoint);
+    let ins: Inspect;
+    try {
+      ins = await d.monid.inspect(c.provider, c.endpoint);
+    } catch {
+      need.live--; // не удалось узнать цену — пропускаем кандидата
+      return knock(need, settle);
+    }
     const kd = knockData(need.cap, ins);
     const k: Knocked = { toolId: `tool-${++n}`, c, ins, priceUsd: kd.priceUsd, p50Ms: kd.p50Ms ?? 0 };
     tools.set(k.toolId, { k, settle, need });
@@ -71,40 +77,48 @@ export function createLobby(d: LobbyDeps) {
     const est = k.priceUsd;
     const t0 = Date.now();
     if (!d.canSpend(est) || est > d.perRunMaxUsd) {
-      d.emit({ t: 'tool.status', toolId: k.toolId, state: 'blocked' });
       leave(a, 'blocked', 0, 0, 0, 'blocked by cap');
       return failover(a);
     }
+    if (a.ac) return; // повторный Admit — не второй run
     a.ac = new AbortController();
     d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: 0 });
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
+    let o: RunOutcome | undefined;
     try {
       const input = await d.llm(
         'Сопоставь аргументы запроса со схемой входа провайдера. Верни JSON {body?, queryParams?}.',
         JSON.stringify({ args: need.args, schema: k.ins.input }),
         { type: 'object', additionalProperties: true });
-      const o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input: input as object,
-        maxCost: est * 1.2, idempotencyKey: k.toolId, signal: a.ac.signal });
+      if (!a.kicked) {
+        o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input: input as object,
+          maxCost: est * 1.2, idempotencyKey: k.toolId, signal: a.ac.signal });
+      }
       let rows: Row[] = [];
-      if (o.state === 'ok') {
+      if (o?.state === 'ok') {
         const out = JSON.stringify(o.output).slice(0, 12 * 1024);
         const r = (await d.llm('Извлеки строки из ответа провайдера по схеме. Ничего не выдумывай.', out,
           { type: 'object', additionalProperties: false, required: ['rows'], properties: { rows: { type: 'array', items: ROWS[need.cap] } } })) as { rows?: Row[] };
         rows = (r.rows ?? []).filter((x) => need.cap === 'search' || (typeof x.evidence === 'string' && x.evidence)); // R-28
       }
-      if (!tools.has(k.toolId)) return; // уже ушёл (Kick)
       clearInterval(tick);
-      if (rows.length) {
-        d.emit({ t: 'tool.status', toolId: k.toolId, state: 'done', costUsd: o.costUsd, rows: rows.length, ms: o.ms });
+      const cost = o?.costUsd ?? 0, ms = o?.ms ?? 0;
+      if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // run мог быть уже оплачен — фактическая цена
+      else if (rows.length) {
         a.settle(rows);
-        return leave(a, 'done', o.costUsd, o.ms, rows.length, 'done');
+        return leave(a, 'done', cost, ms, rows.length, 'done');
+      } else {
+        const why = o?.state === 'timeout' ? 'timed out' : o?.state === 'failed' || o?.state === 'stopped' ? o.state : 'empty';
+        leave(a, why === 'empty' ? 'empty' : why === 'stopped' ? 'stopped' : 'failed', cost, ms, 0, why);
       }
-      const why = o.state === 'ok' || o.state === 'empty' ? 'empty' : o.state === 'timeout' ? 'timed out' : o.state;
-      leave(a, o.state === 'failed' || o.state === 'timeout' ? 'failed' : o.state === 'stopped' ? 'stopped' : 'empty', o.costUsd, o.ms, 0, why);
-      await failover(a);
+    } catch {
+      clearInterval(tick);
+      if (!tools.has(k.toolId)) return;
+      leave(a, a.kicked ? 'stopped' : 'failed', o?.costUsd ?? 0, o?.ms ?? 0, 0, a.kicked ? 'kicked' : 'failed');
     } finally {
       clearInterval(tick);
     }
+    await failover(a);
   }
 
   return {
@@ -112,13 +126,10 @@ export function createLobby(d: LobbyDeps) {
     totalUsd: () => ledger.reduce((s, r) => s + r.costUsd, 0),
     /** Новый need: discover → отбор → стучится первичный (+ премиальный); альтернативы ждут failover. */
     async need(cap: Capability, args: CapabilityArgs[Capability], query: string): Promise<Row[] | null> {
-      const picked = pickCandidates(await d.monid.discover(query, 8), d.perRunMaxUsd);
+      const { list: picked, premium } = pickPlan(await d.monid.discover(query, 8), d.perRunMaxUsd);
       if (!picked.length) return null;
       return new Promise((settle) => {
-        const need: Need = { cap, args, queue: picked, denied: false, live: 0 };
-        const primary = estimatePrice(picked[0]!.price);
-        const premium = picked.slice(1).find((c) => estimatePrice(c.price) >= 10 * primary);
-        if (premium) need.queue = [picked[0]!, ...picked.slice(1).filter((c) => c !== premium)];
+        const need: Need = { cap, args, queue: picked.filter((c) => c !== premium), denied: false, live: 0 };
         void knock(need, settle);
         if (premium) void knock(need, settle, premium);
       });
@@ -128,7 +139,6 @@ export function createLobby(d: LobbyDeps) {
       const a = tools.get(toolId);
       if (!a) return;
       a.need.denied = true; // альтернативы не стучатся — человек сказал «нет»
-      d.emit({ t: 'tool.status', toolId, state: 'denied' });
       leave(a, 'denied', 0, 0, 0, 'denied');
       a.settle(null);
     },
@@ -136,9 +146,9 @@ export function createLobby(d: LobbyDeps) {
     async kick(toolId: string) {
       const a = tools.get(toolId);
       if (!a) return;
-      a.ac?.abort();
-      leave(a, 'stopped', 0, 0, 0, 'kicked');
-      await failover(a);
+      a.kicked = true;
+      if (a.ac) a.ac.abort(); // дальше runTool сам уйдёт с фактической ценой run
+      else { leave(a, 'stopped', 0, 0, 0, 'kicked'); await failover(a); }
     },
   };
 }

@@ -43,18 +43,20 @@ export function estimatePrice(p: Price, limit = 10, units = 1): number {
 }
 
 /** Первичный — самый дешёвый среди лучших 4 по score (R-30); альтернативы — остальные; премиум ≥10× дороже и выше по score. */
-export function pickCandidates(items: DiscoverItem[], perRunMaxUsd: number): DiscoverItem[] {
+export function pickPlan(items: DiscoverItem[], perRunMaxUsd: number): { list: DiscoverItem[]; premium?: DiscoverItem } {
   const ok = items
     .filter((i) => i.metrics?.status !== 'outage' && estimatePrice(i.price) <= perRunMaxUsd * 10)
     .sort((a, b) => b.score - a.score);
   const pool = ok.slice(0, 4);
-  if (!pool.length) return [];
+  if (!pool.length) return { list: [] };
   const primary = pool.reduce((m, c) => (estimatePrice(c.price) < estimatePrice(m.price) ? c : m));
   const out = [primary, ...pool.filter((c) => c !== primary)];
-  const premium = ok.find((c) => c.score > primary.score && estimatePrice(c.price) >= 10 * estimatePrice(primary.price));
+  const premium = estimatePrice(primary.price) > 0 && ok.find((c) => c.score > primary.score && estimatePrice(c.price) >= 10 * estimatePrice(primary.price));
   if (premium && !out.includes(premium)) out.push(premium);
-  return out.slice(0, 5);
+  const list = out.slice(0, 5);
+  return { list, premium: premium && list.includes(premium) ? premium : undefined };
 }
+export const pickCandidates = (items: DiscoverItem[], perRunMaxUsd: number) => pickPlan(items, perRunMaxUsd).list;
 
 const EMOJI: Record<Capability, string> = { prices: '🛒', opinions: '💬', weather: '⛅', places: '📍', search: '🔎' };
 
