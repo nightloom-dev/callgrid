@@ -103,3 +103,44 @@ describe('сессия на записях', () => {
     expect(denied.total).toBe(denied.first);
   });
 });
+
+describe('жизненный цикл', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const chatEv = (text: string) => ({ t: 'chat.received' as const, text, from: 'human' });
+
+  it('второй запрос во время generating не теряется: «в очереди», потом выполняется', async () => {
+    const b = fakeBody();
+    void b.send(chatEv(QUERY));
+    await settle();
+    void b.send({ t: 'lobby.admitted', toolId: b.of('tool.knock')[0]!.toolId });
+    void b.send(chatEv('Сравни Sony XM4 и Bose 700'));
+    expect(b.of('chat.send').some((m) => m.text.startsWith('В очереди'))).toBe(true);
+    const n = b.of('tool.knock').length;
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(b.of('tool.knock').length).toBeGreaterThan(n); // второй запрос дошёл до стуков
+  });
+
+  it('TTL закрывает сессию: session.end, дальше события игнорируются', async () => {
+    const b = fakeBody();
+    await vi.advanceTimersByTimeAsync(600_001);
+    expect(b.of('session.end')).toMatchObject([{ reason: 'ttl' }]);
+    void b.send(chatEv(QUERY));
+    await settle();
+    expect(b.of('tool.knock')).toHaveLength(0);
+  });
+
+  it('человек ушёл > 60 с → конец; вернулся — нет', async () => {
+    const b = fakeBody();
+    const h = { participantId: 'p', name: 'h', moderator: false };
+    void b.send({ t: 'human.joined', ...h });
+    void b.send({ t: 'human.left', ...h });
+    await vi.advanceTimersByTimeAsync(30_000);
+    void b.send({ t: 'human.joined', ...h });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(b.of('session.end')).toHaveLength(0);
+    void b.send({ t: 'human.left', ...h });
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(b.of('session.end')).toMatchObject([{ reason: 'human left' }]);
+  });
+});
