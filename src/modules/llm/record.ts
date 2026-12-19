@@ -1,5 +1,8 @@
-// S6 probe: npm run record -- --probe  (fetch к Messages API, stream; ключ из ANTHROPIC_API_KEY или .env корня)
+// npm run record -- --probe (S6) | --plan (5 фраз planner → fixtures/llm/plan-N.jsonl, строки {t,chunk})
+// S6 probe:  (fetch к Messages API, stream; ключ из ANTHROPIC_API_KEY или .env корня)
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { anthropicProvider, recordStream } from './provider.ts';
+import { planRequest } from './planner.ts';
 
 const MODELS: Record<string, object> = {
   'claude-haiku-5-5': { type: 'disabled' },
@@ -110,4 +113,12 @@ if (process.argv.includes('--probe')) {
     }
   }
   writeFileSync('fixtures/llm/probe.jsonl', rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
+
+if (process.argv.includes('--plan')) {
+  const llm = anthropicProvider(loadKey());
+  for (const [i, query] of QUERIES.entries()) {
+    writeFileSync(`fixtures/llm/plan-${i}.jsonl`, await recordStream(llm.stream(planRequest(query))));
+    console.log('plan', i, query);
+  }
 }

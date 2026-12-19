@@ -1,0 +1,42 @@
+{"t":664,"chunk":"{\"mode\":\"new\",\""}
+{"t":964,"chunk":"domain\":\"plan\",\"title"}
+{"t":964,"chunk":"\":\"План на 3 д"}
+{"t":964,"chunk":"ня в Лиссабо"}
+{"t":964,"chunk":"не\",\"needs\":[{\""}
+{"t":964,"chunk":"capability\":\"places\",\"args\":"}
+{"t":964,"chunk":"{\"city\":\"Ли"}
+{"t":964,"chunk":"ссабон\"},\"discover"}
+{"t":964,"chunk":"\":\"l"}
+{"t":964,"chunk":"isbon att"}
+{"t":964,"chunk":"ractions places"}
+{"t":964,"chunk":" sightseeing land"}
+{"t":964,"chunk":"marks\",\"why\":\"под"}
+{"t":964,"chunk":"обрать достопримечатель"}
+{"t":964,"chunk":"ности и места для"}
+{"t":980,"chunk":" 3 "}
+{"t":1021,"chunk":"дней\"},{\"capability"}
+{"t":1028,"chunk":"\":\"weather\",\"args\":{"}
+{"t":1081,"chunk":"\"city\":\"Лисс"}
+{"t":1081,"chunk":"абон\"},\"discover\":"}
+{"t":1087,"chunk":"\"we"}
+{"t":1142,"chunk":"ather forecast city da"}
+{"t":1142,"chunk":"ily tem"}
+{"t":1151,"chunk":"perature\",\"why\":\"учес"}
+{"t":1203,"chunk":"ть погоду при"}
+{"t":1203,"chunk":" планировании дней по"}
+{"t":1218,"chunk":"ездки\"},"}
+{"t":1249,"chunk":"{\"capability\":\"search\",\""}
+{"t":1257,"chunk":"args\":{\"query\":\""}
+{"t":1279,"chunk":"Лиссабон 3 "}
+{"t":1300,"chunk":"дня ма"}
+{"t":1325,"chunk":"ршрут совет"}
+{"t":1346,"chunk":"ы\"},\"discover\":\""}
+{"t":1366,"chunk":"web search travel it"}
+{"t":1384,"chunk":"inerary tips"}
+{"t":1401,"chunk":"\",\"why\":\"най"}
+{"t":1423,"chunk":"ти готовые ма"}
+{"t":1448,"chunk":"ршруты и практические"}
+{"t":1468,"chunk":" советы для 3 "}
+{"t":1490,"chunk":"дней\"}],\""}
+{"t":1514,"chunk":"items\":[\"Ли"}
+{"t":1537,"chunk":"ссабон\"]}"}
