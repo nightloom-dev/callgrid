@@ -1,6 +1,6 @@
 // --fake-monid (SPEC §4.4): ответы из fixtures/monid, без сети. В проде запрещён (R-19).
 import { readdirSync, readFileSync } from 'node:fs';
-import { createMonid, estimatePrice } from './client.ts';
+import { createMonid } from './client.ts';
 import type { DiscoverItem, Inspect, Monid, RunOutcome, RunResult } from './client.ts';
 
 const DIR = new URL('../../../fixtures/monid/', import.meta.url);
@@ -31,8 +31,7 @@ export function createFakeMonid(): Monid {
         .sort((a, b) => Number(!a.j.resultCount) - Number(!b.j.resultCount))[0];
       if (!hit) throw new Error(`fake-monid: no run fixture for ${provider}${endpoint}`);
       const r = hit.j as RunResult;
-      const price = estimatePrice((hit.j as Inspect).price);
-      if (price > maxCost) return { state: 'failed', costUsd: 0, ms: 0, error: 'MAX_COST_EXCEEDED' } satisfies RunOutcome;
+      if ((r.cost?.value ?? 0) > maxCost) return { state: 'failed', costUsd: 0, ms: 0, error: 'MAX_COST_EXCEEDED' } satisfies RunOutcome;
       const empty = r.output == null || r.resultCount === 0;
       return { state: empty ? 'empty' : 'ok', costUsd: r.cost?.value ?? 0, ms: 0, output: r.output };
     },

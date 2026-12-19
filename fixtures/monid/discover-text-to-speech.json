@@ -1,89 +1,720 @@
 {
- "_synthetic": "\u0444\u043e\u0440\u043c\u0430\u0442 TTS \u043d\u0435 \u0441\u0432\u0435\u0440\u0435\u043d \u0441 \u0436\u0438\u0432\u044b\u043c Monid, \u0441\u043c. callgrid-kqg.13",
- "results": [
-  {
-   "provider": "premiumvox",
-   "providerName": "premiumvox",
-   "endpoint": "/tts",
-   "description": "Text to speech",
-   "price": {
-    "type": "PER_CALL",
-    "amount": {
-     "value": 0.02,
-     "currency": "USD"
+  "results": [
+    {
+      "provider": "stepfun",
+      "providerName": "StepFun",
+      "endpoint": "/text-to-speech",
+      "description": "Convert text to natural, directable speech (MP3) with a system or cloned voice.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.36,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model",
+            "in": "body"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model": "stepaudio-3-tts"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.36,
+                "currency": "USD"
+              },
+              "per": 10000,
+              "unit": "character"
+            },
+            "label": "StepAudio 3 TTS — per 10,000 characters"
+          },
+          {
+            "when": {
+              "model": "stepaudio-2.5-tts"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.85,
+                "currency": "USD"
+              },
+              "per": 10000,
+              "unit": "character"
+            },
+            "label": "StepAudio 2.5 TTS — per 10,000 characters"
+          }
+        ]
+      },
+      "score": 1,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "healthy",
+        "runTimeMs": {
+          "p50": 4676,
+          "p95": 5712
+        }
+      },
+      "hints": {
+        "find a voice": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"stepfun\",\"endpoint\":\"/voices\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # free list of the system voices",
+        "use your own voice": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"stepfun\",\"endpoint\":\"/voices/clone\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # clone a 5-10 s recording, then pass the returned voice"
+      }
+    },
+    {
+      "provider": "heygen",
+      "providerName": "HeyGen",
+      "endpoint": "/text-to-speech",
+      "description": "Convert text to lifelike speech (WAV) with a public or cloned HeyGen Voice.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.004,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model",
+            "in": "body",
+            "default": "heygen-voice-1"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model": "heygen-voice-1"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "HeyGen Voice 1 — per 1,000 characters"
+          },
+          {
+            "when": {
+              "model": "heygen-voice-1-turbo"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.004,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "HeyGen Voice 1 Turbo — per 1,000 characters"
+          }
+        ]
+      },
+      "score": 0.9894,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "stable",
+        "runTimeMs": {
+          "p50": 17859,
+          "p95": 27731
+        }
+      },
+      "hints": {
+        "find a voice": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"heygen\",\"endpoint\":\"/voices\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # free list of public voices"
+      }
+    },
+    {
+      "provider": "fishaudio",
+      "providerName": "Fish Audio",
+      "endpoint": "/text-to-speech",
+      "description": "Convert text to natural speech (MP3) with a library, cloned, or zero-shot voice.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.015,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model",
+            "in": "body",
+            "default": "s3-pro"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model": "s3-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S3-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "s2.1-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S2.1-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "s2-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S2-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "drama-3"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.05,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "Drama 3 — per 1,000 UTF-8 bytes"
+          }
+        ]
+      },
+      "score": 0.9725,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "healthy",
+        "runTimeMs": {
+          "p50": 2671,
+          "p95": 19347
+        }
+      },
+      "hints": {
+        "find a voice": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"fishaudio\",\"endpoint\":\"/voices\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # free search of the public voice library",
+        "get word timings too": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"fishaudio\",\"endpoint\":\"/text-to-speech/timestamps\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # same price, adds per-word start/end times"
+      }
+    },
+    {
+      "provider": "elevenlabs",
+      "providerName": "ElevenLabs",
+      "endpoint": "/text-to-speech",
+      "description": "Convert text to lifelike speech audio (MP3) with an ElevenLabs voice.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.04,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model_id",
+            "in": "body",
+            "default": "eleven_v4"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model_id": "eleven_v4"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.08,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "Eleven v4 — per 1,000 characters"
+          },
+          {
+            "when": {
+              "model_id": "eleven_v4_turbo"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.04,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "Eleven v4 Turbo — per 1,000 characters"
+          },
+          {
+            "when": {
+              "model_id": "eleven_multilingual_v2"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.08,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "Multilingual v2 — per 1,000 characters"
+          },
+          {
+            "when": {
+              "model_id": "eleven_flash_v2_5"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.04,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "Flash v2.5 — per 1,000 characters"
+          },
+          {
+            "when": {
+              "model_id": "eleven_v3"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.08,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "character"
+            },
+            "label": "Eleven v3 — per 1,000 characters"
+          }
+        ]
+      },
+      "score": 0.9589,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "healthy",
+        "runTimeMs": {
+          "p50": 1408,
+          "p95": 1720
+        }
+      },
+      "hints": {
+        "list available voices": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"elevenlabs\",\"endpoint\":\"/voices\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # the free voice catalog — use a voice_id from it here"
+      }
+    },
+    {
+      "provider": "fishaudio",
+      "providerName": "Fish Audio",
+      "endpoint": "/text-to-speech/timestamps",
+      "description": "Convert text to speech (MP3) plus the start and end time of every spoken word.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.015,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model",
+            "in": "body",
+            "default": "s3-pro"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model": "s3-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S3-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "s2.1-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S2.1-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "s2-pro"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.015,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "S2-Pro — per 1,000 UTF-8 bytes"
+          },
+          {
+            "when": {
+              "model": "drama-3"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.05,
+                "currency": "USD"
+              },
+              "per": 1000,
+              "unit": "byte"
+            },
+            "label": "Drama 3 — per 1,000 UTF-8 bytes"
+          }
+        ]
+      },
+      "score": 0.8667,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "healthy",
+        "runTimeMs": {
+          "p50": 7117,
+          "p95": 11502
+        }
+      },
+      "hints": {
+        "find a voice": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"fishaudio\",\"endpoint\":\"/voices\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # free search of the public voice library"
+      }
+    },
+    {
+      "provider": "fishaudio",
+      "providerName": "Fish Audio",
+      "endpoint": "/speech-to-text",
+      "description": "Transcribe an audio or video recording into text with speaker labels.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.06,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Rate",
+            "key": "rate",
+            "in": "body",
+            "default": "standard"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "rate": "standard"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.06,
+                "currency": "USD"
+              },
+              "per": 3600,
+              "unit": "second"
+            },
+            "label": "Per hour of audio"
+          }
+        ]
+      },
+      "score": 0.8656,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "stable",
+        "runTimeMs": {
+          "p50": 2836,
+          "p95": 11502
+        }
+      }
+    },
+    {
+      "provider": "elevenlabs",
+      "providerName": "ElevenLabs",
+      "endpoint": "/v1/speech-to-text",
+      "description": "Transcribe an audio or video file from a URL with ElevenLabs Scribe — 90+ languages, word timestamps, speaker diarization, audio-event tagging, optional entity detection and keyterm biasing.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 0.22,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Entity detection",
+            "key": "entity_detection",
+            "in": "body"
+          },
+          {
+            "label": "Keyterm prompting",
+            "key": "keyterms_enabled",
+            "in": "body"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "entity_detection": "false",
+              "keyterms_enabled": "false"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.22,
+                "currency": "USD"
+              },
+              "per": 3600,
+              "unit": "second"
+            },
+            "label": "Base — per hour of audio"
+          },
+          {
+            "when": {
+              "entity_detection": "false",
+              "keyterms_enabled": "true"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.27,
+                "currency": "USD"
+              },
+              "per": 3600,
+              "unit": "second"
+            },
+            "label": "With keyterm prompting — per hour of audio"
+          },
+          {
+            "when": {
+              "entity_detection": "true",
+              "keyterms_enabled": "false"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.29,
+                "currency": "USD"
+              },
+              "per": 3600,
+              "unit": "second"
+            },
+            "label": "With entity detection — per hour of audio"
+          },
+          {
+            "when": {
+              "entity_detection": "true",
+              "keyterms_enabled": "true"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 0.34,
+                "currency": "USD"
+              },
+              "per": 3600,
+              "unit": "second"
+            },
+            "label": "With entity detection + keyterms — per hour of audio"
+          }
+        ]
+      },
+      "score": 0.8582,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "healthy",
+        "runTimeMs": {
+          "p50": 1300,
+          "p95": 1588
+        }
+      }
+    },
+    {
+      "provider": "minimax",
+      "providerName": "MiniMax",
+      "endpoint": "/v1/t2a_v2",
+      "description": "Convert text to speech with MiniMax (speech-2.8 / 2.6 / 02, hd and turbo), with voice, emotion, and audio format control.",
+      "price": {
+        "type": "PER_UNIT_MATRIX",
+        "amount": {
+          "value": 60,
+          "currency": "USD"
+        },
+        "selectors": [
+          {
+            "label": "Model",
+            "key": "model",
+            "in": "body",
+            "default": "speech-2.8-turbo"
+          }
+        ],
+        "variants": [
+          {
+            "when": {
+              "model": "speech-2.8-hd"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 100,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-2.8-hd — $100 / M characters"
+          },
+          {
+            "when": {
+              "model": "speech-2.6-hd"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 100,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-2.6-hd — $100 / M characters"
+          },
+          {
+            "when": {
+              "model": "speech-02-hd"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 100,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-02-hd — $100 / M characters"
+          },
+          {
+            "when": {
+              "model": "speech-2.8-turbo"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 60,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-2.8-turbo — $60 / M characters"
+          },
+          {
+            "when": {
+              "model": "speech-2.6-turbo"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 60,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-2.6-turbo — $60 / M characters"
+          },
+          {
+            "when": {
+              "model": "speech-02-turbo"
+            },
+            "price": {
+              "type": "PER_UNIT",
+              "amount": {
+                "value": 60,
+                "currency": "USD"
+              },
+              "per": 1000000,
+              "unit": "character"
+            },
+            "label": "speech-02-turbo — $60 / M characters"
+          }
+        ]
+      },
+      "score": 0.802,
+      "tags": [
+        "no-markup"
+      ],
+      "metrics": {
+        "status": "stable",
+        "runTimeMs": {
+          "p50": 7261,
+          "p95": 10201
+        }
+      }
     }
-   },
-   "score": 0.95,
-   "metrics": {
-    "status": "stable",
-    "runTimeMs": {
-     "p50": 900,
-     "p95": 2000
-    }
-   }
-  },
-  {
-   "provider": "voxfake",
-   "providerName": "voxfake",
-   "endpoint": "/tts",
-   "description": "Text to speech",
-   "price": {
-    "type": "PER_CALL",
-    "amount": {
-     "value": 0.0004,
-     "currency": "USD"
-    }
-   },
-   "score": 0.8,
-   "metrics": {
-    "status": "stable",
-    "runTimeMs": {
-     "p50": 900,
-     "p95": 2000
-    }
-   }
-  },
-  {
-   "provider": "deadvox",
-   "providerName": "deadvox",
-   "endpoint": "/tts",
-   "description": "Text to speech",
-   "price": {
-    "type": "PER_CALL",
-    "amount": {
-     "value": 0.0001,
-     "currency": "USD"
-    }
-   },
-   "score": 0.9,
-   "metrics": {
-    "status": "outage",
-    "runTimeMs": {
-     "p50": 900,
-     "p95": 2000
-    }
-   }
-  },
-  {
-   "provider": "subvox",
-   "providerName": "subvox",
-   "endpoint": "/tts",
-   "description": "Text to speech",
-   "price": {
-    "type": "PER_RESULT",
-    "amount": {
-     "value": 0.0002,
-     "currency": "USD"
-    }
-   },
-   "score": 0.7,
-   "metrics": {
-    "status": "stable",
-    "runTimeMs": {
-     "p50": 900,
-     "p95": 2000
-    }
-   }
-  }
- ]
+  ]
 }

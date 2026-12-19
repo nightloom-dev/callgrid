@@ -1,31 +1,36 @@
-// TTS через Monid (SPEC §5.9): кандидат — самый дешёвый PER_CALL/PER_UNIT не в outage, выбирается раз на сессию (R-14).
+// TTS через Monid (SPEC §5.9, решение 0rt): один провайдер stepfun, без автоподбора. Формат сверен вживую (callgrid-kqg.13).
 import { estimatePrice } from './client.ts';
 import type { Inspect, Monid } from './client.ts';
 
 export type SynthResult = { audio?: Uint8Array; mime?: string; costUsd: number; label: string };
 
+const PROVIDER = 'stepfun';
+const ENDPOINT = '/text-to-speech';
+const MODEL = 'stepaudio-3-tts'; // самый дешёвый вариант matrix
+const VOICE = 'magnetic-voiced-male'; // системный голос из /voices
+const MAX_CHARS = 1000; // maxLength схемы input
+
+type Output = { content_type?: string; audio?: { download_link?: string; content_type?: string } };
+
 export function createSynth(m: Monid, f: typeof fetch = fetch) {
-  let pick: Promise<Inspect | undefined> | undefined;
+  let ins: Promise<Inspect> | undefined;
   let seq = 0;
-  const choose = async () => {
-    const best = (await m.discover('text to speech'))
-      .filter((i) => i.metrics?.status !== 'outage' && (i.price.type === 'PER_UNIT' || i.price.type === 'PER_CALL'))
-      .sort((a, b) => estimatePrice(a.price) - estimatePrice(b.price))[0];
-    return best && m.inspect(best.provider, best.endpoint);
-  };
   return async (text: string, signal?: AbortSignal): Promise<SynthResult | null> => {
-    pick ??= choose();
-    const c = await pick.catch((e) => { pick = undefined; throw e; });
-    if (!c || signal?.aborted) return null;
-    const r = await m.run({ provider: c.provider, endpoint: c.endpoint, input: { body: { text } },
-      maxCost: estimatePrice(c.price, 1, text.length) * 2, idempotencyKey: `tts-${++seq}-${text}` });
+    ins ??= m.inspect(PROVIDER, ENDPOINT);
+    const c = await ins.catch((e) => { ins = undefined; throw e; });
+    if (signal?.aborted) return null;
+    const input = text.slice(0, MAX_CHARS);
+    const v = c.price.variants?.find((x) => x.when.model === MODEL)?.price;
+    if (!v) return null; // нет ставки модели — не тратим вслепую
+    const estimate = estimatePrice(v, 1, Math.ceil(input.length / (v.per ?? 1)));
+    const r = await m.run({ provider: PROVIDER, endpoint: ENDPOINT, input: { body: { model: MODEL, input, voice: VOICE } },
+      maxCost: estimate * 2, idempotencyKey: `tts-${++seq}-${text}` });
     const label = `🔊 ${c.providerName ?? c.provider}`;
     if (r.state !== 'ok') return { costUsd: r.costUsd, label }; // пустой run тарифицируется (R-14)
-    const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string } | undefined;
-    const o = typeof out === 'string' ? { audioBase64: out } : (out ?? {});
+    const out = (r.output ?? {}) as Output;
+    const link = out.audio?.download_link;
     // run уже оплачен: сбой скачивания ссылки — результат без аудио, цена не теряется
-    const audio = o.audioBase64 ? Buffer.from(o.audioBase64, 'base64')
-      : o.audioUrl ? await f(o.audioUrl, { signal }).then(async (x) => Buffer.from(await x.arrayBuffer())).catch(() => undefined) : undefined;
-    return { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label };
+    const audio = link ? await f(link, { signal }).then(async (x) => (x.ok ? Buffer.from(await x.arrayBuffer()) : undefined)).catch(() => undefined) : undefined;
+    return { audio, mime: out.audio?.content_type ?? out.content_type ?? 'audio/mpeg', costUsd: r.costUsd, label };
   };
 }

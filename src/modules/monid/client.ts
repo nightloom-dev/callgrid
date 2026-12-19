@@ -2,10 +2,12 @@
 import type { Capability } from '../../contracts/index.ts';
 
 export type Price = {
-  type: 'PER_CALL' | 'PER_RESULT' | 'PER_UNIT' | 'METERED' | 'TIERED';
+  type: 'PER_CALL' | 'PER_RESULT' | 'PER_UNIT' | 'PER_UNIT_MATRIX' | 'METERED' | 'TIERED';
   amount: { value: number; currency: string };
   flatFee?: { value: number } | number;
   default?: Price; // TIERED
+  per?: number; // PER_UNIT: единиц в amount
+  variants?: { when: Record<string, string>; price: Price }[]; // PER_UNIT_MATRIX: цена по model
 };
 type Metrics = { status?: string; runTimeMs?: { p50?: number | null; p95?: number | null } | null };
 export type DiscoverItem = {
@@ -112,7 +114,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
         return { state: empty ? 'empty' : 'ok', costUsd, ms, output: res.output };
       };
       try {
-        let r = await call('POST', '/v1/run', { provider, endpoint, input, maxCost, output: 'inline' },
+        let r = await call('POST', '/v1/run?output=inline', { provider, endpoint, input, maxCost },
           { 'Idempotency-Key': idempotencyKey }, ac.signal);
         // 202 → опрос раз в 500 мс до терминального статуса
         while (r.status === 202 || (r.status < 400 && !TERMINAL.has(String(r.j.status)))) {
