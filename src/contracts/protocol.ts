@@ -31,6 +31,7 @@ export type BodyToBrain =
   | Msg<'engine.ready', { sessionId: string }>
   | Msg<'human.joined' | 'human.left', { participantId: string; name: string; moderator: boolean }>
   | Msg<'bot.joined' | 'bot.left', Target & { participantId: string }>
+  // lobby.denied без by — технический сбой входа (failed, failover), с by — Deny человека (ADR-0004)
   | Msg<'lobby.admitted' | 'lobby.denied', { toolId: string; by?: string }>
   | Msg<'tile.muted', Target & { muted: boolean; by: string }>
   | Msg<'tile.kicked', Target & { by: string }>
