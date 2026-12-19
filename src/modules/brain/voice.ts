@@ -1,6 +1,8 @@
 // Голос эксперта (SPEC §5.9, §6.4): TTS через Monid → кэш в памяти → speak {audioUrl: /api/audio/<id>}.
 // Кандидат выбирается раз на сессию, без стука в Lobby (R-14); стоимость — отдельной строкой в ledger (onCost).
 
+import { randomUUID } from 'node:crypto';
+
 /** Инъекция (реализация — monid/tts.ts, связывание в main.ts). */
 export type Synth = (text: string, signal?: AbortSignal) =>
   Promise<{ audio?: Uint8Array; mime?: string; costUsd?: number; label?: string } | null>;
@@ -32,7 +34,7 @@ export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { lab
   };
 
   const store = (text: string, clip: Clip) => {
-    const id = `a${clips.size + 1}`;
+    const id = randomUUID();
     clips.set(id, clip);
     byText.set(text, id);
     return id;
