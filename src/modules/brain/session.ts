@@ -35,7 +35,7 @@ export interface SessionDeps {
   onEnd?(reason: string): void;
 }
 
-export type SessionState = 'idle' | 'planning' | 'knocking' | 'generating' | 'live' | 'ended';
+type SessionState = 'idle' | 'planning' | 'knocking' | 'generating' | 'live' | 'ended';
 
 const SWITCHBOARD = 'switchboard';
 
