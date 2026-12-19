@@ -7,6 +7,10 @@ import type { TileSpec } from '../../contracts/tiles.ts';
 import { drawGeneric } from './generic.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
+const TRIGGER_TTL_MS = 5000; // Mute/Kick без последовавшего upsert/remove не должен завышать замер следующего touch()
+/** Начало замера «событие → кадр»: trigger, если он свежий, иначе now. */
+export const eventStart = (trigger: number, now: number): number => (trigger && now - trigger <= TRIGGER_TTL_MS ? trigger : now);
+
 export interface Bot {
   participantId: string;
   leave(): Promise<void>;
@@ -82,7 +86,7 @@ export function startEngine(d: EngineDeps): () => void {
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
   let lastEventToFrameMs: number | undefined;
   let trigger = 0; // момент Mute/Kick от бота: K4 меряет до кадра с ответом brain, а не только с его upsert
-  const touch = (): void => { lastEvent = trigger || performance.now(); trigger = 0; };
+  const touch = (): void => { const now = performance.now(); lastEvent = eventStart(trigger, now); trigger = 0; };
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
