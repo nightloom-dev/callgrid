@@ -10,3 +10,9 @@ vitest ADR-0002
 @playwright/test ADR-0002
 jscpd ADR-0002
 knip ADR-0002
+@openuidev/lang-core ADR-0005
+zod ADR-0005
+@anthropic-ai/sdk ADR-0005
+ws ADR-0005
+@types/ws ADR-0005
+esbuild ADR-0003

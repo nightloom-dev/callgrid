@@ -50,6 +50,12 @@ name = "e2e"
 run = "npx playwright test"
 when = "e2e/*.spec.ts"
 
+# Живой Jitsi (SPEC §11): без JITSI_URL — «не прогнано».
+[[step]]
+name = "e2e-live"
+run = "npm run -s e2e:live"
+needs_env = "JITSI_URL"
+
 [test_count]
 run = "npx vitest list --json --passWithNoTests 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))'"
 
