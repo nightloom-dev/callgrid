@@ -11,7 +11,7 @@ describe('TTS через Monid (синтетические фикстуры)', (
     const r = await synth('привет');
     expect(run.mock.calls[0]![0].provider).toBe('voxfake');
     expect(r).toMatchObject({ mime: 'audio/wav', costUsd: 0.0004, label: '🔊 voxfake' });
-    expect(r!.audio.length).toBeGreaterThan(44);
+    expect(r!.audio!.length).toBeGreaterThan(44);
     await synth('ещё');
     expect(discover).toHaveBeenCalledTimes(1);
   });
