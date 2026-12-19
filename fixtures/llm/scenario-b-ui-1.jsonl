@@ -1,0 +1,93 @@
+{"t":713,"chunk":"root = Call([map"}
+{"t":735,"chunk":", days, forecast, bud"}
+{"t":763,"chunk":"get, top_toggle,"}
+{"t":786,"chunk":" verdict, vibe_"}
+{"t":798,"chunk":"poll, spend])\n$"}
+{"t":818,"chunk":"vibe = \"food\""}
+{"t":837,"chunk":"\n$top = false\nplaces ="}
+{"t":864,"chunk":" Query(\"places\", {city: \""}
+{"t":884,"chunk":"Lisbon\", kin"}
+{"t":907,"chunk":"ds: [\"food\", \"muse"}
+{"t":922,"chunk":"ums\", \"nightlife\","}
+{"t":939,"chunk":" \"viewpoints\"]"}
+{"t":961,"chunk":"}, {rows: []})"}
+{"t":980,"chunk":"\nweather = Query(\"we"}
+{"t":1001,"chunk":"ather\", {city: \"L"}
+{"t":1020,"chunk":"isbon\", days: 3"}
+{"t":1044,"chunk":"}, {rows: []})"}
+{"t":1064,"chunk":"\nprices = Query(\"pr"}
+{"t":1083,"chunk":"ices\", {items: [\"fl"}
+{"t":1103,"chunk":"ight\", \"3-star hot"}
+{"t":1123,"chunk":"el 3 nights L"}
+{"t":1144,"chunk":"isbon\", \"daily food"}
+{"t":1166,"chunk":" and transport Lisbon"}
+{"t":1184,"chunk":"\"]}, {rows:"}
+{"t":1207,"chunk":" []})\nreddit ="}
+{"t":1226,"chunk":" Query(\"opinions\", {items"}
+{"t":1247,"chunk":": [\"Lisbon"}
+{"t":1273,"chunk":" 3 day itinerary"}
+{"t":1290,"chunk":" budget\"], source: \"re"}
+{"t":1312,"chunk":"ddit\"}, {rows"}
+{"t":1331,"chunk":": []})\nvibe_"}
+{"t":1349,"chunk":"poll = Poll(\"What"}
+{"t":1371,"chunk":" vibe?\", [\"food"}
+{"t":1388,"chunk":"\", \"museums\", \"night"}
+{"t":1410,"chunk":"life\", \"viewpo"}
+{"t":1429,"chunk":"ints\"], $vibe)"}
+{"t":1450,"chunk":"\nbyvibe = @"}
+{"t":1478,"chunk":"Filter(places.rows,"}
+{"t":1491,"chunk":" \"kind\", \"==\", $"}
+{"t":1512,"chunk":"vibe)\npool ="}
+{"t":1532,"chunk":" $top ? @Filter"}
+{"t":1554,"chunk":"(byvibe, \"r"}
+{"t":1575,"chunk":"ating\", \">=\", 4"}
+{"t":1593,"chunk":".5) : byvibe"}
+{"t":1614,"chunk":"\nmap = MapView(\""}
+{"t":1633,"chunk":"Lisbon \" + $v"}
+{"t":1655,"chunk":"ibe, @Each(p"}
+{"t":1674,"chunk":"ool, \"p\", {name:"}
+{"t":1696,"chunk":" p.name, lat: p"}
+{"t":1715,"chunk":".lat, lng: p"}
+{"t":1737,"chunk":".lng, tag: p"}
+{"t":1756,"chunk":".kind}), true)"}
+{"t":1781,"chunk":"\ndays = Itinerary(\""}
+{"t":1796,"chunk":"Day plan\", [{time"}
+{"t":1817,"chunk":": \"10:00\", title:"}
+{"t":1838,"chunk":" @First(pool).name}"}
+{"t":1859,"chunk":", {time: \"14:00"}
+{"t":1890,"chunk":"\", title: @First(@"}
+{"t":1899,"chunk":"Sort(pool, \""}
+{"t":1920,"chunk":"rating\", \"desc\"))."}
+{"t":1941,"chunk":"name}])\nforecast ="}
+{"t":1962,"chunk":" LineChart(\"Max tem"}
+{"t":1982,"chunk":"p\", weather.rows."}
+{"t":2001,"chunk":"day, weather.rows."}
+{"t":2020,"chunk":"tMax, \"°C\")"}
+{"t":2044,"chunk":"\nsp"}
+{"t":2064,"chunk":"end = B"}
+{"t":2084,"chunk":"arChart(\"Spend est"}
+{"t":2106,"chunk":"imate\", pr"}
+{"t":2124,"chunk":"ices.r"}
+{"t":2144,"chunk":"ows.item, prices.r"}
+{"t":2163,"chunk":"ows.price, \"$"}
+{"t":2187,"chunk":"\", @First(prices."}
+{"t":2206,"chunk":"rows).item)\nbudget"}
+{"t":2229,"chunk":" = Donut(\"Budget"}
+{"t":2246,"chunk":"\", [\"Flight\", \""}
+{"t":2265,"chunk":"Hotel\", \"Food"}
+{"t":2286,"chunk":" & transport\"], [@"}
+{"t":2309,"chunk":"First(prices.rows)."}
+{"t":2326,"chunk":"price, @"}
+{"t":2347,"chunk":"Last(prices.rows)."}
+{"t":2368,"chunk":"price, @First"}
+{"t":2395,"chunk":"(prices.rows).price"}
+{"t":2409,"chunk":"], \"$1"}
+{"t":2432,"chunk":"200\")\ntop_toggle"}
+{"t":2454,"chunk":" = FilterToggle(\""}
+{"t":2469,"chunk":"Top rated only\", $top"}
+{"t":2490,"chunk":", \"places\", @First(p"}
+{"t":2511,"chunk":"ool).name)\nverdict"}
+{"t":2531,"chunk":" = VerdictBanner"}
+{"t":2551,"chunk":"(@First(pool).name"}
+{"t":2571,"chunk":", \"\" + @Count("}
+{"t":2593,"chunk":"pool), \"places match\")"}

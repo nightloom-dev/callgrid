@@ -1,0 +1,68 @@
+{"t":555,"chunk":"{\"mode\":\"new\",\""}
+{"t":623,"chunk":"domain\":\"plan\",\"title"}
+{"t":623,"chunk":"\":\"3 дня в"}
+{"t":623,"chunk":" Ли"}
+{"t":627,"chunk":"ссабоне до $1200"}
+{"t":645,"chunk":" "}
+{"t":663,"chunk":"с погод"}
+{"t":684,"chunk":"ой\",\""}
+{"t":706,"chunk":"needs\":[{\"capability"}
+{"t":727,"chunk":"\":\"weather\",\"args\":{"}
+{"t":752,"chunk":"\"city\":\"Lisb"}
+{"t":774,"chunk":"on\",\"days\":3},\"disc"}
+{"t":796,"chunk":"over\":\"live weather forec"}
+{"t":848,"chunk":"ast da"}
+{"t":848,"chunk":"ily city"}
+{"t":859,"chunk":"\",\"why\":\"показать жив"}
+{"t":880,"chunk":"ую погоду на 3 "}
+{"t":902,"chunk":"дня по"}
+{"t":924,"chunk":"ездки\"},{\"capability"}
+{"t":947,"chunk":"\":\"places\",\"args\":{\""}
+{"t":969,"chunk":"city\":\"Lisbon"}
+{"t":988,"chunk":"\",\"kinds\":[\"food\",\""}
+{"t":1012,"chunk":"museums\",\"nightlife\",\""}
+{"t":1034,"chunk":"vi"}
+{"t":1053,"chunk":"ewpoints\"]},\""}
+{"t":1075,"chunk":"discover\":\"places"}
+{"t":1095,"chunk":" points"}
+{"t":1115,"chunk":" of interest city"}
+{"t":1136,"chunk":" att"}
+{"t":1158,"chunk":"ractions\",\"why\":\"подоб"}
+{"t":1180,"chunk":"рать идеи м"}
+{"t":1201,"chunk":"ест и активност"}
+{"t":1223,"chunk":"ей\"},{\"capability\":"}
+{"t":1241,"chunk":"\"prices\",\""}
+{"t":1260,"chunk":"args\":{\""}
+{"t":1281,"chunk":"items\":[\"fl"}
+{"t":1302,"chunk":"ight to L"}
+{"t":1323,"chunk":"isbon\",\""}
+{"t":1341,"chunk":"hotel"}
+{"t":1362,"chunk":" Lisbon "}
+{"t":1386,"chunk":"3 nights\",\""}
+{"t":1409,"chunk":"Lisbon"}
+{"t":1436,"chunk":" day tours\"]"}
+{"t":1455,"chunk":"}, \"discover"}
+{"t":1479,"chunk":"\":\"travel pr"}
+{"t":1502,"chunk":"ices flights hot"}
+{"t":1518,"chunk":"els tours\",\"why\":"}
+{"t":1540,"chunk":"\"уложиться в"}
+{"t":1563,"chunk":" бюджет $1"}
+{"t":1584,"chunk":"200\"},{\"cap"}
+{"t":1604,"chunk":"ability\":\"opinions"}
+{"t":1627,"chunk":"\",\"args\":{\"items"}
+{"t":1650,"chunk":"\":[\"Lisb"}
+{"t":1670,"chunk":"on hotels\",\""}
+{"t":1692,"chunk":"Lisbon attract"}
+{"t":1714,"chunk":"ions\"],\"source\":"}
+{"t":1736,"chunk":"\"reddit\"},"}
+{"t":1759,"chunk":"\"discover\":\"re"}
+{"t":1779,"chunk":"ddit search posts com"}
+{"t":1804,"chunk":"ments\",\"why\":\"уз"}
+{"t":1824,"chunk":"нать реальные от"}
+{"t":1844,"chunk":"зывы и советы"}
+{"t":1867,"chunk":" путешественников\"}"}
+{"t":1887,"chunk":"],\"items\":[\""}
+{"t":1909,"chunk":"Lisbon\",\"3"}
+{"t":1932,"chunk":" days\",\"budget $"}
+{"t":1956,"chunk":"1200\",\"weather\",\""}
+{"t":1974,"chunk":"ideas\"]}"}
