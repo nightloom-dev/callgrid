@@ -58,3 +58,12 @@ describe('fake-monid: сценарии AC-14', () => {
     expect(() => monidFromEnv(['--fake-monid=x'], {})).toThrow();
   });
 });
+
+describe('fake-monid: TTS отдаёт аудио', () => {
+  it('createSynth получает mp3 из fixtures без сети', async () => {
+    const { createSynth } = await import('../../src/modules/monid/tts.ts');
+    const r = await createSynth(createFakeMonid())('hello');
+    expect(r?.audio?.length).toBeGreaterThan(10_000);
+    expect(r?.mime).toBe('audio/mpeg');
+  });
+});
