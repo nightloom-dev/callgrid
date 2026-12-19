@@ -2,12 +2,32 @@
 
 - Владелец: naezo (см. OWNERS)
 - Пути: src/modules/llm/ tests/llm/ fixtures/llm/ src/modules/llm/record.ts
-- Контракты: нет
-- Связанные ADR: нет
+- Контракты: `planner.ts` (`Plan`, `parsePlan`)
+- Связанные ADR: ADR-0005 (`@anthropic-ai/sdk`)
 
 ## Назначение
 
-Планировщик и UI-генерация (SPEC §5.2, §5.6).
+Провайдер LLM и все вызовы модели: планировщик, UI-генерация, маппинг args и извлечение строк (SPEC §5.2,
+§5.3, §5.6), запись и replay фикстур.
+
+## Публичный API
+
+- `LlmProvider.stream({system, user, model?, schema?, maxTokens?})` возвращает чанки текста (`provider.ts`).
+  `anthropicProvider(key)`: `LLM_MODEL_FAST` (по умолчанию Haiku 5.5), кеш системного промпта, `schema` →
+  structured output. `replayProvider(jsonl)`/`replayFile` и `recordStream` нужны для фикстур.
+- `llmFromEnv(argv, env)` (`fake.ts`): `--fake-llm` → записи `fixtures/llm/` (в проде запрещено), иначе
+  `ANTHROPIC_API_KEY`.
+- `plan(llm, query, tileNames)` (`planner.ts`): один вызов со structured output, при невалидном ответе один
+  повтор, результат — `Plan | null`.
+- `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output)` (`extract.ts`, A-12): mapArgs работает
+  без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`.
+- `generateUi(llm, UiRequest)`/`uiPrompt` (`ui.ts`): в прод не подключены, там `main.ts` собирает промпт сам —
+  callgrid-0fi.44.
+- `npm run record -- --probe | --plan [--system <файл>]` (`record.ts`).
+
+## Зависит от
+
+`@anthropic-ai/sdk`, `src/contracts`. Системный промпт UI получает строкой от openui (INV-6).
 
 ## Спайк S6 (2026-12-19, AC-0.8)
 
