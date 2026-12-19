@@ -13,6 +13,8 @@ export interface ReplayRow { at: number; msg: unknown }
 export interface ServerOpts {
   port: number;
   staticDir: string;
+  /** Каталог для URL `/assets/…` (шрифты плиток); без него `/assets/` не отдаётся. */
+  assetsDir?: string;
   /** Проверка engineToken на подключении; без неё пускаем только в режиме replay. */
   auth?: (session: string, token: string) => boolean;
   /** Строки фикстуры: на каждое подключение движка проигрываются с таймингом `at` (мс от подключения). */
@@ -31,7 +33,7 @@ export interface Hub {
   close(): Promise<void>;
 }
 
-const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' };
+const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.map': 'application/json' };
 
 export function parseReplay(text: string): ReplayRow[] {
   const rows = text.split('\n').filter(Boolean).map((l): ReplayRow => JSON.parse(l));
@@ -52,7 +54,8 @@ export async function startServer(o: ServerOpts): Promise<Hub> {
     const rel = normalize(path === '/' ? '/engine.html' : path);
     const type = MIME[extname(rel)];
     if (!type) { res.writeHead(404).end(); return; }
-    readFile(join(o.staticDir, rel)).then(
+    const file = rel.startsWith('/assets/') ? (o.assetsDir ? join(o.assetsDir, rel.slice(8)) : '') : join(o.staticDir, rel);
+    readFile(file).then(
       (body) => res.writeHead(200, { 'content-type': type }).end(body),
       () => res.writeHead(404).end(),
     );
