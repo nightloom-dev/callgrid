@@ -1,0 +1,68 @@
+{
+ "runId": "01MA77E8FS1A9EBRQEXGNZ75G7",
+ "provider": "scrapecreators",
+ "endpoint": "/reddit/search",
+ "status": "COMPLETED",
+ "outputSizeBytes": 19120,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00188,
+   "currency": "USD"
+  },
+  "notes": [
+   "Billed per call. Requests that return an error status are free, and so is a successful response the upstream does not charge for (an empty page, a missing transcript, a cursor past the last page). A cache hit (cache_max_age) is billed like a live call. A failure reported inside a successful response is billed only when the upstream charged for it."
+  ]
+ },
+ "cost": {
+  "value": 0.00188,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 1880,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T13:21:42.435Z",
+ "completedAt": "2026-12-19T13:21:57.586Z",
+ "output": {
+  "success": true,
+  "posts": [
+   {
+    "id": "1ya83nd",
+    "subreddit": "SonyHeadphones",
+    "title": "Dissappointed. Don't buy the XM5",
+    "score": 2,
+    "num_comments": 29,
+    "created_utc": 1796143213,
+    "permalink": "/r/SonyHeadphones/comments/1ya83nd/dissappointed_dont_buy_the_xm5/"
+   },
+   {
+    "id": "1x8tucq",
+    "subreddit": "Earbuds",
+    "title": "Sony WF-1000XM5 worth it?",
+    "score": 5,
+    "num_comments": 16,
+    "created_utc": 1792297061,
+    "permalink": "/r/Earbuds/comments/1x8tucq/sony_wf1000xm5_worth_it/"
+   },
+   {
+    "id": "1xlnnhu",
+    "subreddit": "SonyHeadphones",
+    "title": "XM5’s are a circus and we’re all clowns",
+    "score": 230,
+    "num_comments": 88,
+    "created_utc": 1793593222,
+    "permalink": "/r/SonyHeadphones/comments/1xlnnhu/xm5s_are_a_circus_and_were_all_clowns/"
+   }
+  ]
+ },
+ "_note": "output.posts trimmed to 3, authors and bodies removed"
+}
