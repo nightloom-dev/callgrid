@@ -106,8 +106,8 @@ def start(p, st, tid, role, wt, extra=""):
                       f"{extra} Отчёт ≤5 строк, подробности — `scripts/bd comment {tid}`.")
         cmd = ["claude", "-p", "--agent", role, "--model", model, "--permission-mode",
                d["permission_mode"], "--output-format", "json", prompt]
-    proc = subprocess.Popen(cmd, cwd=wt, stdin=subprocess.DEVNULL, stdout=out.open("w"),
-                            stderr=(DIR / f"{tid}.{role}.{n}.err").open("w"), start_new_session=True,
+    err = subprocess.STDOUT if role == "land" else (DIR / f"{tid}.{role}.{n}.err").open("w")  # land: why — to the log
+    proc = subprocess.Popen(cmd, cwd=wt, stdin=subprocess.DEVNULL, stdout=out.open("w"), stderr=err, start_new_session=True,
                             env=dict(os.environ, LONGHAUL_ROLE=role))
     PROCS[tid] = proc
     t = task(p, tid)
@@ -255,17 +255,24 @@ def fill(p, st):
     ready, _ = bd_json(p, "ready", "--label", f"machine:{m}", "--exclude-type", "epic,gate,message,decision", "-n", "0")
     ready = [t for t in ready or [] if any(l.startswith("module:") for l in t.get("labels") or []) and t["id"] not in lead]
     ready.sort(key=lambda i: (i.get("priority", 2), -(i.get("dependent_count") or 0)))
+    actor = os.environ.get("BEADS_ACTOR") or m
     for t in ready:
         if free <= 0:
             break
-        rc, out = bd_run(p, ["update", t["id"], "--claim"], tries=1)
+        if "review-tail" in (t.get("labels") or []):  # the tail edits code of its task: wait until that one lands
+            deps, err = bd_json(p, "dep", "list", t["id"])
+            if err or any(d.get("dependency_type") == "discovered-from" and d.get("status") != "closed" for d in deps):
+                continue
+        # not --claim: it passes silently for the same actor, and the lead (same actor) may be taking the task now
+        rc, out = bd_run(p, ["update", t["id"], "--status", "in_progress", "--assignee", actor, "--if-status", "open",
+                             "--set-metadata", "dispatch=1"], tries=1)
         if rc != 0:
             continue
         wt, branch = worktree_for(p, t)
         if not wt:
             hand_off(p, st, t["id"], "wt", f"{t['id']}: не создал worktree — {branch}")
             continue
-        bd_run(p, ["update", t["id"], "--set-metadata", f"branch={branch}", "--set-metadata", "dispatch=1"], tries=1)
+        bd_run(p, ["update", t["id"], "--set-metadata", f"branch={branch}"], tries=1)
         start(p, st, t["id"], "worker", wt)
         free -= 1
     if not st["jobs"] and not ready and not [i for i in mine if i.get("issue_type") not in ("epic", "gate", "message")]:
