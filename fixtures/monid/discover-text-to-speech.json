@@ -1,0 +1,89 @@
+{
+ "_synthetic": "\u0444\u043e\u0440\u043c\u0430\u0442 TTS \u043d\u0435 \u0441\u0432\u0435\u0440\u0435\u043d \u0441 \u0436\u0438\u0432\u044b\u043c Monid, \u0441\u043c. callgrid-kqg.13",
+ "results": [
+  {
+   "provider": "premiumvox",
+   "providerName": "premiumvox",
+   "endpoint": "/tts",
+   "description": "Text to speech",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.02,
+     "currency": "USD"
+    }
+   },
+   "score": 0.95,
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 900,
+     "p95": 2000
+    }
+   }
+  },
+  {
+   "provider": "voxfake",
+   "providerName": "voxfake",
+   "endpoint": "/tts",
+   "description": "Text to speech",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.0004,
+     "currency": "USD"
+    }
+   },
+   "score": 0.8,
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 900,
+     "p95": 2000
+    }
+   }
+  },
+  {
+   "provider": "deadvox",
+   "providerName": "deadvox",
+   "endpoint": "/tts",
+   "description": "Text to speech",
+   "price": {
+    "type": "PER_CALL",
+    "amount": {
+     "value": 0.0001,
+     "currency": "USD"
+    }
+   },
+   "score": 0.9,
+   "metrics": {
+    "status": "outage",
+    "runTimeMs": {
+     "p50": 900,
+     "p95": 2000
+    }
+   }
+  },
+  {
+   "provider": "subvox",
+   "providerName": "subvox",
+   "endpoint": "/tts",
+   "description": "Text to speech",
+   "price": {
+    "type": "PER_RESULT",
+    "amount": {
+     "value": 0.0002,
+     "currency": "USD"
+    }
+   },
+   "score": 0.7,
+   "metrics": {
+    "status": "stable",
+    "runTimeMs": {
+     "p50": 900,
+     "p95": 2000
+    }
+   }
+  }
+ ]
+}
