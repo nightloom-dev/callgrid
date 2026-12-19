@@ -202,6 +202,21 @@ it('tool.status доходит до плитки tool:<id> и после tool.bi
   await page.close(); await h.close();
 }, 20_000);
 
+it('повторный tool.knock, пока стук идёт, не даёт второго бота', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
+  const knock = { t: 'tool.knock', ts: 1, toolId: 't1', capability: 'c', displayName: 'T1 · $0.0010', priceUsd: 0.001, p50Ms: 1 } as const;
+  h.send('s1', knock); h.send('s1', knock);
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.admitted')).toBe(true));
+  await page.waitForTimeout(500); // реальное время: второй стук мог бы дойти
+  expect(evs.filter((e) => e.t === 'lobby.admitted' || e.t === 'lobby.denied')).toHaveLength(1);
+  await page.close(); await h.close();
+}, 20_000);
+
 it('сокет закрыт кодом 4000 replaced → клиент не переподключается', async (ctx) => {
   if (!browser) return ctx.skip();
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined });

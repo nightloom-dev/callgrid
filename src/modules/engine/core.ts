@@ -65,12 +65,17 @@ export function startEngine(d: EngineDeps): () => void {
   const send = (m: { t: BodyToBrain['t'] } & Record<string, unknown>): void => {
     const raw = JSON.stringify({ ...m, ts: Date.now() });
     if (ws.readyState === WebSocket.OPEN) ws.send(raw);
+    else if (m.t === 'metrics') return; // 1/с вытеснила бы из буфера важные события
     else if (pending.push(raw) > BUFFER_MAX) pending.shift();
   };
   const tools = new Map<string, ToolBot>(); // впущенные tool-боты
   const rejoin = new Map<string, ReturnType<typeof setTimeout>>(); // ждущие перезахода операторы
   let operatorReady = false;
-  let init: Promise<Init> | undefined;
+  let prepared: Promise<void> | undefined;
+  let latest: Init | undefined;
+  const knocking = new Set<string>(); // стук отправлен, ответа ещё нет
+  // токены обновляются повторным session.init (JWT живёт 15 мин): берём последний
+  const getInit = (): Promise<Init> | undefined => prepared?.then(() => latest!);
   let ended = false;
   let frames = 0;
   let frameMs = 0; // самый долгий кадр за секунду
@@ -114,7 +119,7 @@ export function startEngine(d: EngineDeps): () => void {
     entries.set(spec.key, e);
     // Роль tool — бот инструмента (U3b: tool.knock/lobby), здесь только рисуется.
     if (d.join && spec.role !== 'tool') {
-      e.bot = (init ?? Promise.reject(new Error('tile.upsert before session.init')))
+      e.bot = (getInit() ?? Promise.reject(new Error('tile.upsert before session.init')))
         .then((i) => d.join!({ init: i, spec, canvas }))
         .then((bot) => {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
@@ -149,25 +154,27 @@ export function startEngine(d: EngineDeps): () => void {
   }
 
   function knock(m: Knock): void {
-    if (!d.knock || tools.has(m.toolId)) return;
+    if (!d.knock || tools.has(m.toolId) || knocking.has(m.toolId)) return;
+    knocking.add(m.toolId);
     const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
     canvas.width = 640; canvas.height = 360;
     const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false };
     drawPrice(rec.ctx, m.displayName); // кадр есть уже при публикации камеры
     // лобби включает оператор: до его входа не стучимся
     const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
-    void (init ?? Promise.reject(new Error('tool.knock before session.init')))
+    void (getInit() ?? Promise.reject(new Error('tool.knock before session.init')))
       .then(async (i) => {
         // оператор не вошёл (не включил лобби) → tool-бот вошёл бы без стука: технический сбой
         if ((await operator).some((b) => !b)) throw new Error('operator not in lobby mode');
         return d.knock!({ init: i, knock: m, canvas });
       })
       .then((bot) => {
+        knocking.delete(m.toolId);
         tools.set(m.toolId, { ...rec, bot });
         send({ t: 'lobby.admitted', toolId: m.toolId });
         send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
         wire(bot, { toolId: m.toolId }, false, () => tools.delete(m.toolId));
-      }, (err) => send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) })); // без by — сбой (ADR-0004)
+      }, (err) => { knocking.delete(m.toolId); send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) }); }); // без by — сбой (ADR-0004)
   }
 
   function bind(m: Extract<BrainToBody, { t: 'tool.bind' }>): void {
@@ -199,7 +206,8 @@ export function startEngine(d: EngineDeps): () => void {
     const m = p.msg;
     if (m.t === 'session.init') {
       // повторный init после переподключения WS: боты и плитки живут, заново ничего не грузим
-      init ??= Promise.resolve(d.prepare?.(m)).then(() => m);
+      latest = m;
+      prepared ??= Promise.resolve(d.prepare?.(m));
       if (!d.join || operatorReady) send({ t: 'engine.ready', sessionId: d.sessionId });
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
