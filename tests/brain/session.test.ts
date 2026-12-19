@@ -153,7 +153,7 @@ describe('жизненный цикл', () => {
 
 describe('лимит запросов и onEnd', () => {
   const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
-  const make = (extra: { maxRequests?: number; ttlMs?: number }) => {
+  const make = (extra: { maxRequests?: number }) => {
     const log: BrainToBody[] = [];
     const ends: string[] = [];
     const session = createSession({
@@ -180,14 +180,14 @@ describe('лимит запросов и onEnd', () => {
     expect(log.filter((m) => m.t === 'session.end')).toMatchObject([{ reason: 'limit' }]);
     expect(ends).toEqual(['limit']);
     void session.onEvent(chatEv('четыре'));
-    await vi.advanceTimersByTimeAsync(600_001); // TTL уже не сработает повторно
+    await vi.advanceTimersByTimeAsync(600_001); // повторного onEnd нет
     expect(ends).toEqual(['limit']);
   });
 
-  it('TTL вызывает onEnd с причиной ttl', async () => {
-    const { ends } = make({ ttlMs: 1000 });
-    await vi.advanceTimersByTimeAsync(1001);
-    expect(ends).toEqual(['ttl']);
+  it('по времени brain сам не завершается: onEnd не зовётся (TTL — server/sessions)', async () => {
+    const { ends } = make({});
+    await vi.advanceTimersByTimeAsync(1_200_000);
+    expect(ends).toEqual([]);
   });
 });
 
