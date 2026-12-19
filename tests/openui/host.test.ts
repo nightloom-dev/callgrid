@@ -69,6 +69,19 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
+  it('откат props в пределах троттлинга отменяет отложенный flush', () => {
+    const h = createHost({ library, toolProvider: () => ({ prices: () => new Promise(() => {}) }), emit: (m) => out.push(m) });
+    stream(h, 'root = Call([f])\n$on = true\nq = Query("prices", {}, {rows: []})\nf = FilterToggle("x", $on, q.rows)\n');
+    vi.advanceTimersByTime(200);
+    h.mute('f', true); // on=false: уходит сразу (прошло > 100 мс)
+    const n = upserts().length;
+    h.mute('f', false); // в пределах 100 мс → отложено
+    h.mute('f', true); // откат к отправленному → flush отменён
+    vi.advanceTimersByTime(300);
+    expect(upserts().length).toBe(n);
+    h.dispose();
+  });
+
   it('Mute FilterToggle → store.set, props соседей пересчитаны без LLM, неизменённые молчат', async () => {
     const h = mk();
     stream(h, PROGRAM);

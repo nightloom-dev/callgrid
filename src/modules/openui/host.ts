@@ -5,8 +5,8 @@ import { isElementNode, mergeStatements, type ElementNode, type Library } from '
 import { createRendererRuntime, type RendererRuntime, type ToolProviderInput } from '@openuidev/lang-core/runtime';
 import type { BrainToBody, TileKind, TileSpec } from '../../contracts/index.ts';
 
-export const MAX_TILES = 7;
-export const THROTTLE_MS = 100;
+const MAX_TILES = 7;
+const THROTTLE_MS = 100;
 const FAREWELL = '👋';
 
 type Out = BrainToBody extends infer M ? (M extends unknown ? Omit<M, 'ts'> : never) : never;
@@ -98,7 +98,7 @@ export function createHost(o: HostOptions) {
         const r = recs.get(key) ?? { statementId: el.statementId ?? key, kind: el.typeName as TileKind, sig: '', partial: true, lastAt: -Infinity, binds };
         r.binds = binds;
         recs.set(key, r);
-        if (sig === r.sig && (partial || !r.partial)) return; // K5: неизменённые молчат
+        if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: неизменённые молчат; отложенный flush отменяем
         const name = String(props.name ?? props.title ?? props.label ?? el.typeName).slice(0, 40);
         const spec: TileSpec = { key, kind: r.kind, props: props as never, partial, displayName: name, role: 'view', order: i + 1 };
         const wait = r.lastAt + THROTTLE_MS - now;
