@@ -8,7 +8,12 @@ const load = (prefix: string) =>
   readdirSync(DIR).filter((n) => n.startsWith(prefix)).sort()
     .map((n) => ({ name: n, j: JSON.parse(readFileSync(new URL(n, DIR), 'utf8')) }));
 
-export function createFakeMonid(): Monid {
+/** Сценарий ПЕРВОГО run (первичный инструмент); альтернативы после failover идут по записям (AC-14). */
+export type FakeScenario = 'empty' | 'slow' | 'timeout';
+const SLOW_MS = 15_000;
+
+export function createFakeMonid(scenario?: FakeScenario): Monid {
+  let first = true;
   const words = (s: string) => s.toLowerCase().match(/[a-z]+/g) ?? [];
   return {
     async discover(query, limit = 8) {
@@ -25,10 +30,21 @@ export function createFakeMonid(): Monid {
       if (!item) throw new Error(`fake-monid: no fixture for ${provider}${endpoint}`);
       return item as Inspect;
     },
-    async run({ provider, endpoint, maxCost }) {
-      // несколько записей на эндпоинт: сначала с данными (счастливый путь), пустые — запасные
-      const hit = load('run-').filter((f) => f.j.provider === provider && f.j.endpoint === endpoint)
-        .sort((a, b) => Number(!a.j.resultCount) - Number(!b.j.resultCount))[0];
+    async run({ provider, endpoint, maxCost, signal }) {
+      const sc = first ? scenario : undefined;
+      first = false;
+      if (sc === 'timeout') return { state: 'timeout', costUsd: 0, ms: 12_000 };
+      if (sc === 'slow') { // «работающий» run: ждёт Kick (abort) → stop не тарифицируется, как у клиента
+        const stopped = await new Promise<boolean>((res) => {
+          const t = setTimeout(() => res(false), SLOW_MS);
+          signal?.addEventListener('abort', () => { clearTimeout(t); res(true); }, { once: true });
+        });
+        if (stopped) return { state: 'stopped', costUsd: 0, ms: 0 };
+      }
+      // несколько записей на эндпоинт: сначала с данными (счастливый путь), пустые — запасные; empty — наоборот
+      const sorted = load('run-').filter((f) => f.j.provider === provider && f.j.endpoint === endpoint)
+        .sort((a, b) => Number(!a.j.resultCount) - Number(!b.j.resultCount));
+      const hit = sc === 'empty' ? sorted.at(-1) : sorted[0];
       if (!hit) throw new Error(`fake-monid: no run fixture for ${provider}${endpoint}`);
       const r = hit.j as RunResult;
       if ((r.cost?.value ?? 0) > maxCost) return { state: 'failed', costUsd: 0, ms: 0, error: 'MAX_COST_EXCEEDED' } satisfies RunOutcome;
@@ -44,9 +60,11 @@ export function createFakeMonid(): Monid {
 
 /** `--fake-monid` → фейк; в проде запрещён. */
 export function monidFromEnv(argv: string[], env: Record<string, string | undefined>): Monid {
-  if (argv.includes('--fake-monid')) {
+  if (argv.some((a) => a === '--fake-monid' || a.startsWith('--fake-monid='))) {
     if (env.NODE_ENV === 'production') throw new Error('--fake-monid запрещён в проде');
-    return createFakeMonid();
+    const sc = argv.find((a) => a.startsWith('--fake-monid='))?.slice(13);
+    if (sc && !['empty', 'slow', 'timeout'].includes(sc)) throw new Error(`--fake-monid=${sc}: ждём empty|slow|timeout`);
+    return createFakeMonid(sc as FakeScenario | undefined);
   }
   if (!env.MONID_API_KEY) throw new Error('MONID_API_KEY не задан');
   return createMonid({ apiKey: env.MONID_API_KEY });
