@@ -1,6 +1,7 @@
 // Вход ботов в Jitsi с canvas как камерой. Браузерный код; живого Jitsi не было (docs/modules/engine.md «Не проверено»).
 // Подгрузка: <script src="https://<host>/libs/lib-jitsi-meet.min.js"> (R-24). Типы lib-jitsi-meet — свои, минимальные.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LobbyDenied } from '../core.ts';
 declare const JitsiMeetJS: any;
 
 let inited = false;
@@ -17,11 +18,20 @@ async function connect(c: Cfg) {
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_ESTABLISHED, () => ok());
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_FAILED, fail);
     conn.connect();
-  });
+  }).catch(async (e) => { await conn.disconnect(); throw e; });
   const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false } });
   conf.setLastN(0); // боты никого не принимают (SPEC §6.1)
   conf.setDisplayName(c.name);
-  return conf;
+  return { conf, conn };
+}
+
+/** Сбой на любом шаге после connect: выйти и закрыть соединение (иначе утечка на каждый отказ), ошибку отдать дальше. */
+async function cleanup<T>(conf: any, conn: any, run: () => Promise<T>): Promise<T> {
+  try { return await run(); } catch (e) {
+    await Promise.resolve(conf.leave()).catch(() => undefined);
+    await Promise.resolve(conn.disconnect()).catch(() => undefined);
+    throw e;
+  }
 }
 
 /** Тихий аудиотрек: белый шум −60 dB (gain 0,001), чтобы в меню плитки был Mute (ADR-0004). */
@@ -52,27 +62,36 @@ const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => v
   conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, (e: unknown) => onFail(e, fail));
 });
 
-/** view/operator: JWT модератора, входит мимо лобби; `lobby` — оператор включает его до первого стука. */
+/** view/operator: JWT модератора, входит мимо лобби; `lobby` — оператор включает его до первого стука.
+ *  Если лобби включить не вышло — бот уходит и вход падает (engine.ready не уходит, tool-боты не стучатся). */
 export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; lobby?: boolean }) {
-  const conf = await connect(opts);
-  const j = joined(conf, (e, fail) => fail(e));
-  conf.join();
-  await j;
-  if (opts.lobby) await conf.enableLobby();
-  await publish(conf, opts.canvas);
-  return conf;
+  const { conf, conn } = await connect(opts);
+  return cleanup(conf, conn, async () => {
+    const j = joined(conf, (e, fail) => fail(e));
+    conf.join();
+    await j;
+    if (opts.lobby) await conf.enableLobby();
+    await publish(conf, opts.canvas);
+    return conf;
+  });
 }
 
-/** tool: аутентифицированный не-модератор стучится в лобби. Резолвится при Admit, отклоняется при Deny. */
+/** tool: аутентифицированный не-модератор стучится в лобби. Резолвится при Admit; Deny — `LobbyDenied`, прочее — обычная ошибка. */
 export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
-  const conf = await connect(opts);
-  const j = joined(conf, (e, fail) => {
-    if (e !== JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR) return fail(e); // после стука любой отказ — Deny
-    // лобби включено → стук; сбой стука = отказ, иначе промис повиснет
-    Promise.resolve().then(() => conf.joinLobby(opts.name)).catch(fail);
+  const { conf, conn } = await connect(opts);
+  return cleanup(conf, conn, async () => {
+    let knocked = false;
+    const j = joined(conf, (e, fail) => {
+      if (knocked && e === JitsiMeetJS.errors.conference.CONFERENCE_ACCESS_DENIED) return fail(new LobbyDenied('lobby denied'));
+      // второй MEMBERS_ONLY после стука — лобби не принимает, это сбой, иначе стук зациклится
+      if (e !== JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR || knocked) return fail(e);
+      knocked = true;
+      Promise.resolve().then(() => conf.joinLobby(opts.name)).catch(fail); // сбой стука = отказ, иначе промис повиснет
+    });
+    conf.join();
+    await j;
+    if (!knocked) throw new Error('joined without knock'); // лобби выключено: вход без стука — не Admit
+    await publish(conf, opts.canvas);
+    return conf;
   });
-  conf.join();
-  await j;
-  await publish(conf, opts.canvas);
-  return conf;
 }

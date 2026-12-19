@@ -17,6 +17,11 @@ export interface Bot {
   onChat?(cb: (text: string, from: string, priv: boolean) => void): void;
   say?(text: string): void;
 }
+/** Настоящий Deny человека (ADR-0004): уходит `lobby.denied{by}`; любая другая ошибка входа — технический сбой, без `by`. */
+export class LobbyDenied extends Error {
+  readonly by = 'moderator';
+}
+
 type Knock = Extract<BrainToBody, { t: 'tool.knock' }>;
 export interface EngineDeps {
   url: string;
@@ -116,13 +121,17 @@ export function startEngine(d: EngineDeps): () => void {
     // лобби включает оператор: до его входа не стучимся
     const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
     void (init ?? Promise.reject(new Error('tool.knock before session.init')))
-      .then(async (i) => { await operator; return d.knock!({ init: i, knock: m, canvas }); })
+      .then(async (i) => {
+        // оператор не вошёл (не включил лобби) → tool-бот вошёл бы без стука: технический сбой
+        if ((await operator).some((b) => !b)) throw new Error('operator not in lobby mode');
+        return d.knock!({ init: i, knock: m, canvas });
+      })
       .then((bot) => {
         tools.set(m.toolId, bot);
         send({ t: 'lobby.admitted', toolId: m.toolId });
         send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
         wire(bot, { toolId: m.toolId }, false, () => tools.delete(m.toolId));
-      }, () => send({ t: 'lobby.denied', toolId: m.toolId }));
+      }, (err) => send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) })); // без by — сбой (ADR-0004)
   }
 
   ws.onmessage = (ev) => {

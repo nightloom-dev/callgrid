@@ -14,7 +14,8 @@ export interface SessionDeps {
   makeLobby(emit: (m: Out) => void): {
     need(cap: Capability, args: CapabilityArgs[Capability], query: string): Promise<Row[] | null>;
     admit(toolId: string): Promise<void>;
-    deny(toolId: string): void;
+    /** `failed` — технический сбой входа (denied без by): без решения человека, стучим альтернативу. */
+    deny(toolId: string, failed?: boolean): void | Promise<void>;
     kick(toolId: string): Promise<void>;
   };
   makeHost(o: { emit(m: BrainToBody): void; toolProvider: () => Record<string, (args: Record<string, unknown>) => Promise<unknown>> }): {
@@ -102,7 +103,7 @@ export function createSession(d: SessionDeps) {
       switch (e.t) {
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
         case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
-        case 'lobby.denied': lobby.deny(e.toolId); break;
+        case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'human.joined': humans++; clearTimeout(goneTimer); break;
         case 'human.left':
           if (--humans <= 0) {

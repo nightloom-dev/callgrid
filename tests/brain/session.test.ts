@@ -65,8 +65,27 @@ describe('сессия на записях', () => {
     const b = fakeBody();
     void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
     await settle();
-    for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId });
+    for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId, by: 'moderator' });
     await settle();
     expect(b.of('tool.status').some((m) => m.state === 'denied')).toBe(true);
+  });
+
+  it('denied без by — сбой входа: failed и стук альтернативы; с by — Deny: ни одного нового стука', async () => {
+    const run = async (by?: string) => {
+      const b = fakeBody();
+      void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
+      await settle();
+      const first = b.of('tool.knock').length;
+      for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId, ...(by ? { by } : {}) });
+      await settle();
+      return { first, total: b.of('tool.knock').length, states: b.of('tool.status').map((m) => m.state) };
+    };
+    const failed = await run();
+    expect(failed.states).toContain('failed');
+    expect(failed.total).toBeGreaterThan(failed.first);
+    const denied = await run('moderator');
+    expect(denied.states).toContain('denied');
+    expect(denied.states).not.toContain('failed');
+    expect(denied.total).toBe(denied.first);
   });
 });
