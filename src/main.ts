@@ -12,7 +12,10 @@ import { createSynth } from './modules/monid/tts.ts';
 import { createHost } from './modules/openui/host.ts';
 import { library } from './modules/openui/library.ts';
 import { buildSystemPrompt } from './modules/openui/prompt.ts';
+import { createJitsiAuth } from './modules/launcher/index.ts';
+import { bootstrap } from './modules/server/bootstrap.ts';
 import { run } from './modules/server/cli.ts';
+import { createSessions } from './modules/server/sessions.ts';
 import type { LlmProvider } from './modules/llm/provider.ts';
 import type { Monid } from './modules/monid/client.ts';
 
@@ -46,17 +49,29 @@ export function brainFor(llm: LlmProvider, monid: Monid) {
 }
 
 const argv = process.argv.slice(2);
-const fake = argv.includes('--fake-llm') || argv.includes('--fake-monid');
-if (import.meta.main) await run(argv, fake ? (hub) => {
-  const { create, voice } = brainFor(llmFromEnv(argv, process.env), monidFromEnv(argv, process.env));
-  const sessions = new Map<string, ReturnType<typeof create>>();
+const env = process.env;
+if (import.meta.main) await run(argv, argv.includes('--replay') ? undefined : (hub) => {
+  const { create, voice } = brainFor(llmFromEnv(argv, env), monidFromEnv(argv, env));
+  const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
+  const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
+  const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
+  const sessions = createSessions({
+    makeBrain: (emit) => create(emit), send: (id, m) => hub().send(id, m),
+    max: Number(env.MAX_SESSIONS || 4), ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
+  });
   return {
-    auth: () => true, // ponytail: dev на записях, токены не проверяем; прод — launcher выдаёт engineToken
+    auth: sessions.auth,
     audio: voice.audio,
-    onEvent(id, msg) {
-      let s = sessions.get(id);
-      if (!s) sessions.set(id, s = create((m) => hub().send(id, m)));
-      s.onEvent(msg).catch((err) => console.error(`session ${id}: onEvent`, err));
+    onEvent: sessions.onEvent,
+    onConnect(id) {
+      const h = sessions.get(id);
+      if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl, capUsd: SESSION_CAP_USD })) hub().send(id, m);
+    },
+    // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
+    onStart(h) {
+      const s = sessions.create({ ip: 'dev' });
+      console.log(`engine: http://localhost:${h.port}/engine.html?session=${s.id}&token=${s.engineToken}`);
+      console.log(`human:  ${jitsiUrl.replace(/\/$/, '')}/${s.room}?jwt=${auth.mint(s.room, 'human', 'You')}#config.prejoinConfig.enabled=false`);
     },
   };
-} : undefined);
+});

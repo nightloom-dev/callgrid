@@ -6,6 +6,8 @@ import { request } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
+import { parseBrainToBody } from '../../src/contracts/index.ts';
+import { bootstrap } from '../../src/modules/server/bootstrap.ts';
 import { parseReplay, startServer } from '../../src/modules/server/server.ts';
 import type { Hub, ServerOpts } from '../../src/modules/server/server.ts';
 
@@ -123,4 +125,21 @@ it('survives a protocol error on a client socket (unmasked frame)', async () => 
 
 it('parseReplay rejects an invalid line', () => {
   expect(() => parseReplay('{"at":0,"msg":{"t":"x","ts":1}}')).toThrow(/line 1/);
+});
+
+it('onConnect: engine gets session.init with three JWTs first, then the Switchboard tile', async () => {
+  const handle = { id: 's1', room: 'cg-abc', engineToken: 'ok', ready: Promise.resolve() };
+  const auth = { mint: (room: string, role: string) => `${room}.${role}` };
+  const host = await start({
+    auth: (s, t) => s === 's1' && t === 'ok',
+    onConnect: (s) => { for (const m of bootstrap(handle, auth, { domain: 'j.test', jitsiUrl: 'http://j.test/', capUsd: 0.03 })) hub.send(s, m); },
+  });
+  const ws = await open(`ws://${host}/ws?session=s1&token=ok`);
+  const got: { t: string; [k: string]: unknown }[] = [];
+  ws.on('message', (d) => got.push(JSON.parse(d.toString())));
+  await vi.waitFor(() => expect(got).toHaveLength(2));
+  expect(got[0]).toMatchObject({ t: 'session.init', jitsi: { domain: 'j.test', room: 'cg-abc', libUrl: 'http://j.test/libs/lib-jitsi-meet.min.js' },
+    tokens: { operator: 'cg-abc.operator', view: 'cg-abc.view', tool: 'cg-abc.tool' }, limits: { fps: 15, width: 640, height: 360 } });
+  expect(got[1]).toMatchObject({ t: 'tile.upsert', tile: { key: 'switchboard', kind: 'MonidSwitchboard', role: 'operator', order: 0 } });
+  for (const m of got) expect(parseBrainToBody(m).ok).toBe(true);
 });
