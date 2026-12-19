@@ -21,7 +21,9 @@
   Mute и Poll — через `$state`, Kick — host-патч.
 - `gen-spec.ts`: `node src/modules/openui/gen-spec.ts` пишет `spec/openui-library.json` (LibrarySpec + промпт).
 
-Хост-плитки способностей и `tool.bind` — N9 callgrid-kqg.2.
+`bind(toolId, capability)`: хост-плитка Query (§5.7: opinions → FilterToggle/Radar, prices → BarChart/LineChart,
+weather → LineChart, places → MapView/Itinerary; через `dataSources`) → `tool.bind`, нет хоста → `undefined`
+(brain шлёт `tool.leave`). Вызов из brain — отдельная задача.
 
 ## Зависит от
 
