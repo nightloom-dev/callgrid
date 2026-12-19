@@ -6,7 +6,7 @@ import { parseReplay, startServer } from './server.ts';
 import type { Hub, ServerOpts } from './server.ts';
 
 /** `brain` получает хаб и возвращает auth/onEvent/audio (связывание — в src/main.ts). */
-export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<ServerOpts, 'auth' | 'onEvent' | 'onConnect' | 'audio'> & { onStart?(hub: Hub): void }): Promise<void> {
+export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<ServerOpts, 'auth' | 'onEvent' | 'onConnect' | 'audio' | 'handle'> & { onStart?(hub: Hub): void }): Promise<void> {
   const { values } = parseArgs({ args: argv, strict: false, options: { replay: { type: 'string' } } });
   const port = Number(process.env.PORT || 3000);
   const journalPath = process.env.JOURNAL_PATH ?? 'logs/events.jsonl';
