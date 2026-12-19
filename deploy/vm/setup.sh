@@ -77,7 +77,8 @@ prepare_jitsi() {
   setkv "$envf" JVB_ADVERTISE_IPS "$PUBLIC_IP"
   # лаунчер на том же домене: nginx web проксирует /callgrid/ на контейнер приложения (R-3, kqg.10)
   mkdir -p "$JDIR/config/web/nginx-custom"
-  cp "$REPO/deploy/vm/callgrid.nginx.conf" "$JDIR/config/web/nginx-custom/callgrid.conf"
+  local ng=$JDIR/config/web/nginx-custom/callgrid.conf
+  cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; WEB_RESTART=1; }
   chmod 600 "$envf"
 }
 
@@ -108,12 +109,14 @@ smoke() {
   bad() { log "FAIL $1"; fail=1; }
   # TLS валиден (curl без -k) и Jitsi отдаёт страницу
   curl -fsS -o /dev/null --max-time 20 "$url/" && ok "TLS+web $url" || bad "TLS+web $url"
-  # JWT включён: комната без токена не пускает гостя без модератора, config.js отдаётся
+  # config.js: включены auth+гости (anonymousdomain) и верный PUBLIC_URL (wss://<домен>/)
   local cfg
   cfg=$(curl -fsS --max-time 20 "$url/config.js" || true)
-  grep -q 'hosts' <<<"$cfg" && ok "config.js" || bad "config.js"
-  # лаунчер через nginx Jitsi (не 502/404 от nginx)
-  [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/callgrid/")" = 200 ] && ok "launcher /callgrid/" || bad "launcher /callgrid/"
+  [[ $cfg == *anonymousdomain* && $cfg == *"wss://$DOMAIN/"* ]] && ok "config.js" || bad "config.js"
+  # лаунчер: 200 с маркером прокси (его ставит callgrid.nginx.conf только на ответ приложения, не на страницу Jitsi)
+  local hdr
+  hdr=$(curl -s -o /dev/null -D - --max-time 20 "$url/callgrid/" || true)
+  grep -qi '^x-callgrid-app: 1' <<<"$hdr" && ok "launcher /callgrid/" || bad "launcher /callgrid/"
   # XMPP websocket (нужен клиенту и роботу)
   [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
     "$url/xmpp-websocket")" != 404 ] && ok "xmpp-websocket" || bad "xmpp-websocket"
@@ -133,6 +136,8 @@ case ${1:-up} in
     prepare_app
     firewall
     (cd "$JDIR" && docker compose up -d)
+    # конфиг nginx копируется в web при старте контейнера
+    if [ "${WEB_RESTART:-0}" = 1 ]; then (cd "$JDIR" && docker compose restart web); fi
     (cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose up -d --build)
     log "жду выпуск сертификата и старт сервисов"
     for _ in $(seq 30); do curl -fsS -o /dev/null --max-time 5 "https://$DOMAIN/" && break; sleep 10; done
