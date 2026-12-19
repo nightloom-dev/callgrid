@@ -12,7 +12,7 @@ window.start = async (cfg, room, n, joinMs) => {
     const canvas = counterCanvas(i);
     let timer;
     try {
-      const conf = await Promise.race([
+      const { conf } = await Promise.race([
         joinAsCanvasBot({ ...cfg, room, name: `bot-${i}`, canvas }),
         new Promise((_, no) => { timer = setTimeout(() => no('timeout: CONFERENCE_JOINED не пришёл'), joinMs); }),
       ]);

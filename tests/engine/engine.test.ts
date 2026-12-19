@@ -83,6 +83,7 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('bose'));
   await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
   expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose')); // выгнанный бот закрывает соединение
   expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool-плитки рисуются тоже
   expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
   // §5.8: Kick Switchboard — оператор возвращается через ~2 с
