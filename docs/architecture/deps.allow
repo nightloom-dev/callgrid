@@ -16,3 +16,4 @@ zod ADR-0005
 ws ADR-0005
 @types/ws ADR-0005
 esbuild ADR-0003
+playwright-core ADR-0007

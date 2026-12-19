@@ -8,7 +8,7 @@
 Node 24 (type stripping, стираемый TS), esbuild для браузерных бандлов (ADR-0003); `@openuidev/lang-core`,
 `zod`, `@anthropic-ai/sdk`, `ws` (ADR-0005). Движок (`dist/engine.html`) — страница в Chromium. В тестах
 и e2e его гоняет Playwright (dev-зависимость). Прод-лаунчер на `playwright-core` (`EngineHost`) — задача
-U9 callgrid-kqg.7 с ADR-0006. До неё движок открывают вручную (`ENGINE_MODE=manual`, SPEC §6.5).
+U9 callgrid-kqg.7 (ADR-0007). До неё движок открывают вручную (`ENGINE_MODE=manual`, SPEC §6.5).
 
 ## Модули
 
@@ -86,4 +86,8 @@ Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фик�
   `createPoll` оператора, `MAX_SESSIONS=4`. Если S3 не подтвердится к 2026-12-20 06:00Z, запасной вариант —
   «Kick = Deny».
 - ADR-0005: runtime-зависимости brain и сервера — lang-core, zod, Anthropic SDK, ws; `DO_NOT_TRACK=1`.
-  lib-jitsi-meet, JWT, Monid и HTTP — без пакетов. `playwright-core` ждёт ADR-0006.
+  lib-jitsi-meet, JWT, Monid и HTTP — без пакетов.
+- ADR-0006: `TileRenderer.draw` возвращает `false` для статичного кадра; движок перерисовывает плитку только
+  после upsert или пока идёт анимация (флаг dirty).
+- ADR-0007: `playwright-core` — runtime-зависимость, импортирует только launcher (EngineHost). Браузер —
+  `npx playwright install chromium`.
