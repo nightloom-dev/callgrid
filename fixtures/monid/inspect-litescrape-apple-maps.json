@@ -1,0 +1,70 @@
+{
+ "provider": "litescrape",
+ "providerName": "Litescrape",
+ "endpoint": "/apple-maps/places",
+ "description": "Resolve up to 50 Apple Maps places by id with hours, phone, website, and ratings.",
+ "summary": "Resolve Apple Maps places by their ids in one call. Returns place_results (title, address, structured_address, gps_coordinates, phone, website, ratings, amenities, weekly_hours, open_state, timezone, place type, and related collections), one entry per id. Supports 1-50 ids per call, billed as one request, and a locale for language and regional formatting. Suited for place enrichment, hours and contact lookups, and cross-referencing Google listings.",
+ "method": "GET",
+ "input": {
+  "queryParams": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "muid": {
+     "minItems": 1,
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "pattern": "^\\d{1,20}$"
+     },
+     "description": "One to 50 Apple Maps place ids (unsigned 64-bit decimals as strings), such as ['4372355869446211302']."
+    },
+    "locale": {
+     "description": "Language-region locale such as 'en-US', 'fr-FR', 'ja-JP', or 'zh-TW'. Default 'en-US'.",
+     "type": "string",
+     "pattern": "^[a-zA-Z]{2,3}-[a-zA-Z]{2}$"
+    },
+    "timeout": {
+     "default": 50,
+     "description": "Seconds Litescrape may spend before giving up (max 50, default 50). A timed-out call is not billed.",
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 50
+    }
+   },
+   "required": [
+    "muid"
+   ],
+   "additionalProperties": false
+  }
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00015,
+   "currency": "USD"
+  }
+ },
+ "docUrl": "https://litescrape.com/docs",
+ "notes": [],
+ "tags": [
+  "no-markup"
+ ],
+ "categories": [
+  "litescrape",
+  "maps"
+ ],
+ "metrics": {
+  "status": "stable",
+  "runTimeMs": {
+   "p50": 7710,
+   "p95": 11734
+  }
+ },
+ "hints": {
+  "find other endpoints": "curl -X POST https://api.monid.ai/v1/discover -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"query\":\"<QUERY>\"}'",
+  "run this endpoint": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"litescrape\",\"endpoint\":\"/apple-maps/places\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'",
+  "get Apple's ratings and reviews for one place": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"litescrape\",\"endpoint\":\"/apple-maps/reviews\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # pass one muid"
+ }
+}

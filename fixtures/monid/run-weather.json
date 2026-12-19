@@ -1,0 +1,96 @@
+{
+ "runId": "01MA77ES2QQJZ6XZGSGEHBD5AK",
+ "provider": "crawl4ai",
+ "endpoint": "/open-meteo/forecast",
+ "status": "COMPLETED",
+ "outputSizeBytes": 1010,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00095,
+   "currency": "USD"
+  },
+  "notes": [
+   "A failed call is free.",
+   "One price per call, whatever the inputs."
+  ]
+ },
+ "cost": {
+  "value": 0.00095,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 950,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T13:21:59.263Z",
+ "completedAt": "2026-12-19T13:22:01.282Z",
+ "output": {
+  "rows": [
+   {
+    "code": 3,
+    "date": "2026-12-19",
+    "place": "Lisbon, Portugal",
+    "precipitation_chance": 55,
+    "precipitation_mm": 0.1,
+    "sunrise": "2026-12-19T07:50",
+    "sunset": "2026-12-19T17:17",
+    "temp_max": 16.6,
+    "temp_min": 11.9,
+    "timezone": "Europe/Lisbon",
+    "weather": "overcast",
+    "wind_max": 30.2
+   },
+   {
+    "code": 3,
+    "date": "2026-12-20",
+    "place": "Lisbon, Portugal",
+    "precipitation_chance": 3,
+    "precipitation_mm": 0,
+    "sunrise": "2026-12-20T07:50",
+    "sunset": "2026-12-20T17:18",
+    "temp_max": 15.7,
+    "temp_min": 10.5,
+    "timezone": "Europe/Lisbon",
+    "weather": "overcast",
+    "wind_max": 24.6
+   },
+   {
+    "code": 3,
+    "date": "2026-12-21",
+    "place": "Lisbon, Portugal",
+    "precipitation_chance": 5,
+    "precipitation_mm": 0,
+    "sunrise": "2026-12-21T07:51",
+    "sunset": "2026-12-21T17:18",
+    "temp_max": 16.3,
+    "temp_min": 9.3,
+    "timezone": "Europe/Lisbon",
+    "weather": "overcast",
+    "wind_max": 16.8
+   }
+  ],
+  "data": {
+   "meta": {
+    "blocked": [],
+    "elapsed_ms": 641,
+    "llm_calls": 0,
+    "pages_fetched": 2,
+    "partial": false,
+    "warnings": [
+     "module: open-meteo-forecast: Lisbon, Portugal · 3 days · Europe/Lisbon"
+    ]
+   },
+   "recipe": "open-meteo-forecast",
+   "version": 1
+  }
+ }
+}

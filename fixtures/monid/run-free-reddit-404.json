@@ -1,0 +1,38 @@
+{
+ "runId": "01MA77EWBKTH6CQPXNAJ2SNJR6",
+ "provider": "sft",
+ "endpoint": "/free/reddit/comments",
+ "status": "COMPLETED",
+ "output": null,
+ "providerResponse": {
+  "httpStatus": 404,
+  "error": {
+   "error": {
+    "code": "not_found",
+    "message": "Nothing was found for this input."
+   }
+  }
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 0,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 0,
+ "billedUnits": 0,
+ "createdAt": "2026-12-19T13:22:02.596Z",
+ "completedAt": "2026-12-19T13:22:05.284Z"
+}

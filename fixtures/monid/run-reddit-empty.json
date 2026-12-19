@@ -1,0 +1,40 @@
+{
+ "runId": "01MA77F5NS7PB9JPYTRC2S3KHQ",
+ "provider": "scrapecreators",
+ "endpoint": "/reddit/search",
+ "status": "COMPLETED",
+ "outputSizeBytes": 43,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00188,
+   "currency": "USD"
+  },
+  "notes": [
+   "Billed per call. Requests that return an error status are free, and so is a successful response the upstream does not charge for (an empty page, a missing transcript, a cursor past the last page). A cache hit (cache_max_age) is billed like a live call. A failure reported inside a successful response is billed only when the upstream charged for it."
+  ]
+ },
+ "cost": {
+  "value": 0.00188,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 1880,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T13:22:12.268Z",
+ "completedAt": "2026-12-19T13:22:13.872Z",
+ "output": {
+  "success": true,
+  "comments": [],
+  "after": null
+ }
+}
