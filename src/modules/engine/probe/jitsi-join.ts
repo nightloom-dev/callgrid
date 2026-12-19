@@ -18,7 +18,7 @@ async function connect(c: Cfg) {
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_ESTABLISHED, () => ok());
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_FAILED, fail);
     conn.connect();
-  }).catch(async (e) => { await conn.disconnect(); throw e; });
+  }).catch(async (e) => { await Promise.resolve(conn.disconnect()).catch(() => undefined); throw e; });
   const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false } });
   conf.setLastN(0); // боты никого не принимают (SPEC §6.1)
   conf.setDisplayName(c.name);
