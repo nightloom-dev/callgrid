@@ -1,0 +1,79 @@
+// Ядро движка в настоящем Chromium против настоящего server (--replay scenario-a, время сжато); Jitsi заменён фейком входа.
+// Без Chromium (CI ставит его только для e2e) тест пропускается; путь — CHROMIUM_PATH.
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build } from 'esbuild';
+import { chromium } from '@playwright/test';
+import type { Browser } from '@playwright/test';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { parseReplay, startServer } from '../../src/modules/server/server.ts';
+import type { Hub } from '../../src/modules/server/server.ts';
+import type { BodyToBrain } from '../../src/contracts/index.ts';
+import { headline } from '../../src/modules/engine/generic.ts';
+
+const out = mkdtempSync(join(tmpdir(), 'cg-engine-'));
+const root = new URL('../../', import.meta.url).pathname;
+const fast = parseReplay(readFileSync(`${root}src/contracts/fixtures/scenario-a.jsonl`, 'utf8')).map((r) => ({ ...r, at: r.at / 25 }));
+const removeAt = fast.at(-1)!.at + 100;
+fast.push({ at: removeAt, msg: { t: 'tile.remove', ts: 1, key: 'sony', reason: 'program' } });
+
+let browser: Browser | undefined;
+let hub: Hub;
+const events: BodyToBrain[] = [];
+beforeAll(async () => {
+  try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch { return; }
+  // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
+  await build({
+    stdin: { resolveDir: root, contents: `
+      import { startEngine } from './src/modules/engine/core.ts';
+      const log = window.log = []; const kicks = {}; let n = 0;
+      window.kick = (key) => kicks[key]('moderator');
+      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
+        container: document.body.appendChild(document.createElement('main')),
+        ...(location.search.includes('mirror') ? {} : { join: async ({ spec }) => {
+          const id = 'p' + n++; log.push('join ' + spec.key);
+          return { participantId: id, leave: async () => { log.push('leave ' + spec.key); }, onKicked: (cb) => { kicks[spec.key] = cb; } };
+        } }) });`, loader: 'ts' },
+    bundle: true, format: 'esm', platform: 'browser', outfile: join(out, 'engine.js'),
+  });
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(join(out, 'engine.html'), '<!doctype html><script type="module" src="/engine.js"></script>');
+  hub = await startServer({ port: 0, staticDir: out, replay: fast, journal: () => undefined, onEvent: (_s, m) => events.push(m) });
+}, 30_000);
+afterAll(async () => { await hub?.close(); await browser?.close(); });
+
+const logOf = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { log: string[] }).log);
+
+it('headline: до 3 чисел, у массива — последнее значение', () => {
+  expect(headline({ title: 'x', values: [1, 2.5], total: 7, value: '$251', center: '9' })).toEqual([['values', '2.50'], ['total', '7'], ['value', '$251']]);
+});
+
+it('боты входят по tile.upsert, уходят по remove, kick одного не трогает остальных', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${hub.port}/engine.html`);
+  // view/operator-плитки scenario-a; tool-роль (U3b) ботов не создаёт
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5), { timeout: 10_000 });
+  const joined = await logOf(page);
+  expect(joined[0]).toBe('join switchboard');
+  expect(joined.slice(1).sort()).toEqual(['join airpods', 'join bose', 'join sony', 'join verdict']);
+  // фикстура убирает airpods (kicked), тест добавляет remove sony
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave')).sort()).toEqual(['leave airpods', 'leave sony']), { timeout: 10_000 });
+  expect(events.filter((e) => e.t === 'bot.left').map((e) => e.t === 'bot.left' && e.key).sort()).toEqual(['airpods', 'sony']);
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('bose'));
+  await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
+  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
+  expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool-плитки рисуются тоже
+  expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
+  await page.close();
+});
+
+it('mirror: плитки на странице без входа ботов', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${hub.port}/engine.html?mirror=1`);
+  await vi.waitFor(async () => expect(await page.locator('canvas').count()).toBeGreaterThan(5), { timeout: 10_000 });
+  expect(await logOf(page)).toEqual([]);
+  await page.close();
+});
