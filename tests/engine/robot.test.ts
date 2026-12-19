@@ -4,11 +4,12 @@ import { expect, it, vi } from 'vitest';
 import { makeRobot } from '../../src/modules/engine/robot.ts';
 import { createPool } from '../../src/modules/engine/pool.ts';
 
-const J = { events: { conference: { LOBBY_USER_JOINED: 'lj', LOBBY_USER_LEFT: 'll' } } };
+const J = { events: { conference: { LOBBY_USER_JOINED: 'lj', LOBBY_USER_LEFT: 'll', POLL_RECEIVED: 'pr' } } };
 const person = (id: string, name: string) => ({ getId: () => id, getDisplayName: () => name });
+const answerPoll = vi.fn();
 function fake() {
   const conf = Object.assign(new EventEmitter(), {
-    lobbyApproveAccess: vi.fn(), lobbyDenyAccess: vi.fn(), muteParticipant: vi.fn(), kickParticipant: vi.fn(), leave: vi.fn(),
+    lobbyApproveAccess: vi.fn(), lobbyDenyAccess: vi.fn(), muteParticipant: vi.fn(), kickParticipant: vi.fn(), leave: vi.fn(), getPolls: () => ({ answerPoll }),
     getParticipants: () => [person('p1', 'Bose · view'), person('p2', 'Switchboard')],
   });
   return { conf, robot: makeRobot(J, conf) };
@@ -42,4 +43,13 @@ it('пул: открывается заранее size раз, отдаёт по
   const pool = createPool(open, 3);
   expect(open).toHaveBeenCalledTimes(3);
   expect([await pool.take(), await pool.take(), await pool.take(), await pool.take()]).toEqual([1, undefined, 3, undefined]);
+});
+
+it('answer: отвечает на последний опрос выбранным вариантом', async () => {
+  const { conf, robot } = fake();
+  await expect(robot.answer('food')).rejects.toThrow('опроса нет');
+  conf.emit('pr', { pollId: 'p1', answers: [{ name: 'food' }, { name: 'museums' }] });
+  await robot.answer('mus');
+  expect(answerPoll).toHaveBeenCalledWith('p1', [false, true]);
+  await expect(robot.answer('zzz')).rejects.toThrow('в опросе нет');
 });

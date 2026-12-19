@@ -12,6 +12,8 @@ export interface Robot {
   deny(name: string): Promise<void>;
   mute(name: string): Promise<void>;
   kick(name: string): Promise<void>;
+  /** Ответ на открытый опрос: вариант — подстрока текста (SPEC §6.2, R-10). */
+  answer(option: string): Promise<void>;
   leave(): Promise<void>;
 }
 
@@ -21,6 +23,8 @@ export function makeRobot(J: any, conf: any): Robot {
   const lobby = new Map<string, string>(); // id → имя
   conf.on(ev.LOBBY_USER_JOINED, (id: string, name: string) => lobby.set(id, name));
   conf.on(ev.LOBBY_USER_LEFT, (id: string) => lobby.delete(id));
+  const polls: any[] = []; // опросы, пришедшие в комнату
+  conf.on(ev.POLL_RECEIVED, (poll: any) => polls.push(poll));
   const knocker = (name: string): string => {
     const id = [...lobby].find(([, n]) => n.includes(name))?.[0];
     if (!id) throw new Error(`robot: в лобби нет «${name}»`);
@@ -37,6 +41,14 @@ export function makeRobot(J: any, conf: any): Robot {
     deny: async (name) => { await conf.lobbyDenyAccess(knocker(name)); },
     mute: async (name) => { await conf.muteParticipant(member(name), 'audio'); },
     kick: async (name) => { await conf.kickParticipant(member(name), 'robot'); },
+    answer: async (option) => {
+      const poll = polls.at(-1);
+      if (!poll) throw new Error('robot: опроса нет');
+      const answers: string[] = (poll.answers ?? []).map((a: any) => a.name ?? a);
+      const i = answers.findIndex((a) => a.includes(option));
+      if (i < 0) throw new Error(`robot: в опросе нет «${option}»`);
+      await conf.getPolls().answerPoll(poll.pollId, answers.map((_, j) => j === i));
+    },
     leave: () => conf.leave(),
   };
 }
