@@ -2,6 +2,7 @@
 import type { TileRenderer, TileRendererMap } from '../../contracts/ports.ts';
 import { barBody } from './bar.ts';
 import { cardBody, fitCardWords } from './card.ts';
+import { donutBody, lineBody } from './charts.ts';
 import { drawFrame } from './frame.ts';
 import { itineraryBody } from './itinerary.ts';
 import { mapBody } from './map.ts';
@@ -48,5 +49,12 @@ const radar: TileRenderer<'Radar'> = {
   draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => radarBody(c, b, n, s.props, s.key)),
 };
 
+const line: TileRenderer<'LineChart'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => lineBody(c, b, n, s.props, s.key)),
+};
+const donut: TileRenderer<'Donut'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => donutBody(c, b, n, s.props, s.key)),
+};
+
 /** Остальные виды — задачи U11+. */
-export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar, MapView: mapView, Itinerary: itinerary } satisfies Partial<TileRendererMap>;
+export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar, MapView: mapView, Itinerary: itinerary, LineChart: line, Donut: donut } satisfies Partial<TileRendererMap>;
