@@ -1,6 +1,6 @@
 // Общий каркас: заголовок сверху, тело, нижняя строка; вход, выход, скелетон; подгонка текста.
 import type { TileSpec } from '../../contracts/tiles.ts';
-import { enterProgress, exitProgress, easeOut, EXIT_MS } from './anim.ts';
+import { animating, takeAnimating, enterProgress, exitProgress, easeOut, EXIT_MS } from './anim.ts';
 import { C, H, MIN_PX, SAFE, W, font } from './tokens.ts';
 
 export interface Box { x: number; y: number; w: number; h: number }
@@ -20,15 +20,17 @@ export function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, 
 }
 
 function skeleton(ctx: CanvasRenderingContext2D, b: Box, now: number): void {
+  animating();
   ctx.globalAlpha = 0.15 + 0.15 * (0.5 + 0.5 * Math.sin(now / 250));
   ctx.fillStyle = C.neutral;
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.roundRect(b.x, b.y + i * 56, b.w * (1 - i * 0.2), 40, 10); ctx.fill(); }
   ctx.globalAlpha = 1;
 }
 
-/** Рисует каркас и вызывает body для готового тела (для partial — скелетон). */
+/** Рисует каркас и вызывает body для готового тела (для partial — скелетон). true — анимация идёт (ADR-0006). */
 export function drawFrame(ctx: CanvasRenderingContext2D, spec: TileSpec, now: number, title: string, footer: string,
-  body: (ctx: CanvasRenderingContext2D, b: Box, now: number) => void): void {
+  body: (ctx: CanvasRenderingContext2D, b: Box, now: number) => void): boolean {
+  takeAnimating();
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
   const out = exitProgress(spec.key, now);
   if (out !== null) {
@@ -36,7 +38,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, spec: TileSpec, now: nu
     ctx.font = font(120); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.text;
     ctx.fillText('👋', W / 2, H / 2 + Math.sin((out * EXIT_MS) / 100) * 8);
     ctx.globalAlpha = 1;
-    return;
+    return true;
   }
   const t = enterProgress(spec.key, now);
   // рамка рисуется по периметру
@@ -52,6 +54,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, spec: TileSpec, now: nu
   if (spec.partial) skeleton(ctx, BODY, now); else body(ctx, BODY, now);
   if (footer) fitText(ctx, footer, SAFE, H - SAFE - 4, W - 2 * SAFE, MIN_PX, 400, C.neutral);
   ctx.globalAlpha = 1;
+  return takeAnimating();
 }
 
 /** Число для плитки: целое как есть, иначе один знак после запятой. */

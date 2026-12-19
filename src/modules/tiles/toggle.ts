@@ -1,5 +1,5 @@
 import type { TileProps } from '../../contracts/tiles.ts';
-import { tween } from './anim.ts';
+import { animating, tween } from './anim.ts';
 import { C, MIN_PX } from './tokens.ts';
 import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
@@ -18,6 +18,7 @@ export function toggleBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p
   fitText(ctx, p.on ? 'ON' : 'OFF', b.x + pw + 24, b.y + 76, 150, 72, 700, p.on ? C.leader : C.outsiderText);
   if (p.source) fitText(ctx, p.source, b.x + pw + 190, b.y + 52, b.w - pw - 190, MIN_PX, 400, C.neutral);
   // волна: 24 столбика, амплитуда — по времени; без голоса — ровная линия
+  if (loud > 0) animating();
   const bw = b.w / BARS, mid = b.y + 160;
   ctx.fillStyle = C.neutral;
   for (let i = 0; i < BARS; i++) {

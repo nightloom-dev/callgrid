@@ -1,5 +1,5 @@
 import type { TileProps } from '../../contracts/tiles.ts';
-import { tween } from './anim.ts';
+import { animating, tween } from './anim.ts';
 import { C, MIN_PX, font } from './tokens.ts';
 import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
@@ -57,6 +57,7 @@ export function mapBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: T
     ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y))); ctx.stroke();
     ctx.setLineDash([]);
   }
+  if (pts.length) animating();
   const pulse = 0.5 + 0.5 * Math.sin(now / 300);
   pts.forEach((q) => {
     ctx.fillStyle = C.leader; ctx.globalAlpha = 0.15 + 0.2 * pulse; // «горящий» ореол

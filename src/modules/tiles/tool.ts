@@ -1,5 +1,6 @@
 import type { TileProps, ToolState } from '../../contracts/tiles.ts';
 import { C, MIN_PX, W, font } from './tokens.ts';
+import { animating } from './anim.ts';
 import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
 
@@ -11,6 +12,7 @@ export const usd = (v: number): string => `$${v.toFixed(4)}`;
 const busy = (s: ToolState): boolean => s === 'knocking' || s === 'running';
 
 export function spinner(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, now: number, color: string): void {
+  animating();
   const a = now / 200;
   ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(cx, cy, r, a, a + Math.PI * 1.4); ctx.stroke();
