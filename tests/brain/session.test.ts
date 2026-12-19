@@ -31,7 +31,7 @@ describe('сессия на записях', () => {
     expect(knock[0]!.priceUsd).toBeGreaterThanOrEqual(0);
     expect(b.tiles()).toHaveLength(0); // стрим ждёт Admit
 
-    void b.send({ t: 'lobby.admitted', toolId: knock[0]!.toolId });
+    for (const k of knock) void b.send({ t: 'lobby.admitted', toolId: k.toolId }); // впускаем всех: opinions-наборы нужны Mute
     await settle();
     const keys = new Set(b.tiles().map((t) => t.key));
     expect(keys.size).toBeGreaterThanOrEqual(3);
@@ -45,8 +45,7 @@ describe('сессия на записях', () => {
     expect(after.some((m) => m.t === 'speak.stop')).toBe(true);
     expect(after.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'BarChart')).toBe(true);
 
-    // ponytail: записанная программа S6 — без pros/cons, карточки не валидны; Kick на другой плитке, до перезаписи фикстуры
-    const card = b.tiles().find((t) => t.kind === 'VerdictBanner')!;
+    const card = b.tiles().find((t) => t.kind === 'ComparisonCard')!;
     const m = b.log.length;
     void b.send({ t: 'tile.kicked', key: card.key, by: 'human' });
     await settle();

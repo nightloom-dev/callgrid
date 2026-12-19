@@ -19,10 +19,12 @@ export function createFakeLlm(): LlmProvider {
       if (i >= 0) cur = i;
       if ('mode' in props) for (const l of lines(read(`plan-${cur}.jsonl`))) yield l.chunk!;
       else if ('rows' in props) {
+        // числа зависят от текста ответа провайдера (user): разные наборы — разные оценки; ponytail: детерминированный хэш, не извлечение
+        const h = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
         const row = (props.rows as unknown as { items: { properties: Props } }).items.properties;
         const names = /items = \[(.*)\]/.exec(probe[cur]!.text!)?.[1]?.split(', ').map((s) => s.replace(/"/g, '')) ?? ['A', 'B', 'C'];
         yield JSON.stringify({ rows: names.map((n, k) => Object.fromEntries(Object.entries(row).map(([key, v]) =>
-          [key, key === 'item' || key === 'name' ? n : v.type === 'number' ? 5 + k : `${key} ${k}`]))) });
+          [key, key === 'item' || key === 'name' ? n : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
       } else if (schema) yield '{}';
       else for (let p = 0; p < probe[cur]!.text!.length; p += 40) yield probe[cur]!.text!.slice(p, p + 40);
     },

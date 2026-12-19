@@ -1,4 +1,5 @@
 // npm run record -- --probe (S6) | --plan (5 фраз planner → fixtures/llm/plan-N.jsonl, строки {t,chunk})
+// --system <файл> — боевой промпт (buildSystemPrompt); без него — черновой SYSTEM
 // S6-проба: --probe гоняет 5 запросов на модель через anthropicProvider; ключ из ANTHROPIC_API_KEY или .env корня
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { anthropicProvider, recordStream, type LlmProvider } from './provider.ts';
@@ -68,10 +69,13 @@ function validate(p: string, compare: boolean): string[] {
   return errs;
 }
 
+const sysFile = process.argv[process.argv.indexOf('--system') + 1];
+const system = process.argv.includes('--system') && sysFile ? readFileSync(sysFile, 'utf8') : SYSTEM;
+
 async function run(llm: LlmProvider, model: string, query: string) {
   const t0 = performance.now();
   let text = '', ttft = 0;
-  for await (const chunk of llm.stream({ model, system: SYSTEM, user: query, maxTokens: 2000 })) {
+  for await (const chunk of llm.stream({ model, system, user: query, maxTokens: 2000 })) {
     if (!ttft) ttft = performance.now() - t0;
     text += chunk;
   }
