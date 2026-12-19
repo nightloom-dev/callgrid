@@ -59,7 +59,7 @@ if (import.meta.main) await run(argv, fake ? (hub) => {
     onEvent(id, msg) {
       let s = sessions.get(id);
       if (!s) sessions.set(id, s = create((m) => hub().send(id, m)));
-      void s.onEvent(msg);
+      s.onEvent(msg).catch((err) => console.error(`session ${id}: onEvent`, err));
     },
   };
 } : undefined);

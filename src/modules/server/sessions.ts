@@ -5,7 +5,7 @@ import type { BodyToBrain, BrainToBody, SessionHandle, Sessions } from '../../co
 
 export interface SessionsOpts {
   /** Новая сессия brain; `emit` — Brain→Body этой сессии. */
-  makeBrain(emit: (m: BrainToBody) => void): { onEvent(e: BodyToBrain): Promise<void> };
+  makeBrain(emit: (m: BrainToBody) => void): { onEvent(e: BodyToBrain): Promise<void>; dispose?(): void };
   /** Отправка в сокет движка (Hub.send). */
   send(id: string, m: BrainToBody): boolean;
   max: number;          // MAX_SESSIONS
@@ -20,6 +20,7 @@ export function createSessions(o: SessionsOpts) {
     if (!s) return;
     o.send(id, { t: 'session.end', ts: Date.now(), reason });
     clearTimeout(s.timer);
+    s.brain.dispose?.();
     live.delete(id);
   };
 
@@ -49,7 +50,7 @@ export function createSessions(o: SessionsOpts) {
       const s = live.get(id);
       if (!s) return;
       if (e.t === 'engine.ready') s.ready();
-      void s.brain.onEvent(e);
+      s.brain.onEvent(e).catch((err) => console.error(`session ${id}: brain.onEvent`, err));
     },
   };
 }

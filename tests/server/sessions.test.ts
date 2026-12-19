@@ -92,3 +92,30 @@ it('Kick Switchboard → через 2 с реплика в чат; human.joined 
   await vi.advanceTimersByTimeAsync(60_000);
   expect(out.some((m) => m.t === 'session.end')).toBe(false);
 });
+
+it('end вызывает brain.dispose; отказ onEvent не даёт unhandled rejection', async () => {
+  const dispose = vi.fn();
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const s = createSessions({ makeBrain: () => ({ onEvent: async () => { throw new Error('boom'); }, dispose }), send: () => true, max: 1, ttlMs: 1e6 });
+  const h = s.create({ ip: '1' });
+  s.onEvent(h.id, { t: 'metrics', ts: 1, fps: 1 });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(err).toHaveBeenCalled();
+  s.end(h.id, 'bye');
+  expect(dispose).toHaveBeenCalledOnce();
+  err.mockRestore();
+});
+
+it('dispose останавливает таймер human.left брейна', async () => {
+  const out: BrainToBody[] = [];
+  const sess = createSession({
+    emit: (m) => out.push(m), plan: async () => null, generate: async function* () {}, humanGoneMs: 1000,
+    makeLobby: () => ({ need: async () => null, admit: async () => {}, deny() {}, kick: async () => {} }) as never,
+    makeHost: () => ({ emit() {}, newProgram() {}, beginPatch() {}, push() {}, end() {}, mute() {}, kick() {}, answerPoll() {}, program: '' }) as never,
+  });
+  await sess.onEvent({ t: 'human.joined', ts: 1 } as BodyToBrain);
+  await sess.onEvent({ t: 'human.left', ts: 2 } as BodyToBrain);
+  sess.dispose();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(out).toEqual([]);
+});
