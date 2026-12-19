@@ -53,3 +53,13 @@ it('answer: отвечает на последний опрос выбранны
   expect(answerPoll).toHaveBeenCalledWith('p1', [false, true]);
   await expect(robot.answer('zzz')).rejects.toThrow('в опросе нет');
 });
+
+it('answer: форма poll.answers как в jitsi-meet ({name, voters}) и голый список строк', async () => {
+  const { conf, robot } = fake();
+  conf.emit('pr', { pollId: 'p2', answers: [{ name: 'food', voters: [] }, { name: 'museums', voters: ['a'] }] });
+  await robot.answer('food');
+  expect(answerPoll).toHaveBeenLastCalledWith('p2', [true, false]);
+  conf.emit('pr', { pollId: 'p3', answers: ['food', 'museums'] });
+  await robot.answer('mus');
+  expect(answerPoll).toHaveBeenLastCalledWith('p3', [false, true]);
+});

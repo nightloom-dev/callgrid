@@ -145,6 +145,22 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await page.close(); await h.close();
 }, 20_000);
 
+it('K4: замер lastEventToFrameMs идёт от Mute бота, а не от следующего upsert', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
+  const op = fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!;
+  const replay = [fast.find((r) => msg(r).t === 'session.init')!, op, { ...op, at: op.at + 2500 }];
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
+  await page.evaluate(() => (window as unknown as { mute(k: string, m: boolean): void }).mute('switchboard', true));
+  // второй upsert приходит ≥2 с спустя: от него одного замер был бы ~кадром, от Mute — секундами
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'metrics' && (e.lastEventToFrameMs ?? 0) >= 1000)).toBe(true), { timeout: 15_000 });
+  await page.close(); await h.close();
+}, 20_000);
+
 it('оператор не вошёл (enableLobby упал): ни один tool-бот не стучится, все стуки — lobby.denied без by, engine.ready нет', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
