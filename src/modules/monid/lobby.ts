@@ -41,7 +41,7 @@ export function createLobby(d: LobbyDeps) {
   const ledger: LedgerRow[] = [];
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
-  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; live: number };
+  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number };
 
   const leave = (a: Active & { need: Need }, state: LedgerRow['state'], cost: number, ms: number, rows: number, why: string) => {
     ledger.push({ toolId: a.k.toolId, provider: a.k.c.provider, endpoint: a.k.c.endpoint, capability: a.need.cap, state, priceUsd: a.k.priceUsd, costUsd: cost, ms, rows });
@@ -53,6 +53,7 @@ export function createLobby(d: LobbyDeps) {
 
   /** Постучать кандидатом; resolve — строки или null («no source»). */
   async function knock(need: Need, settle: (v: Row[] | null) => void, pick?: DiscoverItem): Promise<void> {
+    if (need.settled) return; // строки уже отданы — альтернативы закрытому need не стучатся
     const c = pick ?? need.queue.shift();
     if (need.denied) return settle(null);
     if (!c) return need.live ? undefined : settle(null); // «no source» — только когда никто не ждёт Admit/run
@@ -105,6 +106,7 @@ export function createLobby(d: LobbyDeps) {
       const cost = o?.costUsd ?? 0, ms = o?.ms ?? 0;
       if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // run мог быть уже оплачен — фактическая цена
       else if (rows.length) {
+        need.settled = true;
         a.settle(rows);
         return leave(a, 'done', cost, ms, rows.length, 'done');
       } else {
@@ -129,7 +131,7 @@ export function createLobby(d: LobbyDeps) {
       const { list: picked, premium } = pickPlan(await d.monid.discover(query, 8), d.perRunMaxUsd);
       if (!picked.length) return null;
       return new Promise((settle) => {
-        const need: Need = { cap, args, queue: picked.filter((c) => c !== premium), denied: false, live: 0 };
+        const need: Need = { cap, args, queue: picked.filter((c) => c !== premium), denied: false, settled: false, live: 0 };
         void knock(need, settle);
         if (premium) void knock(need, settle, premium);
       });
