@@ -137,9 +137,10 @@ export function createLobby(d: LobbyDeps) {
       });
     },
     admit: (toolId: string) => { const a = tools.get(toolId); return a ? runTool(a) : Promise.resolve(); },
-    deny(toolId: string) {
+    async deny(toolId: string, failed = false) {
       const a = tools.get(toolId);
       if (!a || a.ac) return; // работающий гасится только Kick
+      if (failed) { leave(a, 'failed', 0, 0, 0, 'failed'); return failover(a); } // сбой входа ≠ «нет» человека (§5.3)
       a.need.denied = true; // альтернативы не стучатся — человек сказал «нет»
       leave(a, 'denied', 0, 0, 0, 'denied');
       a.settle(null);

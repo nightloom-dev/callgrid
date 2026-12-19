@@ -35,7 +35,7 @@ beforeAll(async () => {
   // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
   await build({
     stdin: { resolveDir: root, contents: `
-      import { startEngine } from './src/modules/engine/core.ts';
+      import { startEngine, LobbyDenied } from './src/modules/engine/core.ts';
       const log = window.log = []; const hooks = {}; let n = 0;
       window.kick = (key) => hooks[key].kick('moderator');
       window.mute = (key, m) => hooks[key].mute(m, 'moderator');
@@ -49,7 +49,7 @@ beforeAll(async () => {
         join: async ({ spec }) => { log.push('join ' + spec.key); return mk(spec.key); },
         knock: async ({ knock }) => {
           log.push('knock ' + knock.toolId + ' ' + knock.displayName);
-          if (knock.toolId === 'reddit-1') throw new Error('denied');
+          if (knock.toolId === 'reddit-1') throw new LobbyDenied('denied');
           return mk(knock.toolId);
         } });`, loader: 'ts' },
     bundle: true, format: 'esm', platform: 'browser', outfile: join(out, 'engine.js'),
@@ -91,7 +91,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await page.goto(`http://localhost:${h.port}/engine.html`);
   const call = (f: string, ...a: unknown[]) => page.evaluate(([n, args]) => (window as unknown as Record<string, (...x: unknown[]) => void>)[n as string]!(...(args as unknown[])), [f, a]);
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.denied')).toBe(true), { timeout: 10_000 });
-  expect(evs.filter((e) => e.t === 'lobby.denied').map((e) => e.t === 'lobby.denied' && e.toolId)).toEqual(['reddit-1']);
+  expect(evs.filter((e) => e.t === 'lobby.denied')).toMatchObject([{ toolId: 'reddit-1', by: 'moderator' }]);
   expect(evs.some((e) => e.t === 'lobby.admitted' && e.toolId === 'prices-1')).toBe(true);
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
