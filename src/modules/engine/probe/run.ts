@@ -1,0 +1,51 @@
+// Спайки S1-S2 без Jitsi: node src/modules/engine/probe/run.ts [ботов=8] [секунд=60]
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { chromium } from '@playwright/test';
+
+const n = Number(process.argv[2] ?? 8);
+const secs = Number(process.argv[3] ?? 60);
+const html = readFileSync(new URL('./probe.html', import.meta.url), 'utf8');
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const cdp = await browser.newBrowserCDPSession();
+const page = await browser.newPage();
+await page.route('http://localhost/**', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+await page.goto(`http://localhost/?n=${n}`);
+await page.waitForFunction('window.ready === true');
+await (await browser.newPage()).bringToFront(); // в headless не снимает фокус: состояние пишем в итог
+const focus = await page.evaluate(() => ({ visibility: document.visibilityState, hasFocus: document.hasFocus() }));
+
+const frames = (): Promise<number[]> => page.evaluate('window.framesDecoded()');
+const cpuSec = async () => {
+  const { processInfo } = (await cdp.send('SystemInfo.getProcessInfo')) as { processInfo: { id: number; type: string; cpuTime: number }[] };
+  return { total: processInfo.reduce((s, p) => s + p.cpuTime, 0), root: processInfo.find((p) => p.type === 'browser')?.id };
+};
+const rssMb = (root: number | undefined) => {
+  const rows = execFileSync('ps', ['-eo', 'pid=,ppid=,rss=']).toString().trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number));
+  const tree = new Set([root]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [pid, ppid] of rows) if (!tree.has(pid) && tree.has(ppid)) {
+        tree.add(pid);
+        grew = true;
+      }
+  }
+  return rows.reduce((s, [pid, , rss]) => s + (tree.has(pid) ? (rss ?? 0) : 0), 0) / 1024;
+};
+
+await new Promise((r) => setTimeout(r, 5000)); // прогрев кодека
+const f0 = await frames();
+const c0 = await cpuSec();
+const t0 = Date.now();
+let peakMb = 0;
+for (let i = 0; i < secs; i++) {
+  await new Promise((r) => setTimeout(r, 1000));
+  peakMb = Math.max(peakMb, rssMb(c0.root));
+}
+const dt = (Date.now() - t0) / 1000;
+const f1 = await frames();
+const c1 = await cpuSec();
+const fps = f1.map((f, i) => +((f - (f0[i] ?? 0)) / dt).toFixed(1));
+console.log(JSON.stringify({ ...focus, bots: n, secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
+await browser.close();
