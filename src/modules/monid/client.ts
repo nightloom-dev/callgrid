@@ -18,16 +18,16 @@ export type RunResult = {
   providerResponse?: { httpStatus?: number };
 };
 export type RunOutcome = {
-  state: 'ok' | 'empty' | 'failed' | 'timeout'; costUsd: number; ms: number; output?: unknown; error?: string;
+  state: 'ok' | 'empty' | 'failed' | 'timeout' | 'stopped'; costUsd: number; ms: number; output?: unknown; error?: string;
 };
 export interface Monid {
   discover(query: string, limit?: number): Promise<DiscoverItem[]>;
   inspect(provider: string, endpoint: string): Promise<Inspect>;
-  run(a: { provider: string; endpoint: string; input: RunInput; maxCost: number; idempotencyKey: string }): Promise<RunOutcome>;
+  run(a: { provider: string; endpoint: string; input: RunInput; maxCost: number; idempotencyKey: string; signal?: AbortSignal }): Promise<RunOutcome>;
   balance(): Promise<{ balance: number; held: number }>;
 }
 
-const RUN_TIMEOUT_MS = 8000; // SPEC §5.3
+const RUN_TIMEOUT_MS = 12000; // задача 0fi.5: выбросы до 17 с (S7); SPEC §5.3 говорит 8 с
 const POLL_MS = 500;
 const TERMINAL = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT']);
 
@@ -95,10 +95,12 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       const j = (await ok('GET', '/v1/wallet/balance')).j as { balance: { value: number }; held: { value: number } };
       return { balance: j.balance.value, held: j.held.value };
     },
-    async run({ provider, endpoint, input, maxCost, idempotencyKey }) {
+    async run({ provider, endpoint, input, maxCost, idempotencyKey, signal }) {
       const t0 = Date.now();
       const ac = new AbortController();
       const timer = setTimeout(() => ac.abort(), timeout);
+      if (signal?.aborted) ac.abort();
+      else signal?.addEventListener('abort', () => ac.abort(), { once: true }); // Kick
       let runId: string | undefined;
       const done = (res: RunResult): RunOutcome => {
         const costUsd = res.cost?.value ?? 0;
@@ -124,7 +126,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       } catch (e) {
         if (!ac.signal.aborted) return { state: 'failed', costUsd: 0, ms: Date.now() - t0, error: String(e) };
         if (runId) await call('POST', `/v1/runs/${runId}/stop`).catch(() => {}); // STOPPED не тарифицируется
-        return { state: 'timeout', costUsd: 0, ms: Date.now() - t0 };
+        return { state: signal?.aborted ? 'stopped' : 'timeout', costUsd: 0, ms: Date.now() - t0 };
       } finally {
         clearTimeout(timer);
       }
