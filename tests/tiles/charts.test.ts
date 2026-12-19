@@ -57,7 +57,7 @@ describe('LineChart / Donut', () => {
     expect(() => tileRenderers.LineChart.draw(recorder().ctx, line({ values: [], labels: [] }), 3000)).not.toThrow();
   });
 
-  it('Donut: число в центре ≥72 px, сегменты по долям, легенда ≥24 px', () => {
+  it('Donut: число бюджета ≥72 px справа от кольца, сегменты по долям, легенда ≥24 px', () => {
     const { ctx, texts, arcs } = recorder();
     tileRenderers.Donut.draw(ctx, donut(), 0);
     tileRenderers.Donut.draw(ctx, donut(), 1000);
