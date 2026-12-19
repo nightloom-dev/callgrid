@@ -5,6 +5,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 
 export const JITSI = process.env.JITSI_URL ?? '';
 export const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra'; // fixtures/llm/probe.jsonl → plan-0
@@ -19,17 +20,20 @@ function secret(): string {
 }
 
 /** Вызов в начале spec-файла: serial, skip без $JITSI_URL, сервер на beforeAll (одна сессия — один тест на файл). */
+const freePort = () => new Promise<number>((ok) => {
+  const s = createServer().listen(0, () => { const { port } = s.address() as { port: number }; s.close(() => ok(port)); });
+});
+
 export function stand(monid = '--fake-monid') {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
-  let port = 0; // по parallelIndex: у одновременных воркеров Playwright он разный — серверы не сталкиваются
+  let port = 0; // свободный порт от ОС: не сталкиваются ни воркеры Playwright, ни параллельные прогоны
   let server: ChildProcess | undefined;
   let out = ''; // stdout сервера: ссылки и строки «fake-llm: stream» (по одной на вызов LLM)
   let links: { engine: string; room: string; jwt: string };
 
-  // eslint-disable-next-line no-empty-pattern -- Playwright требует деструктуризацию фикстур первым аргументом
-  test.beforeAll(async ({}, info) => {
-    port = 4700 + info.parallelIndex;
+  test.beforeAll(async () => {
+    port = await freePort();
     server = spawn(process.execPath, ['src/main.ts', '--fake-llm', monid], {
       env: { ...process.env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
       stdio: ['ignore', 'pipe', 'inherit'],
