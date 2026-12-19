@@ -2,7 +2,7 @@
 import { createStreamingParser, generateSystemPrompt, mergeStatements, type ElementNode, type ToolSpec } from '@openuidev/lang-core';
 import { createRendererRuntime } from '@openuidev/lang-core/runtime';
 import { describe, expect, it } from 'vitest';
-import { library } from './library';
+import { library } from './library.js';
 
 const PROGRAM = `root = Call([bars, sony, airpods, bose, reddit_toggle, verdict])
 $kicked = []
