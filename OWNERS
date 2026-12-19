@@ -10,7 +10,7 @@ brain     naezo     src/modules/brain/ tests/brain/
 openui    naezo     src/modules/openui/ tests/openui/ spec/
 llm       naezo     src/modules/llm/ tests/llm/ fixtures/llm/ scripts/record.ts
 monid     naezo     src/modules/monid/ tests/monid/ fixtures/monid/
-engine    unwinned  src/modules/engine/ tests/engine/ src/engine.ts
-tiles     unwinned  src/modules/tiles/ tests/tiles/ assets/
-launcher  unwinned  src/modules/launcher/ tests/launcher/
-jitsi     unwinned  deploy/ scripts/jitsi-dev.sh
+engine    naezo     src/modules/engine/ tests/engine/ src/engine.ts
+tiles     naezo     src/modules/tiles/ tests/tiles/ assets/
+launcher  naezo     src/modules/launcher/ tests/launcher/
+jitsi     naezo     deploy/ scripts/jitsi-dev.sh
