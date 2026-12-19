@@ -1,0 +1,69 @@
+// Monid: маппинг need.args → вход по схеме inspect и извлечение сырого output → строки способности (SPEC §5.3, §5.5).
+import type { Capability } from '../../contracts/index.ts';
+import type { LlmProvider } from './provider.ts';
+
+const MAX_OUTPUT = 12 * 1024;
+
+const str = { type: 'string' };
+const num = { type: 'number' };
+// поля строк — SPEC §5.5; `evidence` обязательна там, где она есть в схеме (R-28)
+const ROW: Record<Capability, Record<string, object>> = {
+  prices: { item: str, price: num, currency: str, store: str, evidence: str },
+  opinions: { item: str, sentiment: num, mentions: num, topComplaint: str, evidence: str },
+  weather: { day: str, tMax: num, tMin: num, summary: str, evidence: str },
+  places: { name: str, kind: str, lat: num, lng: num, rating: num, price: num, evidence: str },
+  search: { title: str, snippet: str, url: str },
+};
+
+export type Row = Record<string, string | number>;
+
+const rowsSchema = (cap: Capability) => ({
+  type: 'object',
+  additionalProperties: false,
+  required: ['rows'],
+  properties: {
+    rows: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: Object.keys(ROW[cap]), properties: ROW[cap] },
+    },
+  },
+});
+
+async function collect(llm: LlmProvider, req: Parameters<LlmProvider['stream']>[0]): Promise<unknown> {
+  let text = '';
+  for await (const c of llm.stream(req)) text += c;
+  // ponytail: допущение — без strict structured output (схемы inspect с anyOf/pattern его не проходят), поэтому снимаем ```json-ограждение Haiku
+  return JSON.parse(text.trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
+}
+
+/** Маппинг args способности на входную схему инструмента: `{body?, queryParams?, pathParams?}`; null — не вышло. */
+export async function mapArgs(llm: LlmProvider, args: object, inputSchema: object): Promise<Record<string, object> | null> {
+  try {
+    const out = await collect(llm, {
+      system:
+        'Сопоставь аргументы запроса с входной схемой инструмента. Верни JSON {"body":{…},"queryParams":{…}} только с полями схемы; ничего не выдумывай.',
+      user: `Аргументы: ${JSON.stringify(args)}\nСхема входа: ${JSON.stringify(inputSchema)}`,
+    });
+    return out !== null && typeof out === 'object' && !Array.isArray(out) ? (out as Record<string, object>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Сырой output → строки способности. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`. */
+export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown): Promise<Row[]> {
+  const raw = (typeof output === 'string' ? output : JSON.stringify(output) ?? '').slice(0, MAX_OUTPUT);
+  if (!raw) return [];
+  try {
+    const out = (await collect(llm, {
+      system:
+        'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
+      user: `Способность: ${cap}\nОтвет:\n${raw}`,
+      schema: rowsSchema(cap),
+    })) as { rows?: Row[] };
+    const rows = Array.isArray(out.rows) ? out.rows : [];
+    return 'evidence' in ROW[cap] ? rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim()) : rows;
+  } catch {
+    return [];
+  }
+}

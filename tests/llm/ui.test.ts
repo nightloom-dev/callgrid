@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { extractRows, mapArgs } from '../../src/modules/llm/extract.ts';
+import { replayFile, replayProvider, type LlmProvider } from '../../src/modules/llm/provider.ts';
+import { generateUi, uiPrompt, type UiRequest } from '../../src/modules/llm/ui.ts';
+
+// запись настоящего ответа модели на compare-запрос (S6, fixtures/llm/probe.jsonl)
+const probe = readFileSync('fixtures/llm/probe.jsonl', 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as { text: string });
+const program = probe[0]!.text;
+const chunks = (s: string) => replayProvider(s.match(/[\s\S]{1,40}/g)!.map((chunk, t) => JSON.stringify({ t, chunk })).join('\n'));
+
+const req: UiRequest = {
+  system: 'SYS',
+  query: 'Сравни Sony XM5 и Bose',
+  plan: { domain: 'compare', title: 'Наушники', items: ['Sony XM5', 'Bose QC Ultra'] },
+  offered: [
+    { capability: 'prices', args: { items: ['Sony XM5', 'Bose QC Ultra'] }, status: 'admitted' },
+    { capability: 'opinions', args: { items: ['Sony XM5'], source: 'reddit' }, status: 'pending' },
+  ],
+};
+
+async function all(it: AsyncIterable<string>) {
+  const out: string[] = [];
+  for await (const c of it) out.push(c);
+  return out;
+}
+
+describe('generateUi', () => {
+  it('отдаёт программу чанками, склейка = запись', async () => {
+    const got = await all(generateUi(chunks(program), req));
+    expect(got.length).toBeGreaterThan(1);
+    expect(got.join('')).toBe(program);
+    expect(got.join('').split('\n')[0]).toMatch(/^root = Call\(\[/);
+  });
+
+  it('промпт: items, способности со статусом, без текущей программы в new', () => {
+    const p = uiPrompt(req);
+    expect(p).toContain('["Sony XM5","Bose QC Ultra"]');
+    expect(p).toContain('- prices {"items":["Sony XM5","Bose QC Ultra"]} [впущена]');
+    expect(p).toContain('[ожидает]');
+    expect(p).not.toContain('Текущая программа');
+  });
+
+  it('edit mode: текущая программа в запросе, system и лимит передаются', async () => {
+    let seen: Parameters<LlmProvider['stream']>[0] | undefined;
+    const spy: LlmProvider = { stream: (r) => ((seen = r), replayFile('fixtures/llm/plan-4.jsonl').stream(r)) };
+    process.env.LLM_MODEL_UI = 'claude-sonnet-5-5';
+    try {
+      await all(generateUi(spy, { ...req, current: 'root = Call([a])' }));
+    } finally {
+      delete process.env.LLM_MODEL_UI;
+    }
+    expect(seen?.model).toBe('claude-sonnet-5-5');
+    expect(seen?.maxTokens).toBe(2500);
+    expect(seen?.system).toBe('SYS');
+    expect(seen?.user).toContain('Текущая программа (верни патч):\nroot = Call([a])');
+  });
+});
+
+describe('extractRows', () => {
+  const output = JSON.parse(readFileSync('fixtures/monid/run-reddit-search.json', 'utf8')).output;
+  it('строки без evidence отбрасываются (R-28)', async () => {
+    const rows = await extractRows(replayFile('fixtures/llm/extract-opinions.jsonl'), 'opinions', output);
+    expect(rows.map((r) => r.item)).toEqual(['Sony XM5']);
+  });
+  it('обрезает output до 12 КБ', async () => {
+    let user = '';
+    const spy: LlmProvider = { stream: (r) => ((user = r.user), replayProvider('{"t":0,"chunk":"{\\"rows\\":[]}"}').stream(r)) };
+    expect(await extractRows(spy, 'opinions', 'x'.repeat(50_000))).toEqual([]);
+    expect(user.length).toBeLessThan(12 * 1024 + 100);
+  });
+  it('мусор или пустой output → []', async () => {
+    expect(await extractRows(replayProvider('{"t":0,"chunk":"не json"}'), 'prices', output)).toEqual([]);
+    expect(await extractRows(replayProvider('{"t":0,"chunk":"{}"}'), 'prices', null)).toEqual([]);
+  });
+});
+
+describe('mapArgs', () => {
+  it('JSON-объект → вход; невалид → null', async () => {
+    const ok = replayProvider('{"t":0,"chunk":"{\\"queryParams\\":{\\"query\\":\\"Sony XM5\\"}}"}');
+    expect(await mapArgs(ok, { items: ['Sony XM5'] }, {})).toEqual({ queryParams: { query: 'Sony XM5' } });
+    expect(await mapArgs(replayProvider('{"t":0,"chunk":"[1]"}'), {}, {})).toBeNull();
+    const fenced = JSON.stringify({ t: 0, chunk: '```json\n{"body":{"q":1}}\n```' });
+    expect(await mapArgs(replayProvider(fenced), {}, {})).toEqual({ body: { q: 1 } });
+    expect(await mapArgs(replayProvider('{"t":0,"chunk":"oops"}'), {}, {})).toBeNull();
+  });
+});
