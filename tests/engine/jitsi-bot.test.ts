@@ -36,3 +36,10 @@ it('чат: публичный и приватный, свои сообщени�
   expect(chat.mock.calls).toEqual([['hello', 'Alice', false], ['off', 'h2', true]]);
   expect(conf.sendTextMessage).toHaveBeenCalledWith('hi');
 });
+
+it('leave закрывает и конференцию, и соединение (даже если leave упал)', async () => {
+  const conn = { disconnect: vi.fn() };
+  const conf = Object.assign(new EventEmitter(), { myUserId: () => 'me', leave: vi.fn().mockRejectedValue(new Error('x')) });
+  await expect(wrapConference(J, conf, conn).leave()).rejects.toThrow('x');
+  expect(conn.disconnect).toHaveBeenCalledTimes(1);
+});

@@ -41,11 +41,13 @@ startEngine({
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
       const operator = spec.role === 'operator';
       const jwt = operator ? init.tokens.operator : init.tokens.view;
-      return wrapConference(JitsiMeetJS, await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator }));
+      const { conf, conn } = await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator });
+      return wrapConference(JitsiMeetJS, conf, conn);
     },
     knock: async ({ init, knock, canvas }): Promise<Bot> => {
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
-      return wrapConference(JitsiMeetJS, await knockAsTool({ ...cfg, room: init.jitsi.room, jwt: init.tokens.tool, name: knock.displayName, canvas }));
+      const { conf, conn } = await knockAsTool({ ...cfg, room: init.jitsi.room, jwt: init.tokens.tool, name: knock.displayName, canvas });
+      return wrapConference(JitsiMeetJS, conf, conn);
     },
   }),
 });

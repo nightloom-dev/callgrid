@@ -60,7 +60,7 @@ export function startEngine(d: EngineDeps): () => void {
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
-    bot.onKicked((by) => { onKicked?.(); send({ t: 'tile.kicked', ...target, by }); });
+    bot.onKicked((by) => { onKicked?.(); void bot.leave().catch(() => undefined); send({ t: 'tile.kicked', ...target, by }); });
     bot.onMuted((muted, by) => send({ t: 'tile.muted', ...target, muted, by }));
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });

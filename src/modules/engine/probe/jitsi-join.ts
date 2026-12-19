@@ -72,7 +72,7 @@ export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; l
     await j;
     if (opts.lobby) await conf.enableLobby();
     await publish(conf, opts.canvas);
-    return conf;
+    return { conf, conn };
   });
 }
 
@@ -92,6 +92,6 @@ export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
     await j;
     if (!knocked) throw new Error('joined without knock'); // лобби выключено: вход без стука — не Admit
     await publish(conf, opts.canvas);
-    return conf;
+    return { conf, conn };
   });
 }
