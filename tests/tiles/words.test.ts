@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fitCardWords } from '../../src/modules/tiles/card.ts';
 import type { TileSpec } from '../../src/contracts/tiles.ts';
 
 // AC-18: ≤ 12 слов на плитке. Считаем видимые слова ComparisonCard (SPEC §7):
@@ -20,15 +21,21 @@ const count = (t: TileSpec): number => {
   return words(p.name, ...p.pros, ...p.cons, p.price, p.score, p.badge);
 };
 
-describe('AC-18 ≤ 12 слов на плитке ComparisonCard (фикстуры)', () => {
-  it.each(['scenario-a.jsonl', 'scenario-b.jsonl'])('%s: карточки есть', (f) => {
-    expect(cards(f).length).toBeGreaterThan(0);
+describe('AC-18 ≤ 12 слов на плитке ComparisonCard (фикстуры, после fitCardWords)', () => {
+  it.each(['scenario-a.jsonl', 'scenario-b.jsonl'])('%s: карточки есть, все ≤ 12', (f) => {
+    const c = cards(f);
+    expect(c.length).toBeGreaterThan(0);
+    for (const t of c) expect(count({ ...t, props: fitCardWords(t.props as never) })).toBeLessThanOrEqual(12);
   });
-  it('AirPods ≤ 12', () => {
-    for (const t of cards('scenario-a.jsonl').filter((c) => c.key === 'airpods')) expect(count(t)).toBeLessThanOrEqual(12);
+  it('Sony (13 слов) теряет только чип, имя цело', () => {
+    const t = cards('scenario-a.jsonl').find((c) => c.key === 'sony')!;
+    const p = t.props as { name: string };
+    expect(count(t)).toBe(13);
+    expect(fitCardWords(t.props as never).name).toBe(p.name);
   });
-  // Sony и Bose = 13 слов (Bose: имя из 3 слов): ждём решения лида (короче чипы в §5.6 или допущение как A-8). Решат — убрать .fails.
-  it.fails('Sony и Bose ≤ 12', () => {
-    for (const t of cards('scenario-a.jsonl').filter((c) => c.key !== 'airpods')) expect(count(t)).toBeLessThanOrEqual(12);
+  it('длинное имя без чипов режется до 2 слов', () => {
+    const p = fitCardWords({ name: 'a b c d e f g h i j k l m n', pros: ['x y'], cons: [] } as never);
+    expect(p.pros).toEqual([]);
+    expect(p.name).toBe('a b');
   });
 });

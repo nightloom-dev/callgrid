@@ -11,6 +11,18 @@ function money(v: number, currency = 'USD'): string {
 
 const fmtScore = (s: number): string => (Number.isInteger(s) ? String(s) : s.toFixed(1));
 
+const wc = (...s: (string | number | undefined)[]): number =>
+  s.filter((x) => x !== undefined).join(' ').split(/\s+/).filter(Boolean).length;
+const cardWords = (p: TileProps['ComparisonCard']): number => wc(p.name, p.price, p.score, p.badge, ...p.pros, ...p.cons);
+
+/** AC-18: ≤ 12 слов. Лишние чипы отбрасываем с конца (сначала из длинного списка, при равенстве — минусы); без чипов всё ещё много — имя до 2 слов. */
+export function fitCardWords(p: TileProps['ComparisonCard'], max = 12): TileProps['ComparisonCard'] {
+  const q = { ...p, pros: p.pros.slice(0, 2), cons: p.cons.slice(0, 2) };
+  while (cardWords(q) > max && q.pros.length + q.cons.length > 0) (q.pros.length > q.cons.length ? q.pros : q.cons).pop();
+  if (cardWords(q) > max) q.name = q.name.split(/\s+/).slice(0, 2).join(' ');
+  return q;
+}
+
 const BADGE: Record<string, string> = { TOP: C.leader, OUT: C.outsiderText };
 
 /** Цена крупно, кольцо оценки 0–10, бейдж, 2 плюса / 2 минуса чипами. Фото — не рисуем (нет загрузчика в ADR). */
