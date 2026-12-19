@@ -2,7 +2,9 @@
 import { tileRenderers, loadFonts, startExit, forget } from './modules/tiles/index.ts';
 import { startEngine } from './modules/engine/core.ts';
 import type { Bot } from './modules/engine/core.ts';
-import { joinAsCanvasBot, knockAsTool } from './modules/engine/probe/jitsi-join.ts';
+import { loadScript } from './modules/engine/load-script.ts';
+import { createPool } from './modules/engine/pool.ts';
+import { joinAsCanvasBot, knockAsTool, openConnection } from './modules/engine/probe/jitsi-join.ts';
 import { wrapConference } from './modules/engine/jitsi-bot.ts';
 import { jitsiConfig } from './modules/engine/probe/jitsi-config.ts';
 
@@ -24,10 +26,8 @@ container.style.cssText = mirror
 // шрифты не обязательны для работы: без них — sans-serif
 await loadFonts().catch(() => undefined);
 
-const loadScript = (src: string) => new Promise<void>((ok, fail) => {
-  const s = Object.assign(document.createElement('script'), { src, onload: () => ok(), onerror: () => fail(new Error(`load ${src}`)) });
-  document.head.append(s);
-});
+const POOL_SIZE = 8; // view-боты (SPEC §6.1)
+let pool: ReturnType<typeof createPool> | undefined;
 
 startEngine({
   url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?session=${encodeURIComponent(sessionId)}&token=${encodeURIComponent(token)}`,
@@ -36,12 +36,18 @@ startEngine({
   renderers: tileRenderers,
   exit: { start: startExit, forget },
   ...(mirror ? {} : {
-    prepare: (init) => loadScript(init.jitsi.libUrl),
+    prepare: async (init) => {
+      await loadScript(init.jitsi.libUrl);
+      const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
+      pool = createPool(() => openConnection({ ...cfg, jwt: init.tokens.view }), POOL_SIZE);
+    },
     join: async ({ init, spec, canvas }): Promise<Bot> => {
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
       const operator = spec.role === 'operator';
       const jwt = operator ? init.tokens.operator : init.tokens.view;
-      const { conf, conn } = await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator });
+      const pooled = operator ? undefined : await pool?.take();
+      const { conf, conn } = await joinAsCanvasBot({ ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator,
+        ...(pooled ? { conn: Promise.resolve(pooled) } : {}) });
       return wrapConference(JitsiMeetJS, conf, conn);
     },
     knock: async ({ init, knock, canvas }): Promise<Bot> => {

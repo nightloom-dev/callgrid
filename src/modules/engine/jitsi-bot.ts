@@ -20,5 +20,6 @@ export function wrapConference(J: any, conf: any, conn?: any): Bot {
       conf.on(ev.PRIVATE_MESSAGE_RECEIVED, (id: string, text: string) => cb(text, from(id), true));
     },
     say: (text) => conf.sendTextMessage(text),
+    rename: (n) => conf.setDisplayName(n),
   };
 }

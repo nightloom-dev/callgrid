@@ -11,7 +11,7 @@ import type { Browser } from '@playwright/test';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { parseReplay, startServer } from '../../src/modules/server/server.ts';
 import type { Hub } from '../../src/modules/server/server.ts';
-import type { BodyToBrain } from '../../src/contracts/index.ts';
+import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
 import { headline } from '../../src/modules/engine/generic.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'cg-engine-'));
@@ -36,22 +36,25 @@ beforeAll(async () => {
   await build({
     stdin: { resolveDir: root, contents: `
       import { startEngine, LobbyDenied } from './src/modules/engine/core.ts';
-      const log = window.log = []; const hooks = {}; let n = 0;
+      const log = window.log = []; const hooks = {}; const cams = window.cams = {}; let n = 0;
+      const sockets = window.sockets = []; const W = WebSocket;
+      window.WebSocket = class extends W { constructor(...a) { super(...a); sockets.push(this); } };
       window.kick = (key) => hooks[key].kick('moderator');
       window.mute = (key, m) => hooks[key].mute(m, 'moderator');
       window.chat = (key, text, priv) => hooks[key].chat(text, 'human', priv);
       const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
-        say: (t) => log.push('say ' + id + ' ' + t),
+        say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
-      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
+      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
         container: document.body.appendChild(document.createElement('main')),
         join: async ({ spec }) => {
           log.push('join ' + spec.key);
           if (spec.role === 'operator' && location.search.includes('opfail')) throw new Error('enableLobby');
           return mk(spec.key);
         },
-        knock: async ({ knock }) => {
+        knock: async ({ knock, canvas }) => {
+          cams[knock.toolId] = canvas;
           log.push('knock ' + knock.toolId + ' ' + knock.displayName);
           if (knock.toolId === 'reddit-1') throw new LobbyDenied('denied');
           if (knock.toolId === 'youtube-1') throw new Error('connection failed');
@@ -123,6 +126,11 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join bose'));
+  // tool.bind prices-1 → bars: камера бота рисуется в цикле кадра тем же кадром, что плитка bars; бот переименован, входа нет
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('rename prices-1 Value score'), { timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { cams: Record<string, HTMLCanvasElement> }).cams['prices-1']!.toDataURL()))
+    .toBe(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas[data-key=bars]')!.toDataURL()));
+  expect((await logOf(page)).filter((l) => l.includes('join prices-1') || l.includes('join bars'))).toEqual([]);
   await call('mute', 'prices-1', true);
   await call('kick', 'prices-1');
   await call('mute', 'switchboard', true);
@@ -147,6 +155,63 @@ it('оператор не вошёл (enableLobby упал): ни один tool-
   expect((evs.filter((e) => e.t === 'lobby.denied') as { by?: string }[]).every((e) => e.by === undefined)).toBe(true);
   expect((await logOf(page)).some((l) => l.startsWith('knock'))).toBe(false);
   expect(evs.some((e) => e.t === 'engine.ready' || e.t === 'lobby.admitted')).toBe(false);
+  await page.close(); await h.close();
+}, 20_000);
+
+it('обрыв WS → переподключение без потери плиток и ботов, события за время обрыва доходят', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const keep = fast.filter((r) => { const m = r.msg as BrainToBody; return m.t === 'session.init' || (m.t === 'tile.upsert' && m.tile.role !== 'tool'); });
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: keep, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5), { timeout: 10_000 });
+  const canvases = await page.locator('canvas').count();
+  await page.evaluate(() => {
+    const w = window as unknown as { sockets: WebSocket[]; chat(k: string, t: string, p: boolean): void };
+    w.sockets.at(-1)!.close();
+    w.chat('switchboard', 'during outage', false); // уходит в буфер, не теряется
+  });
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'chat.received' && e.text === 'during outage')).toBe(true), { timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length)).toBe(2);
+  expect(evs.filter((e) => e.t === 'engine.ready').length).toBeGreaterThanOrEqual(2); // после повторного init
+  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // боты не пересоздавались
+  expect(await page.locator('canvas').count()).toBe(canvases);
+  expect(evs.filter((e) => e.t === 'bot.left')).toEqual([]);
+  await page.close(); await h.close();
+}, 20_000);
+
+const toolTile = (state: 'running'): BrainToBody => ({ t: 'tile.upsert' as const, ts: 1, tile: { key: 'tool:t1', kind: 'Tool' as const, partial: false, order: 9, displayName: 'T1', role: 'tool' as const,
+  props: { name: 'T1', capability: 'c', priceUsd: 0.001, state } } });
+const init = fast.find((r) => (r.msg as BrainToBody).t === 'session.init')!.msg as BrainToBody;
+
+it('tool.status доходит до плитки tool:<id> и после tool.bind', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const state = () => page.evaluate(() => (window as unknown as { states?: Record<string, string> }).states?.['tool:t1']);
+  await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
+  h.send('s1', { t: 'tool.knock', ts: 1, toolId: 't1', capability: 'c', displayName: 'T1 · $0.0010', priceUsd: 0.001, p50Ms: 1 });
+  h.send('s1', toolTile('running'));
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.admitted')).toBe(true));
+  h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'other' });
+  h.send('s1', { t: 'tool.status', ts: 1, toolId: 't1', state: 'done', badge: '✓' });
+  await vi.waitFor(async () => expect(await state()).toBe('done'));
+  await page.close(); await h.close();
+}, 20_000);
+
+it('сокет закрыт кодом 4000 replaced → клиент не переподключается', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const count = () => page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length);
+  await vi.waitFor(async () => expect(await count()).toBe(1));
+  await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // второй клиент вытесняет первого
+  await page.waitForTimeout(1200); // реальное время: пауза первой попытки 250 мс
+  expect(await count()).toBe(2);
   await page.close(); await h.close();
 }, 20_000);
 
