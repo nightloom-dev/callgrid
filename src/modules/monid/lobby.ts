@@ -73,6 +73,7 @@ export function createLobby(d: LobbyDeps) {
   const failover = (a: Active & { need: Need }) => knock(a.need, a.settle);
 
   async function runTool(a: Active & { need: Need }): Promise<void> {
+    if (a.ac) return; // повторный Admit — не второй run, даже если cap уже исчерпан холдом первого
     const { k, need } = a;
     const est = k.priceUsd;
     const t0 = Date.now();
@@ -80,7 +81,6 @@ export function createLobby(d: LobbyDeps) {
       leave(a, 'blocked', 0, 0, 0, 'blocked by cap');
       return failover(a);
     }
-    if (a.ac) return; // повторный Admit — не второй run
     a.ac = new AbortController();
     d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: 0 });
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
@@ -137,7 +137,7 @@ export function createLobby(d: LobbyDeps) {
     admit: (toolId: string) => { const a = tools.get(toolId); return a ? runTool(a) : Promise.resolve(); },
     deny(toolId: string) {
       const a = tools.get(toolId);
-      if (!a) return;
+      if (!a || a.ac) return; // работающий гасится только Kick
       a.need.denied = true; // альтернативы не стучатся — человек сказал «нет»
       leave(a, 'denied', 0, 0, 0, 'denied');
       a.settle(null);
