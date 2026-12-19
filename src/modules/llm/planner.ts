@@ -79,3 +79,12 @@ export async function plan(llm: LlmProvider, query: string, tileNames: string[] 
   }
   return null;
 }
+
+/** Прогрев на старте: TCP/TLS и компиляция схемы structured output на стороне API — первый «живой» запрос не платит за холодный старт (kqg.33). Ошибки глотаем. */
+export async function warmPlanner(llm: LlmProvider): Promise<void> {
+  try {
+    await llm.stream({ ...planRequest('прогрев'), maxTokens: 1 })[Symbol.asyncIterator]().next();
+  } catch {
+    // прогрев — best effort
+  }
+}
