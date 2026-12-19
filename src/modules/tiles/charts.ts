@@ -3,9 +3,8 @@ import type { TileProps } from '../../contracts/tiles.ts';
 import { tween } from './anim.ts';
 import { C, MIN_PX } from './tokens.ts';
 import type { Box } from './frame.ts';
-import { fitText } from './frame.ts';
+import { fitText, fmtNum } from './frame.ts';
 
-const fmt = (v: number): string => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 const PALETTE = [C.neutral, C.leader, C.outsider, '#F5C26B', '#B48CFF'];
 
 export function lineBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['LineChart'], key: string): void {
@@ -15,7 +14,7 @@ export function lineBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: 
   const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
   const last = vals[n - 1]!;
   const bw = 156; // бейдж дельты справа
-  fitText(ctx, `${fmt(Math.round(last * 10) / 10)}${p.unit ?? ''}`, b.x, b.y + 56, b.w - bw - 8, 72, 700, C.text);
+  fitText(ctx, fmtNum(Math.round(last * 10) / 10, p.unit), b.x, b.y + 56, b.w - bw - 8, 72, 700, C.text);
   if (p.delta) {
     // красный текст — C.outsiderText (AC-18); минус = аутсайдер
     const col = /^[-−]/.test(p.delta.trim()) ? C.outsiderText : C.leader;
@@ -55,7 +54,7 @@ export function donutBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p:
     a += d;
   });
   // число справа над легендой: в кольце (2*(R-th)-12 = 152 px) 72 px не помещается («$1,200»)
-  const center = p.center ?? (total > 0 ? fmt(Math.round(total * 10) / 10) : '');
+  const center = p.center ?? (total > 0 ? fmtNum(Math.round(total * 10) / 10) : '');
   const lx = cx + R + 28, lw = b.x + b.w - lx;
   fitText(ctx, center, lx, b.y + 60, lw, 72, 700, C.text);
   p.labels.slice(0, n).forEach((l, i) => {
