@@ -4,6 +4,7 @@ import { createSession } from './modules/brain/session.ts';
 import { createVoice } from './modules/brain/voice.ts';
 import { llmFromEnv } from './modules/llm/fake.ts';
 import { extractRows, mapArgs } from './modules/llm/extract.ts';
+import { generateUi } from './modules/llm/ui.ts';
 import { plan } from './modules/llm/planner.ts';
 import { monidFromEnv } from './modules/monid/fake.ts';
 import { createLobby } from './modules/monid/lobby.ts';
@@ -24,12 +25,14 @@ export function brainFor(llm: LlmProvider, monid: Monid) {
     emit,
     voice,
     plan: (q, names) => plan(llm, q, names),
-    generate: ({ query, plan: p, program, patch }) => llm.stream({
+    // brain о статусе впуска не знает в момент generate — все способности pending
+    generate: ({ query, plan: p, program, patch }) => generateUi(llm, {
       system: buildSystemPrompt([...new Set(p.needs.map((n) => n.capability))], patch),
-      user: `${query}\nПлан: ${JSON.stringify(p)}${patch ? `\nТекущая программа:\n${program}` : ''}`,
-      model: process.env.LLM_MODEL_UI,
-      maxTokens: 4000,
-    }),
+      query,
+      plan: p,
+      offered: p.needs.map((n) => ({ capability: n.capability, args: n.args, status: 'pending' as const })),
+      current: patch ? program : undefined,
+    }, 4000),
     makeLobby(send) {
       const lobby: ReturnType<typeof createLobby> = createLobby({
         monid, mapArgs: (a, sch) => mapArgs(llm, a, sch), extractRows: (c, o) => extractRows(llm, c, o), emit: send, perRunMaxUsd: PER_RUN_MAX_USD,
