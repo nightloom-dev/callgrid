@@ -18,8 +18,13 @@ export interface SessionDeps {
     deny(toolId: string, failed?: boolean): void | Promise<void>;
     kick(toolId: string): Promise<void>;
   };
-  makeHost(o: { emit(m: BrainToBody): void; toolProvider: () => Record<string, (args: Record<string, unknown>) => Promise<unknown>> }): {
+  makeHost(o: {
+    emit(m: BrainToBody): void; toolProvider: () => Record<string, (args: Record<string, unknown>) => Promise<unknown>>;
+    onTicker(lines: string[]): void;
+  }): {
     push(chunk: string): void; end(): void; beginPatch(): void; newProgram(): void;
+    /** Хост-плитка способности → `tool.bind`; нет свободной — undefined (инструмент транзитный). */
+    bind(toolId: string, capability: string): string | undefined;
     kick(key: string): void; mute(key: string, muted: boolean): void; answerPoll(key: string, option: string): void;
     readonly program: string;
   };
@@ -28,6 +33,8 @@ export interface SessionDeps {
   admitWaitMs?: number; // «или через 8 с» (§3.2)
   /** Mute Switchboard → режим `$0-only` (§5.8); связывает main.ts со spend (monid). */
   setZeroOnly?(on: boolean): void;
+  /** Режим и траты для плитки Switchboard (monid/spend.board). */
+  board?(): { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number };
   ttlMs?: number; // SESSION_TTL_S, по умолчанию 10 мин (§5.1)
   humanGoneMs?: number; // человек ушёл > 60 с
   maxRequests?: number; // 8
@@ -71,7 +78,15 @@ export function createSession(d: SessionDeps) {
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
   });
+  const knocked = new Map<string, string>(); // toolId → способность, пока инструмент жив
+  const unbound = new Set<string>(); // впущенные, которым хост-плитки ещё не нашлось (она появляется по ходу стрима)
+  const tryBind = () => {
+    for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) unbound.delete(id);
+  };
   const host = d.makeHost({
+    onTicker: (lines) => send({ t: 'tile.upsert', tile: { key: SWITCHBOARD, kind: 'MonidSwitchboard', partial: false, order: 0,
+      displayName: 'Monid Switchboard', role: 'operator',
+      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [], ticker: lines.slice(-3), llmTokensLastAction: 0, status: 'ready' } } }),
     emit(m) {
       emit(m);
       if (m.t === 'tile.remove') names.delete(m.key);
@@ -87,7 +102,11 @@ export function createSession(d: SessionDeps) {
     toolProvider: () => Object.fromEntries((['prices', 'opinions', 'weather', 'places', 'search'] as const).map((cap) =>
       [cap, async (a) => ({ rows: (await needs.get(cap === 'opinions' ? `${cap}:${a.source}` : cap)) ?? [] })])),
   });
-  const lobby = d.makeLobby(send);
+  const lobby = d.makeLobby((m) => {
+    if (m.t === 'tool.knock') knocked.set(m.toolId, m.capability);
+    else if (m.t === 'tool.leave') { knocked.delete(m.toolId); unbound.delete(m.toolId); } // транзитный уходит сам (лобби шлёт leave)
+    send(m);
+  });
 
   async function chatReceived(query: string): Promise<void> {
     if (ended()) return;
@@ -120,7 +139,7 @@ export function createSession(d: SessionDeps) {
       if (patch) host.beginPatch();
       try {
         for await (const c of d.generate({ query, plan, program: host.program, patch })) { if (dead) break; host.push(c); }
-      } finally { host.end(); }
+      } finally { host.end(); tryBind(); }
     } catch {
       chat('Не получилось, попробуйте ещё раз');
     } finally {
@@ -150,7 +169,11 @@ export function createSession(d: SessionDeps) {
           }
           break;
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
-        case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
+        case 'lobby.admitted':
+          admitted();
+          if (knocked.has(e.toolId)) { unbound.add(e.toolId); tryBind(); }
+          await lobby.admit(e.toolId);
+          break;
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'tile.muted':
           if (e.key === SWITCHBOARD) d.setZeroOnly?.(e.muted);

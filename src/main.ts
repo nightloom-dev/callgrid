@@ -33,6 +33,7 @@ export function brainFor(llm: LlmProvider, monid: Monid) {
     emit,
     voice,
     setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
+    board: spend.board,
     plan: (q, names) => plan(llm, q, names),
     // brain о статусе впуска не знает в момент generate — все способности pending
     generate: ({ query, plan: p, program, patch }) => generateUi(llm, {

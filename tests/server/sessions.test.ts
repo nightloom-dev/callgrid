@@ -58,7 +58,7 @@ it('events.jsonl: события дают действия §5.8', async () => {
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
     makeLobby: () => ({ need: async () => null, admit: async () => stub('admit')(), deny: stub('deny'), kick: async () => stub('kick')() }) as never,
-    makeHost: () => ({ push() {}, end() {}, beginPatch() {}, newProgram() {}, kick: stub('hostKick'), mute: stub('mute'), answerPoll: stub('poll'), program: '' }),
+    makeHost: () => ({ push() {}, bind: () => undefined, end() {}, beginPatch() {}, newProgram() {}, kick: stub('hostKick'), mute: stub('mute'), answerPoll: stub('poll'), program: '' }),
     setZeroOnly: (on) => calls.push(`zero:${on}`),
   });
   const rows = readFileSync(new URL('../../src/contracts/fixtures/events.jsonl', import.meta.url), 'utf8').split('\n').filter(Boolean);
@@ -79,7 +79,7 @@ it('Kick Switchboard → через 2 с реплика в чат; human.joined 
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
     makeLobby: () => ({}) as never,
-    makeHost: () => ({ push() {}, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
+    makeHost: () => ({ push() {}, bind: () => undefined, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
   });
   const h = { participantId: 'p', name: 'A', moderator: true };
   await sess.onEvent({ t: 'tile.kicked', ts: 1, key: 'switchboard', by: 'A' });
@@ -125,7 +125,7 @@ it('повторный human.left не оставляет старый тайм�
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
     makeLobby: () => ({}) as never,
-    makeHost: () => ({ push() {}, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
+    makeHost: () => ({ push() {}, bind: () => undefined, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
   });
   const h = { participantId: 'p', name: 'A', moderator: true };
   await sess.onEvent({ t: 'human.left', ts: 1, ...h });
