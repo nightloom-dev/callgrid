@@ -5,10 +5,11 @@
 // Бот = canvas 640x360 со счётчиком кадров, captureStream(15) -> loopback RTCPeerConnection (кодирование VP8 как у Jitsi).
 // Приёмная сторона в той же странице считает framesDecoded. ?n=<ботов>
 import { counterCanvas } from './counter.js';
+const ANIM = new URLSearchParams(location.search).get('anim') === '1';
 const N = Number(new URLSearchParams(location.search).get('n') ?? 1);
 const bots = [];
 for (let i = 0; i < N; i++) {
-  const canvas = counterCanvas(i);
+  const canvas = counterCanvas(i, ANIM);
   const tx = new RTCPeerConnection(), rx = new RTCPeerConnection();
   tx.onicecandidate = (e) => e.candidate && rx.addIceCandidate(e.candidate);
   rx.onicecandidate = (e) => e.candidate && tx.addIceCandidate(e.candidate);

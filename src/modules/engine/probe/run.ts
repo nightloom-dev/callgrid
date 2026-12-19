@@ -1,4 +1,5 @@
 // Спайки S1-S2 без Jitsi: node src/modules/engine/probe/run.ts [ботов=8] [секунд=60]
+// S8: третий аргумент `anim` - анимированные плитки, в итог идут замёрзшие окна и ряд CPU/RSS по 30 с
 // Против живого Jitsi (meet.jit.si, VM, стенд U1): ... run.ts --jitsi https://<host> --room <имя> [ботов=8] [секунд=60]
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import { jitsiConfig } from './jitsi-config.ts';
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { jitsi: { type: 'string' }, room: { type: 'string' } } });
 const n = Number(positionals[0] ?? 8);
 const secs = Number(positionals[1] ?? 60);
+const anim = positionals[2] === 'anim';
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 if (opt.jitsi && !opt.room) throw new Error('--jitsi требует --room <имя>');
 
@@ -36,7 +38,7 @@ if (opt.jitsi) {
     r.request().url().endsWith('/counter.js')
       ? r.fulfill({ contentType: 'text/javascript', body: read('./counter.js') })
       : r.fulfill({ contentType: 'text/html', body: read('./probe.html') }));
-  await page.goto(`http://localhost/?n=${n}`);
+  await page.goto(`http://localhost/?n=${n}${anim ? '&anim=1' : ''}`);
   await page.waitForFunction('window.ready === true');
 }
 await (await browser.newPage()).bringToFront(); // в headless не снимает фокус: состояние пишем в итог
@@ -68,14 +70,35 @@ const f0 = await frames();
 const c0 = await cpuSec();
 const t0 = Date.now();
 let peakMb = 0;
-for (let i = 0; i < (noBots ? 0 : secs); i++) {
+// окно 5 с: плитка замёрзла, если у неё < 5 декодированных кадров за окно (норма ~75)
+let frozenWindows = 0, minWindowFrames = Infinity, fw = await frames(), cw = c0, tw = t0;
+const frozenAt: { t: number; wall: number; w: number }[] = [];
+const series: { t: number; cpu: number; rssMb: number }[] = [];
+for (let i = 1; i <= (noBots ? 0 : secs); i++) {
   await new Promise((r) => setTimeout(r, 1000));
-  peakMb = Math.max(peakMb, rssMb(c0.root));
+  const rss = rssMb(c0.root);
+  peakMb = Math.max(peakMb, rss);
+  if (i % 5 === 0) {
+    const f = await frames();
+    const w = Math.min(...f.map((v, k) => v - (fw[k] ?? 0)));
+    minWindowFrames = Math.min(minWindowFrames, w);
+    if (w < 5) {
+      frozenWindows++;
+      frozenAt.push({ t: i, wall: +((Date.now() - t0) / 1000).toFixed(0), w });
+    }
+    fw = f;
+    if (i % 30 === 0) {
+      const c = await cpuSec();
+      series.push({ t: i, cpu: +((c.total - cw.total) / ((Date.now() - tw) / 1000)).toFixed(2), rssMb: Math.round(rss) });
+      cw = c;
+      tw = Date.now();
+    }
+  }
 }
 const dt = (Date.now() - t0) / 1000 || 1;
 const f1 = await frames();
 const c1 = await cpuSec();
 const fps = f1.map((f, i) => +((f - (f0[i] ?? 0)) / dt).toFixed(1));
 const report = joins && joins.map((j) => ({ ...j, ...(j.joined ? { fps: fps[j.bot] } : {}) }));
-console.log(JSON.stringify({ ...focus, bots: n, ...(report && { joined: joinedIdx.length, failed: n - joinedIdx.length, perBot: report }), secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
+console.log(JSON.stringify({ ...focus, bots: n, ...(report && { joined: joinedIdx.length, failed: n - joinedIdx.length, perBot: report }), secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb), frozenWindows, frozenAt, minWindowFrames, series }));
 await browser.close();
