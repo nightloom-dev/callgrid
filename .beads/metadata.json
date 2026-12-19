@@ -1,0 +1,10 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_server_host": "longhaul-vps",
+  "dolt_server_port": 3306,
+  "dolt_server_user": "naezo",
+  "dolt_database": "callgrid",
+  "project_id": "f854b469-46e2-4d39-b1f0-6a41e7f865f8"
+}
