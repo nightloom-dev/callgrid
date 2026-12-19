@@ -54,9 +54,9 @@ describe('spend cap (AC-15)', () => {
 });
 
 describe('lobby + spend', () => {
-  const mk = (spend: ReturnType<typeof createSpend>) => {
+  const mk = (spend: ReturnType<typeof createSpend>, monid = createFakeMonid()) => {
     const sent: { t: string; toolId?: string; priceUsd?: number; badge?: string }[] = [];
-    const lobby = createLobby({ monid: createFakeMonid(), mapArgs: async () => ({}),
+    const lobby = createLobby({ monid, mapArgs: async () => ({}),
       extractRows: async () => [{ day: 'Mon', tMax: 1, tMin: 0, summary: 's', evidence: 'x' }], emit: (m) => sent.push(m as never), canSpend: (e) => spend.canSpend(e),
       hold: (e) => spend.hold(e), settle: (e, c) => spend.settle(e, c), zeroOnly: () => spend.mode() === '$0-only', perRunMaxUsd: spend.limits.perRunMaxUsd });
     return { lobby, sent };
@@ -83,5 +83,20 @@ describe('lobby + spend', () => {
     await lobby.admit(sent.find((m) => m.t === 'tool.knock')!.toolId!);
     expect(spend.spent()).toBeGreaterThan(0);
     expect(spend.held()).toBe(0);
+  });
+  it('$0-only: бесплатный кандидат стучится и запускается', async () => {
+    const spend = createSpend(L, createDaily());
+    spend.setMuted(true);
+    const base = createFakeMonid();
+    const free = { ...(await base.discover('weather forecast'))[1]!, price: { type: 'PER_CALL', amount: { value: 0, currency: 'USD' } } };
+    const run = vi.fn(async () => ({ state: 'ok' as const, costUsd: 0, ms: 1, output: {} }));
+    const { lobby, sent } = mk(spend, { ...base, discover: async () => [free as never], inspect: async () => free as never, run });
+    const p = lobby.need('weather', { city: 'Lisbon', days: 3 }, 'weather forecast');
+    await vi.waitFor(() => expect(sent.some((m) => m.t === 'tool.knock')).toBe(true));
+    expect(sent.find((m) => m.t === 'tool.knock')?.priceUsd).toBe(0);
+    await lobby.admit(sent.find((m) => m.t === 'tool.knock')!.toolId!);
+    expect(await p).toHaveLength(1);
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(spend.spent()).toBe(0);
   });
 });
