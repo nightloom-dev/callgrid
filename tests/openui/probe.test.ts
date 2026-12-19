@@ -2,7 +2,7 @@
 import { createStreamingParser, generateSystemPrompt, mergeStatements, type ElementNode, type ToolSpec } from '@openuidev/lang-core';
 import { createRendererRuntime } from '@openuidev/lang-core/runtime';
 import { describe, expect, it } from 'vitest';
-import { library } from './library.js';
+import { library } from './library.ts';
 
 const PROGRAM = `root = Call([bars, sony, airpods, bose, reddit_toggle, verdict])
 $kicked = []
@@ -49,7 +49,7 @@ describe('S5 lang-core', () => {
   it('стрим по 20 символов: первая плитка до 50 % текста, ключи стабильны', () => {
     const p = createStreamingParser(library.toJSONSchema(), 'Call');
     let firstAt = -1;
-    const seen = new Map<string, string>(); // ключ → statementId, первый раз увиденный
+    const firstKey = new Map<string, string>(); // statementId → ключ, с которым плитка появилась
     for (let i = 0; i < PROGRAM.length; i += 20) {
       p.push(PROGRAM.slice(i, i + 20));
       const root = p.getResult().root;
@@ -57,8 +57,8 @@ describe('S5 lang-core', () => {
         if (firstAt < 0) firstAt = i + 20;
         if (t.statementId) {
           const k = key(t) ?? '';
-          expect(seen.get(k) ?? t.statementId).toBe(t.statementId);
-          seen.set(k, t.statementId);
+          expect(firstKey.get(t.statementId) ?? k).toBe(k);
+          firstKey.set(t.statementId, k);
         }
       }
     }
@@ -99,6 +99,8 @@ describe('S5 lang-core', () => {
     rt.commit();
     expect(bars().props.labels).toEqual([]); // defaults до ответа
 
+    await new Promise((r) => setImmediate(r)); // уведомления от mount/commit и opinions уже ушли
+    const n0 = notified;
     resolvePrices({
       rows: [
         { item: 'Sony XM5', price: 300 },
@@ -106,7 +108,7 @@ describe('S5 lang-core', () => {
         { item: 'Bose QC Ultra', price: 429 },
       ],
     });
-    await expect.poll(() => notified).toBeGreaterThan(0);
+    await expect.poll(() => notified).toBeGreaterThan(n0);
     await expect.poll(() => (bars().props.labels as string[]).length).toBe(3);
     // @Rank: score = sentiment (reddit включён), sony первым
     expect(bars().props.labels).toEqual(['Sony XM5', 'Bose QC Ultra', 'AirPods Max']);

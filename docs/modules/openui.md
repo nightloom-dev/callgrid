@@ -39,5 +39,4 @@
   аргумент на месте** — общий экземпляр `z.string()` для других props получит `$binding<string>` в сигнатурах. Для каждого
   биндинга создавать свежий `z.xxx()`.
 - Плитки: `root.props.tiles` — массив `ElementNode`; неразрешённые ссылки выпадают из массива (hoisting).
-- Телеметрия postinstall: `OPENUI_TELEMETRY_DISABLED=1`.
-- `zod` — peer-зависимость, её нужно добавить в deps.allow вместе с lang-core (ADR-0005).
+- Телеметрия postinstall: `DO_NOT_TRACK=1` (выбор ADR-0005; `OPENUI_TELEMETRY_DISABLED=1` тоже работает).
