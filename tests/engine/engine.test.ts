@@ -301,8 +301,9 @@ it('tile.remove привязанной плитки и tool.leave выводят
   h.send('s1', { t: 'tile.remove', ts: 1, key: 'bars', reason: 'program' });
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1']), { timeout: 5000 });
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ toolId: 't1' }]));
-  h.send('s1', { t: 'tool.leave', ts: 1, toolId: 't2', badge: '$0.00' });
-  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1', 'leave t2']));
+  h.send('s1', { t: 'tool.leave', ts: 1, toolId: 't2', badge: '$0.00 · empty' });
+  expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1']); // бейдж показывается, бот ещё на месте
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave t1', 'leave t2']), { timeout: 2000 }); // и уходит ≤ 2 с
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'metrics').length).toBeGreaterThan(0), { timeout: 5000 });
   const m = evs.find((e) => e.t === 'metrics') as { frameMs?: number };
   expect(m.frameMs).toBeGreaterThanOrEqual(0);

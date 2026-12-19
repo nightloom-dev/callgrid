@@ -57,7 +57,7 @@ export interface EngineDeps {
 }
 
 /** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
-interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean }
+interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean; badge?: string }
 interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; dirty: boolean; exiting?: boolean; bot?: Promise<Bot | undefined>; voice?: Voice; talking?: boolean }
 
 const FRAME_MS = 1000 / 15;
@@ -66,10 +66,16 @@ const BUFFER_MAX = 200; // события за время обрыва; стар
 const EXIT_MS = 650; // «👋» ≤ 600 мс (SPEC §6.3) + запас на последний кадр
 
 const REJOIN_MS = 2000;
+const BADGE_MS = 1500; // бейдж итога на камере инструмента до выхода: ≤ 2 с (SPEC §4.2)
 
 function drawPrice(ctx: CanvasRenderingContext2D, name: string): void {
   ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
   ctx.fillStyle = '#fff'; ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, 320, 190);
+}
+
+function drawBadge(ctx: CanvasRenderingContext2D, text: string): void {
+  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 140, 640, 80);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(text, 320, 195);
 }
 
 export function startEngine(d: EngineDeps): () => void {
@@ -211,9 +217,15 @@ export function startEngine(d: EngineDeps): () => void {
     }, EXIT_MS);
   }
 
-  function leaveTool(toolId: string): void {
+  function leaveTool(toolId: string, badge?: string): void {
     const t = tools.get(toolId);
     if (!t) return;
+    if (badge) { // покажем бейдж, потом уйдём; повторный leave не множит таймеры
+      if (t.badge) return;
+      t.badge = badge;
+      setTimeout(() => leaveTool(toolId), BADGE_MS);
+      return;
+    }
     tools.delete(toolId);
     void t.bot.leave().then(() => send({ t: 'bot.left', toolId, participantId: t.bot.participantId }), () => undefined);
   }
@@ -277,7 +289,7 @@ export function startEngine(d: EngineDeps): () => void {
       if (!d.join || operatorReady) send({ t: 'engine.ready', sessionId: d.sessionId });
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
-    else if (m.t === 'tool.leave') leaveTool(m.toolId);
+    else if (m.t === 'tool.leave') leaveTool(m.toolId, m.badge);
     else if (m.t === 'speak') void entries.get(m.key)?.bot?.then((b) => b?.voice?.speak(m.audioUrl)).catch((err) => console.error('speak failed', m.key, err));
     else if (m.t === 'speak.stop') void entries.get(m.key)?.bot?.then((b) => b?.voice?.stop());
     else if (m.t === 'tile.upsert') upsert(m.tile);
@@ -326,6 +338,7 @@ export function startEngine(d: EngineDeps): () => void {
       const spec = entries.get(t.key)?.spec;
       const r = spec && d.renderers[spec.kind] as TileRenderer | undefined;
       if (spec && r) r.draw(t.ctx, spec, now); else if (spec) drawGeneric(t.ctx, spec); else drawPrice(t.ctx, t.name);
+      if (t.badge) drawBadge(t.ctx, t.badge);
     }
     if (drawn) { frameMs = Math.max(frameMs, performance.now() - t0); frames++; }
     if (lastEvent && drawn) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; }
