@@ -17,7 +17,7 @@ outputs), `ws` (WS-сервер; в Node только клиент). Dev: `@type
 
 Не зависимости: `lib-jitsi-meet` (грузится с сервера Jitsi), JWT (`node:crypto` HS256/RS256), Monid
 (`fetch`), HTTP (`node:http`), `.env` (`node --env-file`). Телеметрия lang-core выключена `DO_NOT_TRACK=1`
-(CI, `.env.example`; CONFLICTS R-25). `playwright-core` — ADR-0006 (launcher), react-lang — ADR-0007 по S5.
+(CI, `.env.example`; CONFLICTS R-25). `playwright-core` — отдельный ADR (launcher), react-lang — отдельный ADR по S5.
 
 ## Последствия
 
