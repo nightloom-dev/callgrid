@@ -1,6 +1,17 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/main.ts", "src/engine.ts", "src/modules/engine/probe/*.ts", "scripts/build.mjs", "src/modules/*/index.ts", "src/contracts/index.ts", "tests/**/*.ts"],
-  "project": ["src/**/*.ts", "tests/**/*.ts"],
-  "ignoreDependencies": ["jscpd", "@openuidev/lang-core", "zod", "@anthropic-ai/sdk", "ws", "@types/ws"]
+  "entry": [
+    "src/engine.ts",
+    "src/modules/engine/probe/*.ts",
+    "src/modules/*/index.ts",
+    "src/contracts/index.ts",
+    "tests/**/*.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "ignoreDependencies": [
+    "jscpd"
+  ]
 }
