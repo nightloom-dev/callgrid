@@ -181,10 +181,13 @@ export function startEngine(d: EngineDeps): () => void {
   }
 
   function toolStatus(m: Extract<BrainToBody, { t: 'tool.status' }>): void {
-    const e = entries.get(tools.get(m.toolId)?.key ?? `tool:${m.toolId}`);
-    if (!e || e.spec.kind !== 'Tool') return;
-    e.spec = { ...e.spec, props: { ...e.spec.props, state: m.state, ...(m.badge === undefined ? {} : { badge: m.badge }) } };
-    lastEvent = performance.now();
+    // плитка tool:<id> и (после bind) плитка привязанного ключа: статус не теряется
+    for (const key of new Set([`tool:${m.toolId}`, tools.get(m.toolId)?.key])) {
+      const e = key === undefined ? undefined : entries.get(key);
+      if (!e || e.spec.kind !== 'Tool') continue;
+      e.spec = { ...e.spec, props: { ...e.spec.props, state: m.state, ...(m.badge === undefined ? {} : { badge: m.badge }) } };
+      lastEvent = performance.now();
+    }
   }
 
   function onMessage(raw: string): void {
@@ -213,8 +216,9 @@ export function startEngine(d: EngineDeps): () => void {
     ws = new WebSocket(d.url);
     ws.onopen = () => { attempt = 0; for (const raw of pending.splice(0)) ws.send(raw); };
     ws.onmessage = (ev) => onMessage(ev.data as string);
-    ws.onclose = () => {
-      if (!stopped) reconnect = setTimeout(connect, RECONNECT_MS[Math.min(attempt++, RECONNECT_MS.length - 1)]);
+    ws.onclose = (ev) => {
+      // 4000 'replaced': сервер принял другого клиента сессии — не выбиваем его в ответ
+      if (!stopped && ev.code !== 4000) reconnect = setTimeout(connect, RECONNECT_MS[Math.min(attempt++, RECONNECT_MS.length - 1)]);
     };
   }
   connect();

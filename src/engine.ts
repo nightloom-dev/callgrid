@@ -2,6 +2,7 @@
 import { tileRenderers, loadFonts, startExit, forget } from './modules/tiles/index.ts';
 import { startEngine } from './modules/engine/core.ts';
 import type { Bot } from './modules/engine/core.ts';
+import { loadScript } from './modules/engine/load-script.ts';
 import { createPool } from './modules/engine/pool.ts';
 import { joinAsCanvasBot, knockAsTool, openConnection } from './modules/engine/probe/jitsi-join.ts';
 import { wrapConference } from './modules/engine/jitsi-bot.ts';
@@ -24,11 +25,6 @@ container.style.cssText = mirror
 
 // шрифты не обязательны для работы: без них — sans-serif
 await loadFonts().catch(() => undefined);
-
-const loadScript = (src: string) => new Promise<void>((ok, fail) => {
-  const s = Object.assign(document.createElement('script'), { src, onload: () => ok(), onerror: () => fail(new Error(`load ${src}`)) });
-  document.head.append(s);
-});
 
 const POOL_SIZE = 8; // view-боты (SPEC §6.1)
 let pool: ReturnType<typeof createPool> | undefined;

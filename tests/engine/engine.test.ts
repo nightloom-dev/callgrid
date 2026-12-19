@@ -46,7 +46,7 @@ beforeAll(async () => {
         say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
-      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
+      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
         container: document.body.appendChild(document.createElement('main')),
         join: async ({ spec }) => {
           log.push('join ' + spec.key);
@@ -178,6 +178,40 @@ it('обрыв WS → переподключение без потери пли�
   expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // боты не пересоздавались
   expect(await page.locator('canvas').count()).toBe(canvases);
   expect(evs.filter((e) => e.t === 'bot.left')).toEqual([]);
+  await page.close(); await h.close();
+}, 20_000);
+
+const toolTile = (state: 'running'): BrainToBody => ({ t: 'tile.upsert' as const, ts: 1, tile: { key: 'tool:t1', kind: 'Tool' as const, partial: false, order: 9, displayName: 'T1', role: 'tool' as const,
+  props: { name: 'T1', capability: 'c', priceUsd: 0.001, state } } });
+const init = fast.find((r) => (r.msg as BrainToBody).t === 'session.init')!.msg as BrainToBody;
+
+it('tool.status доходит до плитки tool:<id> и после tool.bind', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const state = () => page.evaluate(() => (window as unknown as { states?: Record<string, string> }).states?.['tool:t1']);
+  await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
+  h.send('s1', { t: 'tool.knock', ts: 1, toolId: 't1', capability: 'c', displayName: 'T1 · $0.0010', priceUsd: 0.001, p50Ms: 1 });
+  h.send('s1', toolTile('running'));
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.admitted')).toBe(true));
+  h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'other' });
+  h.send('s1', { t: 'tool.status', ts: 1, toolId: 't1', state: 'done', badge: '✓' });
+  await vi.waitFor(async () => expect(await state()).toBe('done'));
+  await page.close(); await h.close();
+}, 20_000);
+
+it('сокет закрыт кодом 4000 replaced → клиент не переподключается', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  const count = () => page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length);
+  await vi.waitFor(async () => expect(await count()).toBe(1));
+  await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // второй клиент вытесняет первого
+  await page.waitForTimeout(1200); // реальное время: пауза первой попытки 250 мс
+  expect(await count()).toBe(2);
   await page.close(); await h.close();
 }, 20_000);
 

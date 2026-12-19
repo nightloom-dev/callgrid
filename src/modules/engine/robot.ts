@@ -1,6 +1,7 @@
 // Robot-модератор для e2e-live (SPEC §6.1, §4.4): lib-jitsi-meet с JWT модератора, Admit/Deny/Mute/Kick по команде теста.
 // Страница `robot.html` кладёт `window.robot`; логика без глобалов Jitsi (J приходит снаружи) — проверяется на фейке.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { loadScript } from './load-script.ts';
 import { jitsiConfig } from './probe/jitsi-config.ts';
 import { openConnection } from './probe/jitsi-join.ts';
 
@@ -43,9 +44,8 @@ export function makeRobot(J: any, conf: any): Robot {
 declare const JitsiMeetJS: any;
 
 /** Загружает lib-jitsi-meet, входит модератором (без видео и аудио) и отдаёт Robot. */
-export async function startRobot(a: { libUrl: string; room: string; jwt: string; name: string }): Promise<Robot> {
-  await new Promise<void>((ok, fail) => document.head.append(Object.assign(document.createElement('script'),
-    { src: a.libUrl, onload: () => ok(), onerror: () => fail(new Error(`load ${a.libUrl}`)) })));
+async function startRobot(a: { libUrl: string; room: string; jwt: string; name: string }): Promise<Robot> {
+  await loadScript(a.libUrl);
   const cfg = jitsiConfig(new URL(a.libUrl).origin, a.room);
   const conf = (await openConnection({ ...cfg, jwt: a.jwt })).initJitsiConference(a.room, { p2p: { enabled: false } });
   conf.setDisplayName(a.name);
