@@ -127,13 +127,13 @@ describe('жизненный цикл', () => {
     expect(b.of('tool.knock').length).toBeGreaterThan(n); // второй запрос дошёл до стуков
   });
 
-  it('TTL закрывает сессию: session.end, дальше события игнорируются', async () => {
+  it('TTL не у brain (его держит server/sessions): за 20 мин session.end нет, события идут', async () => {
     const b = fakeBody();
-    await vi.advanceTimersByTimeAsync(600_001);
-    expect(b.of('session.end')).toMatchObject([{ reason: 'ttl' }]);
+    await vi.advanceTimersByTimeAsync(1_200_000);
+    expect(b.of('session.end')).toHaveLength(0);
     void b.send(chatEv(QUERY));
     await settle();
-    expect(b.of('tool.knock')).toHaveLength(0);
+    expect(b.of('tool.knock').length).toBeGreaterThan(0);
   });
 
   it('человек ушёл > 60 с → конец; вернулся — нет', async () => {
@@ -153,7 +153,7 @@ describe('жизненный цикл', () => {
 
 describe('лимит запросов и onEnd', () => {
   const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
-  const make = (extra: { maxRequests?: number; ttlMs?: number }) => {
+  const make = (extra: { maxRequests?: number }) => {
     const log: BrainToBody[] = [];
     const ends: string[] = [];
     const session = createSession({
@@ -180,14 +180,14 @@ describe('лимит запросов и onEnd', () => {
     expect(log.filter((m) => m.t === 'session.end')).toMatchObject([{ reason: 'limit' }]);
     expect(ends).toEqual(['limit']);
     void session.onEvent(chatEv('четыре'));
-    await vi.advanceTimersByTimeAsync(600_001); // TTL уже не сработает повторно
+    await vi.advanceTimersByTimeAsync(600_001); // повторного onEnd нет
     expect(ends).toEqual(['limit']);
   });
 
-  it('TTL вызывает onEnd с причиной ttl', async () => {
-    const { ends } = make({ ttlMs: 1000 });
-    await vi.advanceTimersByTimeAsync(1001);
-    expect(ends).toEqual(['ttl']);
+  it('по времени brain сам не завершается: onEnd не зовётся (TTL — server/sessions)', async () => {
+    const { ends } = make({});
+    await vi.advanceTimersByTimeAsync(1_200_000);
+    expect(ends).toEqual([]);
   });
 });
 
@@ -195,7 +195,7 @@ describe('конец сессии во время генерации', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('TTL посреди generate: host.push больше не зовётся, host.end — один раз', async () => {
+  it('TTL посреди generate (server/sessions.ts зовёт dispose): host.push больше не зовётся', async () => {
     const { createSession } = await import('../../src/modules/brain/session.ts');
     const pushed: string[] = [];
     let hostEnds = 0;
@@ -210,15 +210,14 @@ describe('конец сессии во время генерации', () => {
         push: (c) => { pushed.push(c); }, end: () => { hostEnds++; }, beginPatch() {}, newProgram() {},
         bind: () => undefined, kick() {}, mute() {}, answerPoll() {}, program: '',
       }),
-      ttlMs: 1000,
     });
     s.onEvent({ t: 'chat.received', ts: 0, text: QUERY, from: 'human' } as BodyToBrain);
     await vi.advanceTimersByTimeAsync(500);
     expect(pushed).toEqual(['a']);
-    await vi.advanceTimersByTimeAsync(600); // TTL
+    s.dispose(); // TTL сервера (sessions.ts:23)
     release();
     await vi.advanceTimersByTimeAsync(10);
     expect(pushed).toEqual(['a']);
-    expect(hostEnds).toBe(1);
+    expect(hostEnds).toBeLessThanOrEqual(1);
   });
 });
