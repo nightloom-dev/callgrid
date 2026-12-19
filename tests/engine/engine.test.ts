@@ -1,5 +1,6 @@
-// Ядро движка в настоящем Chromium против настоящего server (--replay scenario-a, время сжато); Jitsi заменён фейком входа.
-// Без Chromium (CI ставит его только для e2e) тест пропускается; путь — CHROMIUM_PATH.
+// Ядро движка против настоящего server (--replay scenario-a, время сжато): боты — в Chromium с фейком входа вместо Jitsi,
+// mirror — настоящий dist/engine.html. Тесты в Chromium без него пропускаются (путь — CHROMIUM_PATH); проверки статики идут и без него.
+import { request } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,12 +24,13 @@ let browser: Browser | undefined;
 let hub: Hub;
 let realHub: Hub;
 const events: BodyToBrain[] = [];
+const mirrorEvents: BodyToBrain[] = [];
 beforeAll(async () => {
   writeFileSync(join(out, 'engine.html'), '<!doctype html><script type="module" src="/engine.js"></script>');
   hub = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => events.push(m) });
   // настоящий бандл: dist/engine.html из scripts/build.mjs
   execFileSync('node', ['scripts/build.mjs'], { cwd: root });
-  realHub = await startServer({ port: 0, staticDir: `${root}dist`, assetsDir: `${root}assets`, replay: fast, journal: () => undefined });
+  realHub = await startServer({ port: 0, staticDir: `${root}dist`, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => mirrorEvents.push(m) });
   try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch { return; }
   // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
   await build({
@@ -73,16 +75,26 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   await page.close();
 });
 
-it('mirror: настоящий dist/engine.html?mirror=1 без session показывает плитки без входа ботов', async (ctx) => {
+it('mirror: настоящий dist/engine.html?mirror=1 без session показывает плитки и не входит ботами', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   await page.goto(`http://localhost:${realHub.port}/engine.html?mirror=1`);
-  await vi.waitFor(async () => expect(await page.locator('canvas').count()).toBeGreaterThanOrEqual(3), { timeout: 10_000 });
+  await vi.waitFor(async () => expect(await page.locator('canvas').count()).toBeGreaterThanOrEqual(3), { timeout: 4_000 });
+  expect(mirrorEvents.map((e) => e.t)).toContain('engine.ready');
+  expect(mirrorEvents.filter((e) => e.t === 'bot.joined')).toEqual([]);
   await page.close();
-});
+}, 15_000);
 
 it('шрифты плиток отдаются сервером по пути loadFonts как font/woff2', async () => {
   const r = await fetch(`http://localhost:${hub.port}/assets/fonts/inter-latin-700-normal.woff2`);
   expect([r.status, r.headers.get('content-type')]).toEqual([200, 'font/woff2']);
-  expect((await fetch(`http://localhost:${hub.port}/assets/../package.json`)).status).toBe(404);
+});
+
+// сырой http.request: fetch сам нормализует `..` и скрыл бы обход
+const rawStatus = (path: string) => new Promise<number>((ok, fail) => {
+  request({ port: hub.port, path }, (r) => { r.resume(); ok(r.statusCode ?? 0); }).on('error', fail).end();
+});
+it('/assets/ не выпускает за пределы каталога', async () => {
+  expect(await rawStatus('/assets/..%2feslint.config.js')).toBe(404);
+  expect(await rawStatus('/assets/../eslint.config.js')).toBe(404);
 });
