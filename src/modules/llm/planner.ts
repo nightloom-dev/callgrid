@@ -1,21 +1,16 @@
 // Planner (SPEC §5.2): один вызов LLM_MODEL_FAST со structured output; невалидный ответ → один повтор.
+import { type Capability, type CapabilityArgs, type Plan, parsePlan } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
 
-const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as const;
-type Capability = (typeof CAPABILITIES)[number];
+export type { Plan };
 
-export interface Plan {
-  mode: 'new' | 'patch';
-  domain: 'compare' | 'plan' | 'other';
-  title: string;
-  needs: { capability: Capability; args: object; discover: string; why: string }[];
-  items?: string[];
-}
+const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as const satisfies readonly Capability[];
 
 const str = { type: 'string' };
 const strs = { type: 'array', items: str };
 // args по способности — входы SPEC §5.5
-const ARGS: Record<Capability, Record<string, object>> = {
+// ключи args привязаны к CapabilityArgs типом: дрейф контракта не скомпилируется
+const ARGS: { [C in Capability]: Record<keyof CapabilityArgs[C], object> } = {
   prices: { items: strs },
   opinions: { items: strs, source: { enum: ['reddit', 'youtube', 'web'] } },
   weather: { city: str, days: { type: 'integer' } },
@@ -63,18 +58,6 @@ needs — ≤ 4 способности, нужные для ответа; discov
 Способности:
 ${CAPABILITIES.map((c) => `- ${c}: ${DESCRIPTIONS[c]}`).join('\n')}`;
 
-function validate(p: unknown): Plan {
-  const o = p as Plan;
-  const ok =
-    ['new', 'patch'].includes(o?.mode) && ['compare', 'plan', 'other'].includes(o.domain) &&
-    typeof o.title === 'string' && Array.isArray(o.needs) && o.needs.length <= 4 &&
-    o.needs.every((n) => CAPABILITIES.includes(n.capability) && typeof n.args === 'object' && n.args !== null &&
-      typeof n.discover === 'string' && typeof n.why === 'string') &&
-    (o.items === undefined || (Array.isArray(o.items) && o.items.every((s) => typeof s === 'string')));
-  if (!ok) throw new Error('plan: invalid shape');
-  return o;
-}
-
 export const planRequest = (query: string, tileNames: string[] = []) => ({
   system: SYSTEM,
   user: `Запрос: ${query}\nТекущие плитки: ${tileNames.length ? tileNames.join(', ') : 'нет'}`,
@@ -88,7 +71,8 @@ export async function plan(llm: LlmProvider, query: string, tileNames: string[] 
     try {
       let text = '';
       for await (const c of llm.stream(req)) text += c;
-      return validate(JSON.parse(text));
+      const r = parsePlan(JSON.parse(text));
+      if (r.ok) return r.msg;
     } catch {
       // повтор
     }
