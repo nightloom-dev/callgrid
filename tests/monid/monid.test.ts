@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createMonid, estimatePrice, knockData, pickCandidates } from '../../src/modules/monid/client.ts';
+import type { DiscoverItem } from '../../src/modules/monid/client.ts';
+import { createFakeMonid, monidFromEnv } from '../../src/modules/monid/fake.ts';
+
+const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../fixtures/monid/${n}.json`, import.meta.url), 'utf8'));
+const res = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const item = (provider: string, v: number, score: number, status = 'healthy', type: 'PER_CALL' | 'PER_RESULT' = 'PER_CALL'): DiscoverItem =>
+  ({ provider, endpoint: '/x', price: { type, amount: { value: v, currency: 'USD' } }, score, metrics: { status } });
+
+describe('цены и кандидаты', () => {
+  it('estimatePrice: PER_CALL, PER_RESULT×limit+flatFee, TIERED→default', () => {
+    expect(estimatePrice(item('a', 0.002, 1).price)).toBe(0.002);
+    expect(estimatePrice({ ...item('a', 0.001, 1, 'healthy', 'PER_RESULT').price, flatFee: { value: 0.005 } })).toBeCloseTo(0.015);
+    const tiered = fx('discover-web-search').results.find((r: DiscoverItem) => r.price.type === 'TIERED');
+    expect(estimatePrice(tiered.price)).toBe(tiered.price.default.amount.value);
+  });
+
+  it('на каждую из 5 фраз S7 — 3–4+ кандидата, первичный — самый дешёвый среди лучших', () => {
+    for (const n of ['product-prices-comparison', 'reddit-opinions-discussions', 'weather-forecast', 'places-nearby-restaurants', 'web-search']) {
+      const items = fx(`discover-${n}`).results as DiscoverItem[];
+      const c = pickCandidates(items, 0.01);
+      expect(c.length).toBeGreaterThanOrEqual(3);
+      expect(c.length).toBeLessThanOrEqual(5);
+      const top4 = items.filter((i) => i.metrics?.status !== 'outage').slice(0, 4).map((i) => estimatePrice(i.price));
+      expect(estimatePrice(c[0]!.price)).toBeLessThanOrEqual(Math.min(...top4));
+    }
+  });
+
+  it('отбрасывает outage и цену > PER_RUN_MAX×10; премиум ≥10× и выше по score стучится', () => {
+    const items = [item('cheap', 0.001, 0.5), item('dead', 0.001, 0.9, 'outage'), item('huge', 0.2, 0.95), item('prem', 0.02, 0.8)];
+    const c = pickCandidates(items, 0.01).map((i) => i.provider);
+    expect(c).not.toContain('dead');
+    expect(c).not.toContain('huge');
+    expect(c).toEqual(['cheap', 'prem']);
+  });
+
+  it('displayName: эмодзи, имя, цена 4 знака, p50', () => {
+    const c = fx('discover-weather-forecast').results.find((r: DiscoverItem) => r.provider === 'crawl4ai');
+    const k = knockData('weather', c);
+    expect(k.displayName).toMatch(/^⛅ Crawl4AI · \$0\.00(09|10) · ~2\.6s$/);
+    expect(k.priceUsd).toBeCloseTo(0.00095);
+  });
+});
+
+describe('fake-monid читает fixtures', () => {
+  it('discover → inspect → run → баланс; пустой и ошибочный', async () => {
+    const m = createFakeMonid();
+    const found = await m.discover('weather forecast Lisbon', 3);
+    expect(found).toHaveLength(3);
+    const ins = await m.inspect('crawl4ai', '/open-meteo/forecast');
+    expect(ins.price.amount.value).toBe(0.00095);
+    expect((await m.run({ provider: 'crawl4ai', endpoint: '/open-meteo/forecast', input: {}, maxCost: 0.002, idempotencyKey: 'k' })).state).toBe('ok');
+    expect((await m.run({ provider: 'sft', endpoint: '/free/reddit/comments', input: {}, maxCost: 0.002, idempotencyKey: 'k' })).state).toBe('empty');
+    expect((await m.run({ provider: 'scrapecreators', endpoint: '/reddit/search', input: {}, maxCost: 0.0001, idempotencyKey: 'k' })).error).toBe('MAX_COST_EXCEEDED');
+    expect((await m.balance()).balance).toBe(1);
+  });
+
+  it('--fake-monid запрещён в проде', () => {
+    expect(() => monidFromEnv(['--fake-monid'], { NODE_ENV: 'production' })).toThrow();
+    expect(monidFromEnv(['--fake-monid'], {})).toBeTruthy();
+  });
+});
+
+describe('клиент на fetch (фикстуры вместо сети)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('discover/inspect/balance: Bearer и тела запросов', async () => {
+    const f = vi.fn(async (url: string) => res(200, url.endsWith('/discover') ? fx('discover-web-search')
+      : url.endsWith('/inspect') ? fx('inspect-crawl4ai-open-meteo') : fx('wallet-balance')));
+    const m = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch });
+    expect((await m.discover('web search')).length).toBeGreaterThan(2);
+    expect((await m.inspect('crawl4ai', '/open-meteo/forecast')).provider).toBe('crawl4ai');
+    expect(await m.balance()).toEqual({ balance: 1, held: 0 });
+    const init = (f.mock.calls[0] as unknown[])[1] as RequestInit;
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer k');
+    expect(JSON.parse(init.body as string)).toEqual({ query: 'web search', limit: 8 });
+  });
+
+  const runArgs = { provider: 'scrapecreators', endpoint: '/reddit/search', input: { queryParams: { query: 'x' } }, maxCost: 0.0023, idempotencyKey: 'tool-1' };
+
+  it('sync 200: ok, фактический cost, Idempotency-Key', async () => {
+    const f = vi.fn(async () => res(200, fx('run-reddit-search')));
+    const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
+    expect(o).toMatchObject({ state: 'ok', costUsd: 0.00188 });
+    expect(((f.mock.calls[0] as unknown[])[1] as RequestInit).headers).toMatchObject({ 'Idempotency-Key': 'tool-1' });
+  });
+
+  it('пустой: платный (cost>0) и бесплатный 404 — оба empty, cost фактический', async () => {
+    for (const [n, cost] of [['run-reddit-empty', 0.00188], ['run-free-reddit-404', 0]] as const) {
+      const f = async () => res(200, fx(n));
+      const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
+      expect(o).toMatchObject({ state: o.state, costUsd: cost });
+    }
+  });
+
+  it('MAX_COST_EXCEEDED (400) → failed, cost 0', async () => {
+    const f = async () => res(400, fx('run-maxcost-exceeded'));
+    const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
+    expect(o).toMatchObject({ state: 'failed', costUsd: 0, error: 'MAX_COST_EXCEEDED' });
+  });
+
+  it('async 202: опрос каждые 500 мс до COMPLETED', async () => {
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return res(202, { runId: 'r1', status: 'RUNNING' });
+      return f.mock.calls.length < 4 ? res(200, { runId: 'r1', status: 'RUNNING' }) : res(200, fx('run-reddit-search'));
+    });
+    const p = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(await p).toMatchObject({ state: 'ok', costUsd: 0.00188 });
+    expect(f.mock.calls.filter(([u]) => String(u).endsWith('/runs/r1'))).toHaveLength(3);
+  });
+
+  it('таймаут 12 с: stop по runId, state timeout', async () => {
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/stop')) return res(200, { status: 'STOPPED' });
+      if (init?.method === 'POST') return res(202, { runId: 'r2', status: 'RUNNING' });
+      return res(200, { runId: 'r2', status: 'RUNNING' });
+    });
+    const p = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
+    await vi.advanceTimersByTimeAsync(11_900);
+    expect(f.mock.calls.some(([u]) => String(u).endsWith('/stop'))).toBe(false);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await p).toMatchObject({ state: 'timeout', costUsd: 0 });
+    expect(f.mock.calls.some(([u]) => String(u).endsWith('/runs/r2/stop'))).toBe(true);
+  });
+});
