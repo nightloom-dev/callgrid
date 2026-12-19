@@ -24,7 +24,8 @@ const freePort = () => new Promise<number>((ok) => {
   const s = createServer().listen(0, () => { const { port } = s.address() as { port: number }; s.close(() => ok(port)); });
 });
 
-export function stand(monid = '--fake-monid') {
+/** `monid` — флаг фейка Monid (`--fake-monid=<сценарий>`); `llm: false` — живой LLM; `env` — доп. переменные сервера (лимиты §5.4). */
+export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?: string; llm?: boolean; env?: Record<string, string> } = {}) {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
   let port = 0; // свободный порт от ОС: не сталкиваются ни воркеры Playwright, ни параллельные прогоны
@@ -34,8 +35,8 @@ export function stand(monid = '--fake-monid') {
 
   test.beforeAll(async () => {
     port = await freePort();
-    server = spawn(process.execPath, ['src/main.ts', '--fake-llm', monid], {
-      env: { ...process.env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
+    server = spawn(process.execPath, ['src/main.ts', ...(llm ? ['--fake-llm'] : []), monid], {
+      env: { ...process.env, ...env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
     links = await new Promise((ok, fail) => {
