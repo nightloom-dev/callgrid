@@ -3,6 +3,8 @@ import type { TileRenderer, TileRendererMap } from '../../contracts/ports.ts';
 import { barBody } from './bar.ts';
 import { cardBody, fitCardWords } from './card.ts';
 import { drawFrame } from './frame.ts';
+import { itineraryBody } from './itinerary.ts';
+import { mapBody } from './map.ts';
 import { switchboardBody } from './switchboard.ts';
 import { toolBody } from './tool.ts';
 import { toggleBody } from './toggle.ts';
@@ -29,6 +31,13 @@ const card: TileRenderer<'ComparisonCard'> = {
   },
 };
 
+const mapView: TileRenderer<'MapView'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => mapBody(c, b, n, s.props, s.key)),
+};
+const itinerary: TileRenderer<'Itinerary'> = {
+  draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => itineraryBody(c, b, n, s.props, s.key)),
+};
+
 const filterToggle: TileRenderer<'FilterToggle'> = {
   draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.label, s.props.speech ?? '', (c, b, n) => toggleBody(c, b, n, s.props, s.key)),
 };
@@ -40,4 +49,4 @@ const radar: TileRenderer<'Radar'> = {
 };
 
 /** Остальные виды — задачи U11+. */
-export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar } satisfies Partial<TileRendererMap>;
+export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar, MapView: mapView, Itinerary: itinerary } satisfies Partial<TileRendererMap>;
