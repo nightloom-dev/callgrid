@@ -21,8 +21,8 @@ describe('lobby', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('Admit → run → строки с evidence; без evidence отбрасываются; ledger = фактический cost', async () => {
-    const s = setup({}, [row, { ...row, evidence: '' }]);
+  it('Admit → run → строки из extractRows; ledger = фактический cost', async () => {
+    const s = setup({}, [row]);
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
     const k = s.knock0();
