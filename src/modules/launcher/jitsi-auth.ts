@@ -1,12 +1,8 @@
 import { createHmac } from 'node:crypto';
+import type { JitsiAuth } from '../../contracts/index.ts';
 
-export type JitsiRole = 'human' | 'operator' | 'view' | 'tool';
-
-// Порт JitsiAuth (SPEC §4.3). Модератор: человек (включает лобби), оператор и view-бот (обходят лобби).
-// tool — обычный гость: стучится в лобби.
-export interface JitsiAuth {
-  mint(room: string, role: JitsiRole, name: string): string;
-}
+// Порт JitsiAuth — src/contracts/ports.ts (SPEC §4.3). Модератор: human (включает лобби), operator и view
+// (обходят лобби). tool — обычный гость: стучится в лобби.
 
 export interface JitsiAuthConfig {
   appId: string; // JWT_APP_ID: aud и iss
