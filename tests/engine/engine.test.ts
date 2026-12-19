@@ -92,6 +92,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   const call = (f: string, ...a: unknown[]) => page.evaluate(([n, args]) => (window as unknown as Record<string, (...x: unknown[]) => void>)[n as string]!(...(args as unknown[])), [f, a]);
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.denied')).toBe(true), { timeout: 10_000 });
   expect(evs.filter((e) => e.t === 'lobby.denied').map((e) => e.t === 'lobby.denied' && e.toolId)).toEqual(['reddit-1']);
+  expect(evs.some((e) => e.t === 'lobby.admitted' && e.toolId === 'prices-1')).toBe(true);
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join bose'));
@@ -100,11 +101,12 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await call('mute', 'switchboard', true);
   await call('chat', 'switchboard', 'compare headphones', false);
   await call('chat', 'bose', 'off', true);
+  await call('chat', 'prices-1', 'psst', true);
   await call('chat', 'bose', 'hi everyone', false); // публичное — только от оператора
-  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(2));
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(3));
   expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
   expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
-  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }]);
+  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'tool:prices-1' }]);
   await page.close(); await h.close();
 }, 20_000);
 

@@ -47,15 +47,15 @@ async function publish(conf: any, canvas: HTMLCanvasElement) {
   for (const t of tracks) await conf.addTrack(t);
 }
 
-const joined = (conf: any, onFail: (e: unknown) => void) => new Promise<void>((ok, fail) => {
+const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => void) => new Promise<void>((ok, fail) => {
   conf.on(JitsiMeetJS.events.conference.CONFERENCE_JOINED, () => ok());
-  conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, (e: unknown) => { try { onFail(e); } catch (x) { fail(x); } });
+  conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, (e: unknown) => onFail(e, fail));
 });
 
 /** view/operator: JWT модератора, входит мимо лобби; `lobby` — оператор включает его до первого стука. */
 export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; lobby?: boolean }) {
   const conf = await connect(opts);
-  const j = joined(conf, (e) => { throw e; });
+  const j = joined(conf, (e, fail) => fail(e));
   conf.join();
   await j;
   if (opts.lobby) await conf.enableLobby();
@@ -66,9 +66,10 @@ export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; l
 /** tool: аутентифицированный не-модератор стучится в лобби. Резолвится при Admit, отклоняется при Deny. */
 export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
   const conf = await connect(opts);
-  const j = joined(conf, (e) => {
-    if (e === JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR) conf.joinLobby(opts.name); // лобби включено → стук
-    else throw e; // после стука любой отказ — Deny
+  const j = joined(conf, (e, fail) => {
+    if (e !== JitsiMeetJS.errors.conference.MEMBERS_ONLY_ERROR) return fail(e); // после стука любой отказ — Deny
+    // лобби включено → стук; сбой стука = отказ, иначе промис повиснет
+    Promise.resolve().then(() => conf.joinLobby(opts.name)).catch(fail);
   });
   conf.join();
   await j;

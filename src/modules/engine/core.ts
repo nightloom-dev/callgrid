@@ -54,7 +54,7 @@ export function startEngine(d: EngineDeps): () => void {
     bot.onKicked((by) => { onKicked?.(); send({ t: 'tile.kicked', ...target, by }); });
     bot.onMuted((muted, by) => send({ t: 'tile.muted', ...target, muted, by }));
     bot.onChat?.((text, from, priv) => {
-      if (priv) send({ t: 'chat.received', text, from, ...('key' in target ? { toKey: target.key } : {}) });
+      if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
       else if (publicChat) send({ t: 'chat.received', text, from });
     });
   }
