@@ -1,5 +1,5 @@
 // Страница `/` лаунчера (SPEC §6.5, AC-3: без слов meeting/assistant/copilot). Одна строка JS: POST и автоповтор.
-export const VIDEO_URL = process.env.DEMO_VIDEO_URL ?? '#';
+const VIDEO_URL = process.env.DEMO_VIDEO_URL ?? '#';
 
 export const PAGE = `<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
