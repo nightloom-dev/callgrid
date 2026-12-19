@@ -224,6 +224,8 @@ it('сокет закрыт кодом 4000 replaced → клиент не пе�
   await page.goto(`http://localhost:${h.port}/engine.html`);
   const count = () => page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length);
   await vi.waitFor(async () => expect(await count()).toBe(1));
+  // второй клиент только после OPEN первого: иначе сервер мог бы зарегистрировать их в другом порядке
+  await vi.waitFor(async () => expect(await page.evaluate(() => (window as unknown as { sockets: WebSocket[] }).sockets[0]?.readyState)).toBe(WebSocket.OPEN));
   await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // второй клиент вытесняет первого
   await page.waitForTimeout(1200); // реальное время: пауза первой попытки 250 мс
   expect(await count()).toBe(2);
