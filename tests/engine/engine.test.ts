@@ -40,7 +40,7 @@ beforeAll(async () => {
   await build({
     stdin: { resolveDir: root, contents: `
       import { startEngine, LobbyDenied } from './src/modules/engine/core.ts';
-      const log = window.log = []; const hooks = {}; const cams = window.cams = {}; let n = 0;
+      window.draws = 0; const log = window.log = []; const hooks = {}; const cams = window.cams = {}; let n = 0;
       const sockets = window.sockets = []; const W = WebSocket;
       window.WebSocket = class extends W { constructor(...a) { super(...a); sockets.push(this); } };
       window.kick = (key) => hooks[key].kick('moderator');
@@ -58,7 +58,10 @@ beforeAll(async () => {
         onParticipant: (cb) => { (hooks[id] ??= {}).part = cb; },
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
-      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
+      startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1',
+        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — drawGeneric
+        renderers: location.search.includes('static') ? new Proxy({}, { get: () => ({ draw: (c) => { if (c.canvas.isConnected) window.draws++; return false; } }) })
+          : { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
         container: document.body.appendChild(document.createElement('main')),
         join: async ({ spec }) => {
           log.push('join ' + spec.key);
@@ -105,6 +108,20 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   // §5.8: Kick Switchboard — оператор возвращается через ~2 с
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(2), { timeout: 5000 });
+  await page.close();
+});
+
+it('статичная плитка (draw → false) не перерисовывается каждый тик (§6.1)', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${hub.port}/engine.html?static`);
+  const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toHaveLength(2), { timeout: 10_000 });
+  await page.waitForTimeout(700); // дорисовать последние upsert'ы и выходы
+  const before = await draws();
+  expect(before).toBeGreaterThan(0);
+  await page.waitForTimeout(700); // ≈10 тиков: без изменений — ни одной отрисовки
+  expect(await draws()).toBe(before);
   await page.close();
 });
 

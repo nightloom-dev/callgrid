@@ -58,7 +58,7 @@ export interface EngineDeps {
 
 /** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
 interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean }
-interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; bot?: Promise<Bot | undefined>; voice?: Voice }
+interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; dirty: boolean; exiting?: boolean; bot?: Promise<Bot | undefined>; voice?: Voice; talking?: boolean }
 
 const FRAME_MS = 1000 / 15;
 const RECONNECT_MS = [250, 500, 1000, 2000, 5000]; // пауза перед n-й попыткой, дальше — последняя
@@ -159,8 +159,7 @@ export function startEngine(d: EngineDeps): () => void {
   function upsert(spec: TileSpec): void {
     touch();
     const old = entries.get(spec.key);
-    if (old) old.spec = spec;
-    else newEntry(spec);
+    if (old) { old.spec = spec; old.dirty = true; } else newEntry(spec);
     for (const t of tools.values()) if (t.key === spec.key) rename(t);
   }
 
@@ -170,7 +169,7 @@ export function startEngine(d: EngineDeps): () => void {
     canvas.style.order = String(spec.order);
     d.container.append(canvas);
     ours.add(spec.displayName);
-    const e: Entry = { spec, canvas, ctx: canvas.getContext('2d')! };
+    const e: Entry = { spec, canvas, ctx: canvas.getContext('2d')!, dirty: true };
     entries.set(spec.key, e);
     // Роль tool — бот инструмента (U3b: tool.knock/lobby), здесь только рисуется.
     if (d.join && spec.role !== 'tool') {
@@ -199,6 +198,7 @@ export function startEngine(d: EngineDeps): () => void {
     if (!e) { leaveBound(); return; }
     touch();
     d.exit?.start(key, Date.now());
+    e.exiting = true; // рисуем до конца анимации выхода, что бы ни вернул рендерер
     setTimeout(() => {
       if (entries.get(key) !== e) return;
       drop(key);
@@ -309,22 +309,26 @@ export function startEngine(d: EngineDeps): () => void {
   const frame = setInterval(() => {
     const now = Date.now();
     const t0 = performance.now();
-    const draw = (ctx: CanvasRenderingContext2D, spec: TileSpec): void => {
-      const r = d.renderers[spec.kind] as TileRenderer | undefined;
-      if (r) r.draw(ctx, spec, now); else drawGeneric(ctx, spec);
-    };
+    let drawn = 0;
     for (const e of entries.values()) {
       // волна FilterToggle (tiles/toggle.ts) идёт, пока бот говорит и звук слышен в AnalyserNode (§6.4)
       const talk = e.voice !== undefined && e.voice.speaking() && e.voice.level() > 0.02;
-      draw(e.ctx, e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec);
+      if (!e.dirty && !e.exiting && !talk && !e.talking) continue;
+      e.talking = talk;
+      const spec = e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec;
+      const r = d.renderers[spec.kind] as TileRenderer | undefined;
+      // void (drawGeneric, старые рендереры) = анимация идёт; false — статика до следующего upsert
+      e.dirty = r ? r.draw(e.ctx, spec, now) !== false : (drawGeneric(e.ctx, spec), true);
+      drawn++;
     }
+    // камеры tool-ботов — каждый тик: статичный canvas captureStream кадров не даёт
     for (const t of tools.values()) {
       const spec = entries.get(t.key)?.spec;
-      if (spec) draw(t.ctx, spec); else drawPrice(t.ctx, t.name); // до плитки — камера-ценник
+      const r = spec && d.renderers[spec.kind] as TileRenderer | undefined;
+      if (spec && r) r.draw(t.ctx, spec, now); else if (spec) drawGeneric(t.ctx, spec); else drawPrice(t.ctx, t.name);
     }
-    frameMs = Math.max(frameMs, performance.now() - t0);
-    frames++;
-    if (lastEvent) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; }
+    if (drawn) { frameMs = Math.max(frameMs, performance.now() - t0); frames++; }
+    if (lastEvent && drawn) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; }
   }, FRAME_MS);
   const metrics = setInterval(() => {
     send({ t: 'metrics', fps: frames, frameMs, ...(lastEventToFrameMs === undefined ? {} : { lastEventToFrameMs }) });
