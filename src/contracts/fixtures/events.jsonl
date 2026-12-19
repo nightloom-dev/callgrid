@@ -1,0 +1,33 @@
+{"at":800,"msg":{"t":"engine.ready","ts":1797674400800,"sessionId":"s-a7k2q9"}}
+{"at":850,"msg":{"t":"bot.joined","ts":1797674400850,"key":"switchboard","participantId":"p-op01"}}
+{"at":2400,"msg":{"t":"human.joined","ts":1797674402400,"participantId":"p-hu01","name":"Alex","moderator":true}}
+{"at":3000,"msg":{"t":"chat.received","ts":1797674403000,"text":"Compare Sony XM5, AirPods Max and Bose QC Ultra: live prices and top Reddit/YouTube complaints","from":"Alex"}}
+{"at":8500,"msg":{"t":"lobby.denied","ts":1797674408500,"toolId":"reviewpro-1","by":"Alex"}}
+{"at":9500,"msg":{"t":"lobby.admitted","ts":1797674409500,"toolId":"prices-1","by":"Alex"}}
+{"at":9520,"msg":{"t":"bot.joined","ts":1797674409520,"toolId":"prices-1","participantId":"p-tl01"}}
+{"at":10000,"msg":{"t":"lobby.admitted","ts":1797674410000,"toolId":"reddit-1","by":"Alex"}}
+{"at":10020,"msg":{"t":"bot.joined","ts":1797674410020,"toolId":"reddit-1","participantId":"p-tl02"}}
+{"at":10500,"msg":{"t":"lobby.admitted","ts":1797674410500,"toolId":"youtube-1","by":"Alex"}}
+{"at":10520,"msg":{"t":"bot.joined","ts":1797674410520,"toolId":"youtube-1","participantId":"p-tl03"}}
+{"at":12640,"msg":{"t":"bot.left","ts":1797674412640,"toolId":"youtube-1","participantId":"p-tl03"}}
+{"at":14830,"msg":{"t":"bot.joined","ts":1797674414830,"key":"airpods","participantId":"p-vw03"}}
+{"at":15700,"msg":{"t":"lobby.admitted","ts":1797674415700,"toolId":"youtube-2","by":"Alex"}}
+{"at":15720,"msg":{"t":"bot.joined","ts":1797674415720,"toolId":"youtube-2","participantId":"p-tl04"}}
+{"at":18000,"msg":{"t":"metrics","ts":1797674418000,"fps":15,"cpu":38,"frameMs":4.2}}
+{"at":20500,"msg":{"t":"tile.muted","ts":1797674420500,"key":"reddit_toggle","toolId":"reddit-1","muted":true,"by":"Alex"}}
+{"at":20700,"msg":{"t":"metrics","ts":1797674420700,"fps":15,"cpu":41,"frameMs":4.6,"lastEventToFrameMs":92}}
+{"at":25000,"msg":{"t":"tile.kicked","ts":1797674425000,"key":"airpods","by":"Alex"}}
+{"at":25010,"msg":{"t":"bot.left","ts":1797674425010,"key":"airpods","participantId":"p-vw03"}}
+{"at":27000,"msg":{"t":"chat.received","ts":1797674427000,"text":"on","from":"Alex","toKey":"reddit_toggle"}}
+{"at":28000,"msg":{"t":"reaction","ts":1797674428000,"emoji":"🔥","from":"Alex"}}
+{"at":33000,"msg":{"t":"chat.received","ts":1797674433000,"text":"Enough headphones — plan 3 days in Lisbon under $1,200 with live weather and ideas","from":"Alex"}}
+{"at":36500,"msg":{"t":"lobby.admitted","ts":1797674436500,"toolId":"weather-1","by":"Alex"}}
+{"at":36520,"msg":{"t":"bot.joined","ts":1797674436520,"toolId":"weather-1","participantId":"p-tl05"}}
+{"at":37000,"msg":{"t":"lobby.admitted","ts":1797674437000,"toolId":"places-1"}}
+{"at":37020,"msg":{"t":"bot.joined","ts":1797674437020,"toolId":"places-1","participantId":"p-tl06"}}
+{"at":45000,"msg":{"t":"poll.answered","ts":1797674445000,"pollKey":"vibe_poll","option":"Nightlife","by":"Alex"}}
+{"at":47000,"msg":{"t":"tile.muted","ts":1797674447000,"key":"switchboard","muted":true,"by":"Alex"}}
+{"at":49000,"msg":{"t":"tile.kicked","ts":1797674449000,"toolId":"places-1","by":"Alex"}}
+{"at":49010,"msg":{"t":"bot.left","ts":1797674449010,"toolId":"places-1","participantId":"p-tl06"}}
+{"at":52000,"msg":{"t":"utterance","ts":1797674452000,"audioId":"utt-1"}}
+{"at":60000,"msg":{"t":"human.left","ts":1797674460000,"participantId":"p-hu01","name":"Alex","moderator":true}}
