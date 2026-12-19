@@ -8,7 +8,7 @@ import { generateUi } from './modules/llm/ui.ts';
 import { plan, warmPlanner } from './modules/llm/planner.ts';
 import { monidFromEnv } from './modules/monid/fake.ts';
 import { createLobby } from './modules/monid/lobby.ts';
-import { createDaily, createSpend, DEFAULT_LIMITS } from './modules/monid/spend.ts';
+import { createDaily, createSpend, limitsFromEnv } from './modules/monid/spend.ts';
 import { createSynth } from './modules/monid/tts.ts';
 import { createHost } from './modules/openui/host.ts';
 import { library } from './modules/openui/library.ts';
@@ -21,36 +21,41 @@ import type { Hub } from './modules/server/server.ts';
 import type { LlmProvider } from './modules/llm/provider.ts';
 import type { Monid } from './modules/monid/client.ts';
 
-const SESSION_CAP_USD = Number(process.env.SESSION_CAP_USD ?? 0.03);
-const PER_RUN_MAX_USD = Number(process.env.PER_RUN_MAX_USD ?? 0.01);
-
-export function brainFor(llm: LlmProvider, monid: Monid) {
-  const voice = createVoice({ synth: createSynth(monid), paid: true });
+export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv = {}) {
+  const limits = limitsFromEnv(env);
+  const synth = createSynth(monid);
   const daily = createDaily(); // суточный счётчик общий на процесс
+  const voices: ReturnType<typeof createVoice>[] = []; // ponytail: клипы живут до конца процесса (как раньше); чистить по session.end, если память подожмёт
   const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
-    const spend = createSpend({ ...DEFAULT_LIMITS, sessionCapUsd: SESSION_CAP_USD, perRunMaxUsd: PER_RUN_MAX_USD }, daily);
+    const spend = createSpend(limits, daily);
+    const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Не получилось» / сбой запроса в лобби
+    const v = createVoice({ synth, paid: true, onCost: (c) => spend.settle(0, c.costUsd) });
+    voices.push(v);
     return createSession({
     emit,
-    voice,
+    // $0-only: реплика субтитром, TTS не зовём (AC-15)
+    voice: { speak: async (key, text) => (spend.ttsAllowed() ? v.speak(key, text) : { type: 'subtitle', key, text } as const) },
+    maxRequests: limits.maxPrompts,
     setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
     board: spend.board,
-    plan: (q, names) => plan(llm, q, names),
+    plan: (q, names) => { call(); return plan(llm, q, names); },
     // brain о статусе впуска не знает в момент generate — все способности pending
-    generate: ({ query, plan: p, program, patch }) => generateUi(llm, {
+    generate: ({ query, plan: p, program, patch }) => { call(); return generateUi(llm, {
       system: buildSystemPrompt([...new Set(p.needs.map((n) => n.capability))], patch),
       query,
       plan: p,
       offered: p.needs.map((n) => ({ capability: n.capability, args: n.args, status: 'pending' as const })),
       current: patch ? program : undefined,
-    }, 4000),
+    }, 4000); },
     makeLobby: (send) => createLobby({
-      monid, mapArgs: (a, sch) => mapArgs(llm, a, sch), extractRows: (c, o) => extractRows(llm, c, o), emit: send, perRunMaxUsd: PER_RUN_MAX_USD,
+      monid, mapArgs: (a, sch) => { call(); return mapArgs(llm, a, sch); }, extractRows: (c, o) => { call(); return extractRows(llm, c, o); },
+      emit: send, perRunMaxUsd: limits.perRunMaxUsd,
       canSpend: spend.canSpend, zeroOnly: () => spend.mode() === '$0-only', hold: spend.hold, settle: spend.settle,
     }),
     makeHost: (o) => createHost({ library, ...o }),
     });
   };
-  return { create, voice };
+  return { create, limits, audio: (id: string) => voices.reduce<ReturnType<ReturnType<typeof createVoice>['audio']>>((r, x) => r ?? x.audio(id), undefined) };
 }
 
 /** Связывание сервера; env вынесен параметром ради теста. */
@@ -60,7 +65,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   }
   const llm = llmFromEnv(argv, env);
   if (!argv.includes('--fake-llm')) void warmPlanner(llm); // фейк считают e2e по вызовам
-  const { create, voice } = brainFor(llm, monidFromEnv(argv, env));
+  const { create, limits, audio } = brainFor(llm, monidFromEnv(argv, env), env);
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
   const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
@@ -80,11 +85,11 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   return {
     handle: launcher?.handle,
     auth: sessions.auth,
-    audio: voice.audio,
+    audio,
     onEvent: sessions.onEvent,
     onConnect(id: string) {
       const h = sessions.get(id);
-      if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl, capUsd: SESSION_CAP_USD })) hub().send(id, m);
+      if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl, capUsd: limits.sessionCapUsd })) hub().send(id, m);
     },
     // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
     onStart(h: Hub) {

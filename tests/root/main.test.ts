@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Hub } from '../../src/modules/server/server.ts';
-import { wire } from '../../src/main.ts';
+import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
+import { createFakeLlm } from '../../src/modules/llm/fake.ts';
+import { createFakeMonid } from '../../src/modules/monid/fake.ts';
+import { brainFor, wire } from '../../src/main.ts';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -27,4 +30,44 @@ it('прод: JWT_APP_SECRET по умолчанию или пустой — о�
 
 it('вне прода дефолтный секрет допустим', () => {
   expect(() => wire(fakes, {}, () => hub)).not.toThrow();
+});
+
+const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
+const body = (env: NodeJS.ProcessEnv) => {
+  const log: BrainToBody[] = [];
+  const monid = createFakeMonid();
+  const tts = vi.spyOn(monid, 'run');
+  const s = brainFor(createFakeLlm(), monid, env).create((m) => log.push(m));
+  const send = (e: Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
+  return { log, send, tts };
+};
+const chat = (text: string) => ({ t: 'chat.received', text, from: 'human' });
+
+it('MAX_PROMPTS_PER_SESSION из env: лишний запрос → session.end limit', async () => {
+  const b = body({ MAX_PROMPTS_PER_SESSION: '1' });
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(9000);
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(b.log.some((m) => m.t === 'session.end' && m.reason === 'limit')).toBe(true);
+});
+
+it('MAX_LLM_CALLS_PER_SESSION=0: вызов LLM не делается, чат «Не получилось»', async () => {
+  const b = body({ MAX_LLM_CALLS_PER_SESSION: '0' });
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(b.log.some((m) => m.t === 'chat.send' && m.text.includes('Не получилось'))).toBe(true);
+  expect(b.log.some((m) => m.t === 'tool.knock')).toBe(false);
+});
+
+it('Mute Switchboard → $0-only: реплика FilterToggle без TTS и без speak', async () => {
+  const b = body({});
+  await b.send({ t: 'tile.muted', key: 'switchboard', muted: true });
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  for (const k of b.log.filter((m) => m.t === 'tool.knock')) void b.send({ t: 'lobby.admitted', toolId: (k as { toolId: string }).toolId });
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(b.log.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'FilterToggle')).toBe(true);
+  expect(b.log.some((m) => m.t === 'speak')).toBe(false);
+  expect(b.tts.mock.calls.some(([r]) => r.provider === 'stepfun')).toBe(false);
 });
