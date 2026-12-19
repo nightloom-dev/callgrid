@@ -87,7 +87,7 @@ Env для bd (`BEADS_ACTOR`, пользователь Dolt) ставит `longh
 
 Статусы: `open` → `in_progress` → `review` → `approved` → `merging` → `closed`, плюс `blocked`,
 `deferred`. Метаданные: `pr`, `branch`, `review=approved|rejected`, `review_sha` (коммит вердикта),
-`review_rejects`, `review_model`, `peer_approve` (approve соседа на контракт), `dispatch=1` (ведёт диспетчер).
+`review_rejects`, `review_model`, `peer_approve` (approve соседа на контракт), `dispatch=1|0` (ведёт диспетчер | лид).
 Мок вместо сервера соседа — метка `mock-only`: задача закрыта, но живой проверки ещё не было.
 
 ## Путь задачи
