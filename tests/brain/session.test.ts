@@ -185,3 +185,35 @@ describe('лимит запросов и onEnd', () => {
     expect(ends).toEqual(['ttl']);
   });
 });
+
+describe('конец сессии во время генерации', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('TTL посреди generate: host.push больше не зовётся, host.end — один раз', async () => {
+    const { createSession } = await import('../../src/modules/brain/session.ts');
+    const pushed: string[] = [];
+    let hostEnds = 0;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    const s = createSession({
+      emit: () => {},
+      plan: async () => ({ domain: 'products', mode: 'new', needs: [] }) as never,
+      async *generate() { yield 'a'; await gate; yield 'b'; },
+      makeLobby: () => ({ need: async () => null, admit: async () => {}, deny: () => {}, kick: async () => {} }),
+      makeHost: () => ({
+        push: (c) => { pushed.push(c); }, end: () => { hostEnds++; }, beginPatch() {}, newProgram() {},
+        kick() {}, mute() {}, answerPoll() {}, program: '',
+      }),
+      ttlMs: 1000,
+    });
+    s.onEvent({ t: 'chat.received', ts: 0, text: QUERY, from: 'human' } as BodyToBrain);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(pushed).toEqual(['a']);
+    await vi.advanceTimersByTimeAsync(600); // TTL
+    release();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(pushed).toEqual(['a']);
+    expect(hostEnds).toBe(1);
+  });
+});
