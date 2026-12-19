@@ -16,10 +16,18 @@ describe('TTS через Monid (синтетические фикстуры)', (
     expect(discover).toHaveBeenCalledTimes(1);
   });
 
-  it('сбой run → null', async () => {
+  it('сбой run — без аудио, цена 0', async () => {
     const monid = createFakeMonid();
     vi.spyOn(monid, 'run').mockResolvedValue({ state: 'failed', costUsd: 0, ms: 0 });
-    expect(await createSynth(monid)('x')).toBeNull();
+    expect(await createSynth(monid)('x')).toEqual({ costUsd: 0, label: '🔊 voxfake' });
+  });
+
+  it('сбой скачивания audioUrl — оплаченная цена возвращается без аудио', async () => {
+    const monid = createFakeMonid();
+    vi.spyOn(monid, 'run').mockResolvedValue({ state: 'ok', costUsd: 0.0004, ms: 0, output: { audioUrl: 'http://x/a.mp3' } });
+    const r = await createSynth(monid, async () => { throw new Error('net'); })('x');
+    expect(r).toMatchObject({ costUsd: 0.0004, label: '🔊 voxfake' });
+    expect(r!.audio).toBeUndefined();
   });
 
   it('failed/пустой run и нераспознанный output — цена всё равно возвращается', async () => {

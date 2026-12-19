@@ -23,8 +23,9 @@ export function createSynth(m: Monid, f: typeof fetch = fetch) {
     if (r.state !== 'ok') return { costUsd: r.costUsd, label }; // пустой run тарифицируется (R-14)
     const out = r.output as string | { audioBase64?: string; audioUrl?: string; mime?: string } | undefined;
     const o = typeof out === 'string' ? { audioBase64: out } : (out ?? {});
+    // run уже оплачен: сбой скачивания ссылки — результат без аудио, цена не теряется
     const audio = o.audioBase64 ? Buffer.from(o.audioBase64, 'base64')
-      : o.audioUrl ? Buffer.from(await (await f(o.audioUrl, { signal })).arrayBuffer()) : undefined;
+      : o.audioUrl ? await f(o.audioUrl, { signal }).then(async (x) => Buffer.from(await x.arrayBuffer())).catch(() => undefined) : undefined;
     return { audio, mime: o.mime ?? 'audio/mpeg', costUsd: r.costUsd, label };
   };
 }
