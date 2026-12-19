@@ -2,8 +2,8 @@
 // Если Chromium не установлен (CI ставит его только для e2e), тест пропускается.
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { chromium } from 'playwright-core';
-import type { Browser } from 'playwright-core';
+import { chromium } from '@playwright/test';
+import type { Browser } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { TileSpec } from '../../src/contracts/tiles.ts';
 
