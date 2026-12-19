@@ -43,12 +43,17 @@ async function cleanup<T>(conf: any, conn: any, run: () => Promise<T>): Promise<
 
 async function publish(conf: any, canvas: HTMLCanvasElement) {
   const voice = createVoice();
-  const tracks = await JitsiMeetJS.createLocalTracksFromMediaStreams([
-    { stream: canvas.captureStream(15), sourceType: 'camera', mediaType: 'video' },
-    { stream: voice.stream, sourceType: 'microphone', mediaType: 'audio' },
-  ]);
-  for (const t of tracks) await conf.addTrack(t);
-  return voice;
+  try {
+    const tracks = await JitsiMeetJS.createLocalTracksFromMediaStreams([
+      { stream: canvas.captureStream(15), sourceType: 'camera', mediaType: 'video' },
+      { stream: voice.stream, sourceType: 'microphone', mediaType: 'audio' },
+    ]);
+    for (const t of tracks) await conf.addTrack(t);
+    return voice;
+  } catch (e) {
+    voice.close(); // иначе AudioContext течёт на каждый сбой публикации
+    throw e;
+  }
 }
 
 const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => void) => new Promise<void>((ok, fail) => {
