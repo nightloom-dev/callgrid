@@ -144,14 +144,15 @@ export function startEngine(d: EngineDeps): () => void {
 
   function remove(key: string): void {
     clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove отменяет перезаход после Kick
+    const leaveBound = (): void => { for (const [id, t] of tools) if (t.bound && t.key === key) leaveTool(id); }; // бот привязанной плитки уходит вместе с ней
     const e = entries.get(key);
-    if (!e) return;
+    if (!e) { leaveBound(); return; }
     touch();
     d.exit?.start(key, Date.now());
     setTimeout(() => {
       if (entries.get(key) !== e) return;
       drop(key);
-      for (const [id, t] of tools) if (t.bound && t.key === key) leaveTool(id); // бот привязанной плитки уходит вместе с ней
+      leaveBound();
       void e.bot?.then(async (bot) => {
         if (!bot) return;
         await bot.leave();
