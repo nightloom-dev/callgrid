@@ -1,7 +1,7 @@
 // Runtime-хост OpenUI (SPEC §5.7, ядро): стрим-цикл lang-core, аллокатор плиток, дифф → tile.upsert/remove,
 // биндинги Mute/Poll через $state, host-патч Kick, тикер. Библиотека компонентов — снаружи (параметр).
-// Не здесь: хост-плитки способностей и tool.* (отдельная задача).
-import { isElementNode, mergeStatements, type ElementNode, type Library } from '@openuidev/lang-core';
+// Хост-плитки способностей и tool.bind — findHosts/bind.
+import { dataSources, isElementNode, mergeStatements, type ElementNode, type Library, type ParseResult } from '@openuidev/lang-core';
 import { createRendererRuntime, type RendererRuntime, type ToolProviderInput } from '@openuidev/lang-core/runtime';
 import type { BrainToBody, TileKind, TileSpec } from '../../contracts/index.ts';
 
@@ -29,6 +29,11 @@ interface Rec {
   binds: Record<string, string>; // prop → $var (reactive)
 }
 
+// Виды плиток, которые могут быть хостом способности, по приоритету (SPEC §5.7).
+const HOST_KINDS: Record<string, string[]> = {
+  opinions: ['FilterToggle', 'Radar'], prices: ['BarChart', 'LineChart'], weather: ['LineChart'], places: ['MapView', 'Itinerary'],
+};
+
 const isReactive = (v: unknown): v is { __reactive: 'assign'; target: string } =>
   !!v && typeof v === 'object' && (v as { __reactive?: unknown }).__reactive === 'assign';
 
@@ -43,13 +48,16 @@ export function createHost(o: HostOptions) {
   let pollKey: string | undefined;
   let ticker: string[] = [];
   let llmTokensLastAction = 0;
+  let parsed: ParseResult | null = null;
+  let hosts: { capability: string; key: string }[] = []; // по одной на Query программы
+  const bound = new Map<string, string>(); // toolId → key хост-плитки
 
   const send = (m: Out) => o.emit({ ...m, ts: Date.now() } as BrainToBody);
   const setTicker = (lines: string[]) => { ticker = lines; o.onTicker?.(lines); };
   const text = () => (patch === null ? program : `${program}\n${patch}`);
 
   const open = () => {
-    rt = createRendererRuntime({ library: o.library, toolProvider: o.toolProvider });
+    rt = createRendererRuntime({ library: o.library, toolProvider: o.toolProvider, callbacks: () => ({ onParseResult: (r) => { parsed = r; } }) });
     rt.mount();
     unsub = rt.subscribe(() => sync());
   };
@@ -109,6 +117,8 @@ export function createHost(o: HostOptions) {
         }
       });
       if (!streaming) {
+        hosts = findHosts(tiles.slice(0, MAX_TILES));
+        for (const [id, key] of bound) if (!seen.has(key)) bound.delete(id);
         for (const key of [...recs.keys()]) if (!seen.has(key)) remove(key, kicked.delete(key) ? 'kicked' : 'program');
         const p = polls[0];
         if (p && !pollKey) {
@@ -121,6 +131,22 @@ export function createHost(o: HostOptions) {
     } finally {
       syncing = false;
     }
+  }
+
+  /** Для каждого Query — первая по порядку плитка, зависящая от него, с приоритетом видов (§5.7). */
+  function findHosts(tiles: ElementNode[]) {
+    const src = parsed && dataSources(parsed);
+    if (!src || !parsed) return [];
+    const out: typeof hosts = [];
+    for (const q of parsed.queryStatements) {
+      const cap = q.toolAST?.k === 'Str' ? q.toolAST.v : '';
+      const kinds = HOST_KINDS[cap];
+      if (!kinds) continue;
+      const cands = tiles.filter((el) => kinds.includes(el.typeName) && src.components[el.statementId ?? el.componentId ?? '']?.queries.includes(q.statementId));
+      const best = kinds.map((k) => cands.find((el) => el.typeName === k)).find(Boolean);
+      if (best) out.push({ capability: cap, key: (best.props.id as string | undefined) ?? best.statementId ?? best.componentId ?? '' });
+    }
+    return out;
   }
 
   let pollBind: string | undefined;
@@ -162,9 +188,23 @@ export function createHost(o: HostOptions) {
       rt.unmount();
       for (const key of [...recs.keys()]) remove(key, 'program', FAREWELL);
       closePoll();
+      hosts = [];
+      bound.clear();
       program = '';
       patch = null;
       open();
+    },
+    /**
+     * Впущенный инструмент способности становится хост-плиткой: `tool.bind`. Нет свободного хоста —
+     * undefined, тогда инструмент транзитный (brain шлёт tool.leave).
+     */
+    bind(toolId: string, capability: string): string | undefined {
+      const taken = new Set(bound.values());
+      const h = hosts.find((x) => x.capability === capability && !taken.has(x.key));
+      if (!h) return undefined;
+      bound.set(toolId, h.key);
+      send({ t: 'tool.bind', toolId, key: h.key });
+      return h.key;
     },
     /** Kick плитки: mergeStatements(`<statementId> = null`), для ComparisonCard — ещё $kicked. */
     kick(key: string) {

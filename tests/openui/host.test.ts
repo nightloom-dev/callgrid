@@ -170,3 +170,33 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 });
+
+describe('хост-плитки и tool.bind', () => {
+  it('хост по приоритету видов: opinions → FilterToggle, prices → BarChart; ComparisonCard не хост', async () => {
+    const h = mk();
+    stream(h, PROGRAM.replace('$reddit, "reddit")', '$reddit, reddit.rows)'));
+    expect(h.bind('t1', 'prices')).toBe('bars');
+    expect(h.bind('t2', 'opinions')).toBe('reddit_toggle');
+    expect(types('tool.bind')).toEqual([expect.objectContaining({ toolId: 't1', key: 'bars' }), expect.objectContaining({ toolId: 't2', key: 'reddit_toggle' })]);
+    h.dispose();
+  });
+
+  it('нет хоста (weather без LineChart) или хост занят — undefined, bind не шлётся', () => {
+    const h = mk();
+    stream(h, PROGRAM);
+    expect(h.bind('t1', 'weather')).toBeUndefined();
+    expect(h.bind('t2', 'prices')).toBe('bars');
+    expect(h.bind('t3', 'prices')).toBeUndefined();
+    expect(types('tool.bind')).toHaveLength(1);
+    h.dispose();
+  });
+
+  it('транзитивно через statement, первая по порядку; newProgram сбрасывает привязки', () => {
+    const h = mk();
+    stream(h, 'root = Call([a, b])\nq = Query("weather", {}, {rows: []})\nv = @Without(q.rows, "x", [])\na = Donut("t", ["a"], [1])\nb = LineChart("t", v.item, [1])\nc = LineChart("t", v.item, [1])');
+    expect(h.bind('t1', 'weather')).toBe('b');
+    h.newProgram();
+    expect(h.bind('t2', 'weather')).toBeUndefined();
+    h.dispose();
+  });
+});
