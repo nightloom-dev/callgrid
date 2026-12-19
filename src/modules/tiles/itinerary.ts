@@ -1,17 +1,18 @@
 import type { TileProps } from '../../contracts/tiles.ts';
 import { tween } from './anim.ts';
-import { C, MIN_PX } from './tokens.ts';
+import { C, MIN_PX, font } from './tokens.ts';
 import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
 
 const MAX = 5;
 const STEP = 46;
-const TIME_W = 96;
 
-/** Вертикальный таймлайн ≤5 шагов: время, точка на линии, заголовок (detail — только если один шаг-строка влезает). */
+/** Вертикальный таймлайн ≤5 шагов: время, точка на линии, заголовок (detail дописывается к title одной строкой; fitText сжимает до 24 px, затем режет «…»). */
 export function itineraryBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['Itinerary'], key: string): void {
   const steps = p.steps.slice(0, MAX);
   if (!steps.length) return;
+  ctx.font = font(MIN_PX, 700);
+  const TIME_W = Math.min(Math.max(...steps.map((s) => ctx.measureText(s.time).width)) + 4, b.w * 0.4);
   const lx = b.x + TIME_W + 16;
   const ly = (i: number): number => b.y + 20 + i * STEP;
   // линия растёт до последнего шага
