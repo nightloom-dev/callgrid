@@ -9,18 +9,20 @@ function money(v: number, currency = 'USD'): string {
   catch { return `${v} ${currency}`; } // неизвестный код валюты
 }
 
+const fmtScore = (s: number): string => (Number.isInteger(s) ? String(s) : s.toFixed(1));
+
 const BADGE: Record<string, string> = { TOP: C.leader, OUT: C.outsiderText };
 
-/** Цена крупно, кольцо оценки 0–100, бейдж, 2 плюса / 2 минуса чипами. Фото — не рисуем (нет загрузчика в ADR). */
+/** Цена крупно, кольцо оценки 0–10, бейдж, 2 плюса / 2 минуса чипами. Фото — не рисуем (нет загрузчика в ADR). */
 export function cardBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['ComparisonCard'], key: string): void {
   if (p.price !== undefined) fitText(ctx, money(p.price, p.currency), b.x, b.y + 62, b.w - 130, 72, 700, C.text);
   if (p.score !== undefined) {
-    const s = Math.min(100, Math.max(0, tween(`${key}\0score`, p.score, now)));
+    const s = Math.min(10, Math.max(0, tween(`${key}\0score`, p.score, now)));
     const cx = b.x + b.w - 48, cy = b.y + 48;
     ctx.lineWidth = 10; ctx.lineCap = 'round';
     ctx.strokeStyle = '#1B2236'; ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = C.leader; ctx.beginPath(); ctx.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * s) / 100); ctx.stroke();
-    fitText(ctx, String(Math.round(s)), cx, cy + 9, 56, MIN_PX, 700, C.text, 'center');
+    ctx.strokeStyle = C.leader; ctx.beginPath(); ctx.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * s) / 10); ctx.stroke();
+    fitText(ctx, fmtScore(s), cx, cy + 9, 56, MIN_PX, 700, C.text, 'center');
   }
   if (p.badge) {
     ctx.font = `700 ${MIN_PX}px Inter, sans-serif`;

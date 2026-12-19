@@ -7,6 +7,7 @@ import { tileRenderers } from '../../src/modules/tiles/index.ts';
 function rec() {
   const texts: { text: string; px: number; y: number }[] = [];
   const rects: { w: number; y: number }[] = [];
+  const arcs: number[] = [];
   const st: Record<string, unknown> = { font: '', globalAlpha: 1 };
   const ctx = new Proxy(st, {
     get: (t, k: string) => {
@@ -14,12 +15,13 @@ function rec() {
       const px = () => parseInt(String(t.font).split(' ')[1]!);
       if (k === 'measureText') return (s: string) => ({ width: s.length * px() * 0.55 });
       if (k === 'fillText') return (text: string, _x: number, y: number) => { texts.push({ text, px: px(), y }); };
+      if (k === 'arc') return (_x: number, _y: number, _r: number, _a: number, end: number) => { arcs.push(end); };
       if (k === 'roundRect') return (_x: number, y: number, w: number) => { rects.push({ w, y }); };
       return () => {};
     },
     set: (t, k: string, v) => { t[k] = v; return true; },
   }) as unknown as CanvasRenderingContext2D;
-  return { ctx, texts, rects };
+  return { ctx, texts, rects, arcs };
 }
 
 const bars = (values: number[]): TileSpec<'BarChart'> => ({
@@ -28,7 +30,7 @@ const bars = (values: number[]): TileSpec<'BarChart'> => ({
 });
 const card = (over: Partial<TileSpec<'ComparisonCard'>['props']> = {}): TileSpec<'ComparisonCard'> => ({
   key: 'card', kind: 'ComparisonCard', partial: false, displayName: 'Sony', role: 'view', order: 2,
-  props: { id: 'sony', name: 'Sony XM5', price: 251, score: 87, pros: ['Great ANC', 'Light', 'extra'], cons: ['Case bulky'], badge: 'TOP', ...over },
+  props: { id: 'sony', name: 'Sony XM5', price: 251, score: 8.4, pros: ['Great ANC', 'Light', 'extra'], cons: ['Case bulky'], badge: 'TOP', ...over },
 });
 
 beforeEach(() => { forget('bar'); forget('card'); });
@@ -67,7 +69,8 @@ describe('ComparisonCard', () => {
     const t = r.texts.map((x) => x.text);
     expect(r.texts.find((x) => x.text === '$251')?.px).toBeGreaterThanOrEqual(72);
     expect(t).toContain('+ Great ANC'); expect(t).toContain('+ Light'); expect(t.some((x) => x.includes('extra'))).toBe(false);
-    expect(t).toContain('− Case bulky'); expect(t).toContain('TOP'); expect(t).toContain('87');
+    expect(t).toContain('− Case bulky'); expect(t).toContain('TOP'); expect(t).toContain('8.4');
+    expect(r.arcs.at(-1)).toBeCloseTo(-Math.PI / 2 + 2 * Math.PI * 0.84, 5); // шкала 0–10, §5.5
     expect(Math.min(...r.texts.map((x) => x.px))).toBeGreaterThanOrEqual(24);
   });
 
