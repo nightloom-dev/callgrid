@@ -57,15 +57,15 @@ startEngine({
       const pooled = operator ? undefined : await pool?.take();
       const args = { ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator };
       // сбой на соединении из пула — одна попытка с новым (joinAsCanvasBot уже закрыл упавшее)
-      const { conf, conn } = pooled
+      const { conf, conn, voice } = pooled
         ? await joinAsCanvasBot({ ...args, conn: Promise.resolve(pooled) }).catch(() => joinAsCanvasBot(args))
         : await joinAsCanvasBot(args);
-      return wrapConference(JitsiMeetJS, conf, conn);
+      return wrapConference(JitsiMeetJS, conf, conn, voice);
     },
     knock: async ({ init, knock, canvas }): Promise<Bot> => {
       const cfg = jitsiConfig(new URL(init.jitsi.libUrl).origin, init.jitsi.room);
-      const { conf, conn } = await knockAsTool({ ...cfg, room: init.jitsi.room, jwt: init.tokens.tool, name: knock.displayName, canvas });
-      return wrapConference(JitsiMeetJS, conf, conn);
+      const { conf, conn, voice } = await knockAsTool({ ...cfg, room: init.jitsi.room, jwt: init.tokens.tool, name: knock.displayName, canvas });
+      return wrapConference(JitsiMeetJS, conf, conn, voice);
     },
   }),
 });

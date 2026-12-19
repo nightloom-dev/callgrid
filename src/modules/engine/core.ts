@@ -5,6 +5,7 @@ import type { BodyToBrain, BrainToBody } from '../../contracts/index.ts';
 import type { TileRenderer } from '../../contracts/ports.ts';
 import type { TileSpec } from '../../contracts/tiles.ts';
 import { drawGeneric } from './generic.ts';
+import type { Voice } from './audio.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
 const TRIGGER_TTL_MS = 5000; // Mute/Kick без последовавшего upsert/remove не должен завышать замер следующего touch()
@@ -22,6 +23,8 @@ export interface Bot {
   say?(text: string): void;
   /** Имя участника (tool.bind: бот инструмента становится плиткой). */
   rename?(name: string): void;
+  /** Голос бота (SPEC §6.4): speak играет в его аудиотрек. */
+  voice?: Voice;
 }
 /** Настоящий Deny человека (ADR-0004): уходит `lobby.denied{by}`; любая другая ошибка входа — технический сбой, без `by`. */
 export class LobbyDenied extends Error {
@@ -47,7 +50,7 @@ export interface EngineDeps {
 
 /** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
 interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean }
-interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; bot?: Promise<Bot | undefined> }
+interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; bot?: Promise<Bot | undefined>; voice?: Voice }
 
 const FRAME_MS = 1000 / 15;
 const RECONNECT_MS = [250, 500, 1000, 2000, 5000]; // пауза перед n-й попыткой, дальше — последняя
@@ -93,7 +96,7 @@ export function startEngine(d: EngineDeps): () => void {
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
     bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); void bot.leave().catch(() => undefined); send({ t: 'tile.kicked', ...target, by }); });
-    bot.onMuted((muted, by) => { trigger = performance.now(); send({ t: 'tile.muted', ...target, muted, by }); });
+    bot.onMuted((muted, by) => { trigger = performance.now(); if (muted) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
       else if (publicChat) send({ t: 'chat.received', text, from });
@@ -129,6 +132,7 @@ export function startEngine(d: EngineDeps): () => void {
         .then((i) => d.join!({ init: i, spec, canvas }))
         .then((bot) => {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
+          e.voice = bot.voice;
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
           if (spec.role === 'operator') { operatorReady = true; send({ t: 'engine.ready', sessionId: d.sessionId }); }
           wire(bot, { key: spec.key }, spec.role === 'operator', () => {
@@ -227,6 +231,8 @@ export function startEngine(d: EngineDeps): () => void {
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
     else if (m.t === 'tool.leave') leaveTool(m.toolId);
+    else if (m.t === 'speak') void entries.get(m.key)?.bot?.then((b) => b?.voice?.speak(m.audioUrl)).catch((err) => console.error('speak failed', m.key, err));
+    else if (m.t === 'speak.stop') void entries.get(m.key)?.bot?.then((b) => b?.voice?.stop());
     else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
@@ -258,7 +264,11 @@ export function startEngine(d: EngineDeps): () => void {
       const r = d.renderers[spec.kind] as TileRenderer | undefined;
       if (r) r.draw(ctx, spec, now); else drawGeneric(ctx, spec);
     };
-    for (const e of entries.values()) draw(e.ctx, e.spec);
+    for (const e of entries.values()) {
+      // волна FilterToggle (tiles/toggle.ts) идёт, пока бот говорит и звук слышен в AnalyserNode (§6.4)
+      const talk = e.voice !== undefined && e.voice.speaking() && e.voice.level() > 0.02;
+      draw(e.ctx, e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec);
+    }
     for (const t of tools.values()) {
       const spec = entries.get(t.key)?.spec;
       if (spec) draw(t.ctx, spec); else drawPrice(t.ctx, t.name); // до плитки — камера-ценник
