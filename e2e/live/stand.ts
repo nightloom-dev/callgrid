@@ -19,7 +19,7 @@ function secret(): string {
 }
 
 /** Вызов в начале spec-файла: serial, skip без $JITSI_URL, сервер на beforeAll (одна сессия — один тест на файл). */
-export function stand() {
+export function stand(monid = '--fake-monid') {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
   let port = 0; // по parallelIndex: у одновременных воркеров Playwright он разный — серверы не сталкиваются
@@ -30,7 +30,7 @@ export function stand() {
   // eslint-disable-next-line no-empty-pattern -- Playwright требует деструктуризацию фикстур первым аргументом
   test.beforeAll(async ({}, info) => {
     port = 4700 + info.parallelIndex;
-    server = spawn(process.execPath, ['src/main.ts', '--fake-llm', '--fake-monid'], {
+    server = spawn(process.execPath, ['src/main.ts', '--fake-llm', monid], {
       env: { ...process.env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
       stdio: ['ignore', 'pipe', 'inherit'],
     });
@@ -47,7 +47,8 @@ export function stand() {
       });
     });
   });
-  test.afterAll(() => { server?.kill(); });
+  // ждём выхода: следующий describe того же файла берёт тот же порт
+  test.afterAll(async () => { if (server?.kill()) await new Promise((r) => server!.once('exit', r)); });
 
   return {
     llmCalls: () => out.split('fake-llm: stream').length - 1,
