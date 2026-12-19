@@ -8,10 +8,10 @@ const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../fixtures/monid/
 type M = { t: string; toolId: string; badge?: string; state?: string; displayName: string; priceUsd: number };
 const row = { day: 'Mon', tMax: 20, tMin: 12, summary: 'sun', evidence: 'x' };
 
-function setup(over: Partial<Monid> = {}, llmRows: unknown[] = [row], canSpend = true) {
+function setup(over: Partial<Monid> = {}, llmRows: unknown[] = [row], canSpend: boolean | (() => boolean) = true) {
   const sent: M[] = [];
   const llm = vi.fn(async (_s: string, _u: string, schema: { properties?: { rows?: unknown } }) => (schema.properties?.rows ? { rows: llmRows } : { queryParams: { q: 1 } }));
-  const lobby = createLobby({ monid: { ...createFakeMonid(), ...over }, llm, emit: (m) => sent.push(m as unknown as M), canSpend: () => canSpend, perRunMaxUsd: 0.01, progressMs: 1000 });
+  const lobby = createLobby({ monid: { ...createFakeMonid(), ...over }, llm, emit: (m) => sent.push(m as unknown as M), canSpend: typeof canSpend === 'function' ? canSpend : () => canSpend, perRunMaxUsd: 0.01, progressMs: 1000 });
   return { lobby, sent, llm, tools: () => sent.filter((m) => m.t === 'tool.knock'), knock0: () => sent.find((m) => m.t === 'tool.knock')! };
 }
 const args = { city: 'Lisbon', days: 3 };
@@ -185,6 +185,25 @@ describe('lobby', () => {
     await tick();
     const id = s.knock0().toolId;
     await Promise.all([s.lobby.admit(id), s.lobby.admit(id)]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('повторный Admit и Deny работающего при исчерпанном cap — игнор: нет blocked/failover/leave', async () => {
+    let ok = true;
+    const run = vi.fn(() => new Promise<RunOutcome>(() => {}));
+    const s = setup({ run: run as unknown as Monid['run'] }, [row], () => ok);
+    void s.lobby.need('weather', args, 'weather forecast');
+    await tick();
+    const id = s.knock0().toolId;
+    const n = s.tools().length;
+    void s.lobby.admit(id);
+    await tick();
+    ok = false; // hold первого run исчерпал cap
+    await s.lobby.admit(id);
+    s.lobby.deny(id);
+    await tick();
+    expect(s.sent.filter((m) => m.t === 'tool.leave')).toHaveLength(0);
+    expect(s.tools()).toHaveLength(n);
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
