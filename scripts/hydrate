@@ -674,6 +674,7 @@ def review(task_id):
 
 
 TAIL = re.compile(r"^\s*[-*]\s*хвост[^:]*:\s*(.+)$", re.I | re.M)
+TAIL_DONE = re.compile(r"уже\s+(завед|есть|создан)|не\s+завожу|дубль", re.I)  # a line about an existing tail
 
 
 def verdict(task_id, kind, sha, notes):
@@ -704,7 +705,11 @@ def verdict(task_id, kind, sha, notes):
         bd_run(p, ["comment", task_id, f"review: {kind} {head[:10]}\n{notes}"], timeout=60, tries=1)
     labels = [l for l in t.get("labels") or [] if l.startswith(("module:", "machine:"))] + ["review-tail"]
     tails = []
+    known = re.compile(rf"\b{re.escape(task_id.rsplit('-', 1)[0])}-[a-z0-9]+(\.\d+)*\b")
     for text in TAIL.findall(notes):
+        if known.search(text) or TAIL_DONE.search(text):  # refers to a tail that exists: no new task
+            tails.append(f"не завожу (уже есть): {text.strip()[:60]}")
+            continue
         args = ["create", text.strip()[:120], "-t", "task", "-l", ",".join(labels), "--deps", f"discovered-from:{task_id}",
                 "-d", f"Хвост ревью {task_id}: {text.strip()}", "--silent"]
         if t.get("parent"):
