@@ -1,8 +1,8 @@
 # Модуль jitsi — dev-стенд и деплой
 
 - Владелец: naezo (OWNERS)
-- Пути: `deploy/`; `JitsiAuth` живёт в `src/modules/launcher/`
-- Связанные ADR: нет (R-2 в CONFLICTS)
+- Пути: `deploy/`; порт `JitsiAuth` — `src/contracts/ports.ts`, реализация — `src/modules/launcher/`
+- Связанные ADR: ADR-0004 (лобби и polls в конфиге стенда); R-2 в CONFLICTS
 
 ## Назначение
 Стоковые образы docker-jitsi-meet, меняем только `.env` (R-2). S0, AC-0.2.
@@ -23,7 +23,7 @@ docker, openssl, curl.
 
 ## Заметки для воркера
 Не проверено: живой `up` (docker.sock: permission denied) и вход по JWT в реальный Jitsi. Сухой прогон с
-подставным `docker` дал корректный `.env`. Тип `JitsiAuth` пока в launcher, в `src/contracts` — после ADR на порты.
+подставным `docker` дал корректный `.env`. Подробности `createJitsiAuth` — в launcher.md.
 
 ## Прод на VM (`deploy/vm/`)
 `deploy/vm/setup.sh` — идемпотентный, root, Ubuntu 22.04/24.04: docker, стоковый docker-jitsi-meet `stable-11509-2`

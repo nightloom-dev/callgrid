@@ -2,12 +2,28 @@
 
 - Владелец: naezo (см. OWNERS)
 - Пути: src/modules/monid/ tests/monid/ fixtures/monid/
-- Контракты: —
-- Связанные ADR: —
+- Контракты: `planner.ts` (`Capability`, `CapabilityArgs`), `protocol.ts` (`tool.*`)
+- Связанные ADR: ADR-0004 (`lobby.denied` без `by` → failover)
 
 ## Назначение
 
-Клиент Monid на `fetch`: discover, inspect, run (sync/async), баланс, spend cap.
+Клиент Monid на `fetch` (discover, inspect, run sync/async, баланс). Жизненный цикл инструмента в лобби
+(SPEC §5.3): стук → Admit → run → строки → failover, Deny, Kick, ledger. TTS (§5.9).
+
+## Публичный API
+
+- `createMonid({apiKey, baseUrl?, fetch?, runTimeoutMs?}): Monid` (`client.ts`): `discover`, `inspect`,
+  `run` (`maxCost`, `idempotencyKey`, `signal`; 202 → опрос `GET /v1/runs/{id}`), `balance`.
+  Помощники: `estimatePrice`, `pickPlan` (первичный, альтернативы, премиум), `knockData` (имя стука).
+- `createLobby(LobbyDeps)` (`lobby.ts`) возвращает `need(cap, args, query) → Row[] | null`, `admit`,
+  `deny(toolId, failed?)`, `kick`, `ledger`, `totalUsd()`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
+  (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`.
+- `createSynth(monid)` (`tts.ts`): `Synth` для `brain/voice.ts`.
+- `monidFromEnv(argv, env)` (`fake.ts`): `--fake-monid` → `fixtures/monid/` (в проде запрещено), иначе `MONID_API_KEY`.
+
+## Зависит от
+
+`fetch`, `src/contracts`. LLM-функции приходят зависимостями (INV-6).
 
 ## Спайк S7 (2026-12-19 13:2xZ, AC-0.9)
 

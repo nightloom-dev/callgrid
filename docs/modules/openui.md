@@ -11,11 +11,26 @@
 
 ## Публичный API
 
-Пока нет (спайк S5). Прототип библиотеки — `tests/openui/library.ts`.
+- `library` (`library.ts`): `createLibrary` с root `Call`. В ней 9 видов плиток (без `MonidSwitchboard` и `Tool`:
+  их props собирает brain, SPEC §5.7), нативный `Poll` и функции `@Rank` и `@Without`.
+- `buildSystemPrompt(caps = CAPABILITIES, editMode?)` (`prompt.ts`): `generateSystemPrompt` + `RULES` +
+  `COMPARE_EXAMPLE`/`PLAN_EXAMPLE`, `ToolSpec` только по выбранным способностям.
+- `createHost({library, toolProvider?, emit, onTicker?, warn?})` (`host.ts`) возвращает `push(chunk)`, `end()`,
+  `beginPatch()`, `newProgram()`, `kick(key)`, `mute(key, muted)`, `answerPoll(key, option)`, `program`.
+  Стрим lang-core → аллокатор (≤ 7 плиток, стабильные ключи) → `tile.upsert`/`tile.remove` с троттлом 100 мс.
+  Mute и Poll — через `$state`, Kick — host-патч.
+- `gen-spec.ts`: `node src/modules/openui/gen-spec.ts` пишет `spec/openui-library.json` (LibrarySpec + промпт).
+
+Хост-плитки способностей и `tool.bind` — N9 callgrid-kqg.2.
 
 ## Зависит от
 
-`@openuidev/lang-core` 1.3.1 (+ peer `zod` ^4). React не нужен.
+`@openuidev/lang-core` 1.3.1 (+ peer `zod` ^4), `src/contracts`. React не нужен.
+
+## Заметки для воркера
+
+- `rank` и `without` экспортированы, но снаружи не используются (knip): callgrid-0fi.47.
+- Тип `Out` в `host.ts` и `CAPABILITIES` в `prompt.ts` повторяются в других модулях: callgrid-0fi.21.
 
 ## Спайк S5 (lang-core, AC-0.7) — итог: всё работает, запасной план не нужен
 
