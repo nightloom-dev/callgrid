@@ -16,8 +16,8 @@
   из `index.ts`): HS256 на `node:crypto`, `aud/iss = appId`, `sub = domain`, `exp` 15 мин,
   `context.user.moderator` у human/operator/view, у tool его нет. Тест: `tests/launcher/jitsi-auth.test.ts`.
 
-- `createLauncher({sessions, host, auth, jitsiUrl, engineUrl, maxSessions, ttlMs})` (`launcher.ts`): `handle(req,res)` —
-  `GET /` и `POST /api/sessions` (лимиты MAX_SESSIONS и IP 3/час → 503/429 с `retryAfter`, ждёт `engine.ready` ≤ 6 с, TTL).
+- `createLauncher({sessions, host, auth, jitsiUrl, engineUrl, maxSessions})` (`launcher.ts`): `handle(req,res)` —
+  `GET /` и `POST /api/sessions` (лимиты MAX_SESSIONS и IP 3/час → 503/429 с `retryAfter`, ждёт `engine.ready` ≤ 6 с; TTL держит server/sessions, sweep гасит движок ушедшей сессии).
   Подключается в `server` хуком `ServerOpts.handle`; в `main.ts` — при `ENGINE_MODE=chromium`.
 - `createPlaywrightHost({max, executablePath, onGone})` (`engine-host.ts`): тёплый Chromium (`warm()` из main при старте; сброс по `disconnected`), context на сессию. `trustProxy` (env `TRUST_PROXY=1`): IP из X-Forwarded-For.
 

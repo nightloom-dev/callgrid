@@ -9,7 +9,7 @@ let srv: Server | undefined;
 let stopLauncher: (() => void) | undefined;
 afterEach(() => { srv?.close(); stopLauncher?.(); vi.useRealTimers(); });
 
-async function setup(o: { max?: number; ttlMs?: number; readyMs?: number; ipPerHour?: number; neverReady?: boolean; trustProxy?: boolean } = {}) {
+async function setup(o: { max?: number; readyMs?: number; ipPerHour?: number; neverReady?: boolean; trustProxy?: boolean } = {}) {
   const live = new Map<string, SessionHandle>();
   const ends: string[] = [];
   const spawned: string[] = [];
@@ -32,7 +32,7 @@ async function setup(o: { max?: number; ttlMs?: number; readyMs?: number; ipPerH
   };
   const l = createLauncher({
     sessions, host, auth: createJitsiAuth({ appId: 'app', secret: 's', domain: 'j.test' }), jitsiUrl: 'https://j.test/',
-    engineUrl: () => 'http://localhost:1', maxSessions: o.max ?? 2, ttlMs: o.ttlMs ?? 600_000, readyMs: o.readyMs, ipPerHour: o.ipPerHour, trustProxy: o.trustProxy,
+    engineUrl: () => 'http://localhost:1', maxSessions: o.max ?? 2, readyMs: o.readyMs, ipPerHour: o.ipPerHour, trustProxy: o.trustProxy,
   });
   stopLauncher = l.dispose;
   srv = createServer((req, res) => { if (!l.handle(req, res)) res.writeHead(404).end(); });
@@ -75,15 +75,6 @@ it('лимит IP: 4-й за час — 429', async () => {
   const t = await setup({ max: 9 });
   for (let i = 0; i < 3; i++) expect((await t.post()).status).toBe(200);
   expect((await t.post()).status).toBe(429);
-});
-
-it('TTL завершает сессию и убивает движок', async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout'] });
-  const t = await setup({ ttlMs: 1000 });
-  expect((await t.post()).status).toBe(200);
-  vi.advanceTimersByTime(1000);
-  expect(t.ends).toEqual(['s1:ttl']);
-  expect(t.killed).toEqual(['s1']);
 });
 
 it('engine.ready не пришёл за readyMs — 502, сессия закрыта, движок убит', async () => {

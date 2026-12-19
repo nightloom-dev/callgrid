@@ -182,43 +182,40 @@ describe('плитка Switchboard: строки инструментов', () =
   });
 });
 
-describe('лимит запросов и onEnd', () => {
+describe('лимит запросов', () => {
   const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
   const make = (extra: { maxRequests?: number }) => {
     const log: BrainToBody[] = [];
-    const ends: string[] = [];
     const session = createSession({
       emit: (m) => log.push(m),
       plan: async () => ({ domain: 'other' }) as never, // запрос «не понят»: считается в лимит, стуков нет
       generate: async function* () {},
       makeLobby: () => ({}) as never,
       makeHost: () => ({}) as never,
-      onEnd: (r) => ends.push(r),
       ...extra,
     });
-    return { log, ends, session };
+    return { log, session };
   };
 
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('запрос сверх maxRequests → session.end «limit» и один onEnd', async () => {
-    const { log, ends, session } = make({ maxRequests: 2 });
+  it('запрос сверх maxRequests → один session.end «limit»', async () => {
+    const { log, session } = make({ maxRequests: 2 });
     for (const q of ['раз', 'два']) { void session.onEvent(chatEv(q)); await settle(); }
-    expect(ends).toEqual([]);
+    expect(log.filter((m) => m.t === 'session.end')).toEqual([]);
     void session.onEvent(chatEv('три'));
     await settle();
     expect(log.filter((m) => m.t === 'session.end')).toMatchObject([{ reason: 'limit' }]);
-    expect(ends).toEqual(['limit']);
     void session.onEvent(chatEv('четыре'));
-    await vi.advanceTimersByTimeAsync(600_001); // повторного onEnd нет
-    expect(ends).toEqual(['limit']);
+    await vi.advanceTimersByTimeAsync(600_001); // повторного session.end нет
+    expect(log.filter((m) => m.t === 'session.end')).toHaveLength(1);
   });
 
-  it('по времени brain сам не завершается: onEnd не зовётся (TTL — server/sessions)', async () => {
-    const { ends } = make({});
+  it('по времени brain сам не завершается (TTL — server/sessions)', async () => {
+    const { log } = make({});
     await vi.advanceTimersByTimeAsync(1_200_000);
-    expect(ends).toEqual([]);
+    expect(log.filter((m) => m.t === 'session.end')).toEqual([]);
   });
 });
 

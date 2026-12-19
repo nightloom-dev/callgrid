@@ -78,7 +78,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   const host = env.ENGINE_MODE === 'chromium'
     ? createPlaywrightHost({ max: maxSessions, executablePath: env.CHROMIUM_PATH, onGone: (id) => sessions.end(id, 'engine gone') }) : undefined;
   const launcher = env.ENGINE_MODE === 'chromium' ? createLauncher({
-    sessions, trustProxy: env.TRUST_PROXY === '1', auth, jitsiUrl, maxSessions, ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
+    sessions, trustProxy: env.TRUST_PROXY === '1', auth, jitsiUrl, maxSessions,
     engineUrl: () => `http://localhost:${hub().port}`,
     host: host!,
   }) : undefined;
