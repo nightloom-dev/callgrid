@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plan } from '../../src/modules/llm/planner.ts';
+import { plan, warmPlanner } from '../../src/modules/llm/planner.ts';
 import { recordStream, replayFile, replayProvider } from '../../src/modules/llm/provider.ts';
 
 const fx = (i: number) => replayFile(`fixtures/llm/plan-${i}.jsonl`);
@@ -65,4 +65,16 @@ it('recordStream пишет {t,chunk}, replay возвращает чанки', 
   let out = '';
   for await (const c of replayProvider(jsonl).stream({ system: '', user: '' })) out += c;
   expect(out).toBe('ab');
+});
+
+describe('warmPlanner', () => {
+  it('шлёт один запрос со схемой плана и maxTokens 1; ошибку глотает', async () => {
+    const reqs: Parameters<ReturnType<typeof fx>['stream']>[0][] = [];
+    await warmPlanner({ stream: (r) => (reqs.push(r), fx(0).stream(r)) });
+    expect(reqs).toHaveLength(1);
+    expect(reqs[0]!.maxTokens).toBe(1);
+    expect(reqs[0]!.schema).toBeDefined();
+    const boom = { stream: () => { throw new Error('net'); } };
+    await expect(warmPlanner(boom)).resolves.toBeUndefined();
+  });
 });

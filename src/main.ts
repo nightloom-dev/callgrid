@@ -5,7 +5,7 @@ import { createVoice } from './modules/brain/voice.ts';
 import { llmFromEnv } from './modules/llm/fake.ts';
 import { extractRows, mapArgs } from './modules/llm/extract.ts';
 import { generateUi } from './modules/llm/ui.ts';
-import { plan } from './modules/llm/planner.ts';
+import { plan, warmPlanner } from './modules/llm/planner.ts';
 import { monidFromEnv } from './modules/monid/fake.ts';
 import { createLobby } from './modules/monid/lobby.ts';
 import { createDaily, createSpend, DEFAULT_LIMITS } from './modules/monid/spend.ts';
@@ -58,7 +58,9 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   if (env.NODE_ENV === 'production' && (!env.JWT_APP_SECRET || env.JWT_APP_SECRET === 'change-me')) {
     throw new Error('JWT_APP_SECRET не задан или равен дефолту «change-me»: в проде запрещено');
   }
-  const { create, voice } = brainFor(llmFromEnv(argv, env), monidFromEnv(argv, env));
+  const llm = llmFromEnv(argv, env);
+  if (!argv.includes('--fake-llm')) void warmPlanner(llm); // фейк считают e2e по вызовам
+  const { create, voice } = brainFor(llm, monidFromEnv(argv, env));
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
   const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
