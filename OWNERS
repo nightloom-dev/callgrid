@@ -8,9 +8,9 @@ contract  naezo     src/contracts/
 server    naezo     src/modules/server/ tests/server/
 brain     naezo     src/modules/brain/ tests/brain/
 openui    naezo     src/modules/openui/ tests/openui/ spec/
-llm       naezo     src/modules/llm/ tests/llm/ fixtures/llm/ scripts/record.ts
+llm       naezo     src/modules/llm/ tests/llm/ fixtures/llm/
 monid     naezo     src/modules/monid/ tests/monid/ fixtures/monid/
 engine    naezo     src/modules/engine/ tests/engine/ src/engine.ts
 tiles     naezo     src/modules/tiles/ tests/tiles/ assets/
 launcher  naezo     src/modules/launcher/ tests/launcher/
-jitsi     naezo     deploy/ scripts/jitsi-dev.sh
+jitsi     naezo     deploy/

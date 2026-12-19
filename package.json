@@ -5,8 +5,8 @@
   "scripts": {
     "build": "tsc --noEmit && node scripts/build.mjs",
     "dev": "node --env-file-if-exists=.env src/main.ts",
-    "record": "node --env-file-if-exists=.env scripts/record.ts",
-    "jitsi:dev": "bash scripts/jitsi-dev.sh",
+    "record": "node --env-file-if-exists=.env src/modules/llm/record.ts",
+    "jitsi:dev": "bash deploy/jitsi-dev.sh",
     "lint": "eslint .",
     "arch": "depcruise src --config .dependency-cruiser.cjs",
     "test": "vitest run --passWithNoTests",
