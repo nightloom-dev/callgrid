@@ -1,0 +1,813 @@
+{
+ "runId": "01MA7DSYAJFFA2YTFW3X9KK472",
+ "provider": "litescrape",
+ "endpoint": "/google/shopping",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outputSizeBytes": 25842,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0.00015,
+   "currency": "USD"
+  }
+ },
+ "cost": {
+  "value": 0.00015,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 150,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T15:12:56.436Z",
+ "completedAt": "2026-12-19T15:13:07.978Z",
+ "hints": {
+  "retrieve the response later": "curl https://api.monid.ai/v1/runs/01MA7DSYAJFFA2YTFW3X9KK472 -H 'Authorization: Bearer <API_KEY>'",
+  "open one product with every merchant offer": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"litescrape\",\"endpoint\":\"/google/shopping-product\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'  # pass the gpcid (and headline_offer_docid, image_docid) from a result plus the same q"
+ },
+ "output": {
+  "search_information": {
+   "query_displayed": "Sony WH-1000XM5",
+   "shopping_results_state": "Results for exact spelling"
+  },
+  "shopping_results": [
+   {
+    "extensions": [
+     "27% OFF"
+    ],
+    "extracted_price": 289,
+    "gpcid": "11726664398501807381",
+    "headline_offer_docid": "9195877221984355163",
+    "image_docid": "8167406120833962747",
+    "litescrape_product_link": {
+     "endpoint": "/google/shopping-product",
+     "queryParams": {
+      "google_domain": "google.com",
+      "hl": "en",
+      "device": "desktop",
+      "q": "Sony WH-1000XM5",
+      "gpcid": "11726664398501807381",
+      "headline_offer_docid": "9195877221984355163",
+      "image_docid": "8167406120833962747"
+     }
+    },
+    "multiple_sources": true,
+    "position": 1,
+    "price": "$289.00",
+    "product_id": "8123523306754565002",
+    "product_link": "https://www.google.com/search?ibp=oshop&q=Sony+WH-1000XM5&prds=gpcid%3A11726664398501807381%2CheadlineOfferDocid%3A9195877221984355163%2CimageDocid%3A8167406120833962747%2Cpvt%3Ahg%2Cpvo%3A3&hl=en&udm=28",
+    "rating": 4.6,
+    "reviews": 23000,
+    "source": "Best Buy",
+    "source_icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABa0lEQVRYhe2Wv0sCURzAP3deipVKGmJhUkgQ2BZELVFTUASNDc01tTf2FwQ1NUUt0W4NJU0u/cBJEokwBQv6MQSVHXfla7CEK2u7dwR+xvfgfT48vjweNGniMMpvG6IwsoZiBmy1a5X0jwAhVlRKyV3actOor622Brz2FzWrfKGFq2QS//kEiu62Vf5JPUDczLRylTkkkB0FQ5UhrweI0nQHRjmFPzsEb7LctQBxN95OpZzGl01AVaocQEO/P8KXS4CQLgdQUY2wU/JagMNYAp6eXWzsBMlkvdICLO/A6maI9e0g/vYq+dQlHrf9Q2m5gXjMACAaMfG45cyF5QbmZx8ZG67QHTaRNZja94VYtyFF/IUKLqnCBgEsYURuHQtQovk99J5l9Ni1IwEASt/ZFmZkET1eciQAQOk93Ud0zvEyUPjjo2RfAIASPTnmLTTFy+CFrIiGFlGc7EI8HOCq2FtR9b7ben6TJv+CD0kuZPBfOKP6AAAAAElFTkSuQmCC",
+    "thumbnail": "https://encrypted-tbn3.gstatic.com/shopping?q=tbn:ANd9GcSzr_q3j-ZwQifwN--xIbwYJVhAdgmoQZOFJXZwvhUAa-Yb-IMkJzdKbLNNDRJsgVif8T3LdhDHL3MkySZGdqPIdaHqqcVs",
+    "title": "Sony WH-1000XM5 Noise Canceling Wireless Headphones",
+    "delivery": "Free delivery",
+    "extracted_old_price": 398,
+    "old_price": "$398",
+    "tag": "27% OFF",
+    "catalog_id": "17755277695162489284"
+   },
+   {
+    "extracted_price": 148.99,
+    "headline_offer_docid": "2982189013568839962",
+    "image_docid": "4390718646488893945",
+    "litescrape_product_link": {
+     "endpoint": "/google/shopping-product",
+     "queryParams": {
+      "google_domain": "google.com",
+      "hl": "en",
+      "device": "desktop",
+      "q": "Sony WH-1000XM5",
+      "headline_offer_docid": "2982189013568839962",
+      "image_docid": "4390718646488893945"
+     }
+    },
+    "position": 2,
+    "price": "$148.99",
+    "product_id": "2982189013568839962",
+    "product_link": "https://www.google.com/search?ibp=oshop&q=Sony+WH-1000XM5&prds=headlineOfferDocid%3A2982189013568839962%2CimageDocid%3A4390718646488893945%2Cpvt%3Ahg%2Cpvo%3A3&hl=en&udm=28",
+    "source": "Unclaimed Baggage",
+    "source_icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEI0lEQVRYhcWXzYscVRTFf+d1TWJCNBgcFSehJyHJRJMWFXUVwY1rcaELQbJxIYLtwp1/xgTMJhs3ghvRP0DMKgmCgbGDGhSmO2OUIBoNM0Yz3XVcvFtdNZ2MCWGaXKjuot7H/Tjn3ncf3GfR5IdBtwOAbeZPXtx04aDbwY5NBMYI0V7s3ZsBlWJANpZQ7GkA58n53RsXu/oVCCmsAbijQQmg3/Aax35gRBn7u1IOJImZmLIL8bDETqSkrNVjxeaOognvAT8HesHwq6APrBrWBKu21/IqATyDOa0coQeA34Ez2J+DliKOoP+PwqQBR4ALhh2yK0V/GV8WWgFWjK9gfSvxAXAW+Ah4BPOExXHBy7ZPAJckFcBoHNUG4yqjiohZEpQ2rwnvkDQMsIW0W6gDdFwZVW80Dxw3LCO+xz6L9JSkF4FLwLBSHBwi9tCg2zGAwvsWMAI+xX7DUEpqcmzyAbuF1LpNVIfANeCHHE2fEzqPWTEuM4K1BzkCpgQj6WhQuQnRRrKHI5nslIIS20jCLiwKoVlgFngJ9L7xUKgv6Rz4POYCYgm4UdgRfnQE2NPQP1kjNPke+dqSJNuW5JwHjjRUAKYCcRA4aHgr3PlE8ttJshBIdAx78pjVSMfNRRozIiBTmJeqd7uGLkdMQ4mhxJugAwUoASPw00Lb87sSurVK3qWMbcqGNQYysxNSAq4b/kmQ8QctBMylbg3/1oiQ68K5LLge3msWmM8l1plk0xFLqmrCAFhNAc8cMBcwTsd7xl5V50kfuJFsYetR4DFq/k7FiAxtpqVE3zkFjeBxmxYwDAimIja2SVEZf5FEEWHZF0S0ND0Icu1SAfwtuAqQJElifzWHKRKw7iS4SmUAsAuYD8enhj9ROMOCFeAy5LPgQaAdk9KUlENumXKOm2XwGqJIhodsDpBPw5hYpYrr028LoJFoxf93khBSAR5F+FuOAOWzhbKmhPKQqnKKjN2A7S68x0CyvQr08kKVCfMj+HXMl5KuSBraFjhJJJtE7gNT7jkZIdaRRuQyXvWN1cFzW+frKOiapF4cY2XKuaHPEK+A28CTkr4Q+hfzFeJrctX6AyhtF8CMMn9aObm8bvumMoyjyiDsDfCFfb8BPzvzzUWjh3Ys/gk4ATxrOBO91CxwGFgADhvvx5qT2Iu9D2mbai3ZpOgPGp+JJnUpQlLjVzWl7cUeg25HtbEIkbBHzh1/Hspt3W5gb+M5BBzCHEUsjB23qKgfnHkXOAWovdjbWHablxNMMoxUtRjZ/KrRKDGjJv2iK9sJbAe/A/oQ+BiYAZ6P6H0DvAr8acz84sV7KzqD945VnaXIiSHs0fiozbLN9k0A5QZkBljHLitOtk/2tqbq9bsdGveIDVezpjgGMbTj3jmVsjvoHttka9Ne3PzCe1/kP0kM8pM7hMjaAAAAAElFTkSuQmCC",
+    "thumbnail": "https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcSc01rxs3F8sJeyYwAAOsF7R3Kct4uP0Tsutbh9I5Zatauz06ZQAUs363BaumTgQ0gEx8dWL62bTY1L9cbX5DQlqZxbk_7j6CXimGuYtpImDS86jlz72viszA",
+    "title": "Silver WH-1000XM5 Noise Cancelling Headphones With Black Earpads"
+   },
+   {
+    "extracted_price": 349,
+    "headline_offer_docid": "15668785806770615730",
+    "image_docid": "2586866374539008637",
+    "litescrape_product_link": {
+     "endpoint": "/google/shopping-product",
+     "queryParams": {
+      "google_domain": "google.com",
+      "hl": "en",
+      "device": "desktop",
+      "q": "Sony WH-1000XM5",
+      "headline_offer_docid": "15668785806770615730",
+      "image_docid": "2586866374539008637"
+     }
+    },
+    "position": 3,
+    "price": "$349.00",
+    "product_id": "15668785806770615730",
+    "product_link": "https://www.google.com/search?ibp=oshop&q=Sony+WH-1000XM5&prds=headlineOfferDocid%3A15668785806770615730%2CimageDocid%3A2586866374539008637%2Cpvt%3Ahg%2Cpvo%3A3&hl=en&udm=28",
+    "rating": 4.8,
+    "reviews": 96,
+    "source": "Best Buy",
+    "source_icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABa0lEQVRYhe2Wv0sCURzAP3deipVKGmJhUkgQ2BZELVFTUASNDc01tTf2FwQ1NUUt0W4NJU0u/cBJEokwBQv6MQSVHXfla7CEK2u7dwR+xvfgfT48vjweNGniMMpvG6IwsoZiBmy1a5X0jwAhVlRKyV3actOor622Brz2FzWrfKGFq2QS//kEiu62Vf5JPUDczLRylTkkkB0FQ5UhrweI0nQHRjmFPzsEb7LctQBxN95OpZzGl01AVaocQEO/P8KXS4CQLgdQUY2wU/JagMNYAp6eXWzsBMlkvdICLO/A6maI9e0g/vYq+dQlHrf9Q2m5gXjMACAaMfG45cyF5QbmZx8ZG67QHTaRNZja94VYtyFF/IUKLqnCBgEsYURuHQtQovk99J5l9Ni1IwEASt/ZFmZkET1eciQAQOk93Ud0zvEyUPjjo2RfAIASPTnmLTTFy+CFrIiGFlGc7EI8HOCq2FtR9b7ben6TJv+CD0kuZPBfOKP6AAAAAElFTkSuQmCC",
+    "thumbnail": "https://encrypted-tbn1.gstatic.com/shopping?q=tbn:ANd9GcQeS8J4JgXSziKBQId2Gbx6DXNXpjAMP1gVGHZ15nR2vrkoTY-baoQy3BCK_rRnvl1SgOZpE6E_EDlWmLgC5-lzXCJS1tJ5",
+    "title": "Sony - WH-1000XM5 Wireless Noise Cancelling Over-the-Ear Headphones with Soft Case - Black",
+    "delivery": "Free delivery"
+   },
+   {
+    "extracted_price": 249,
+    "headline_offer_docid": "4796981683703618970",
+    "image_docid": "17322219705008557076",
+    "litescrape_product_link": {
+     "endpoint": "/google/shopping-product",
+     "queryParams": {
+      "google_domain": "google.com",
+      "hl": "en",
+      "device": "desktop",
+      "q": "Sony WH-1000XM5",
+      "headline_offer_docid": "4796981683703618970",
+      "image_docid": "17322219705008557076"
+     }
+    },
+    "position": 4,
+    "price": "$249.00",
+    "product_id": "4796981683703618970",
+    "product_link": "https://www.google.com/search?ibp=oshop&q=Sony+WH-1000XM5&prds=headlineOfferDocid%3A4796981683703618970%2CimageDocid%3A17322219705008557076%2Cpvt%3Ahg%2Cpvo%3A3&hl=en&udm=28",
+    "rating": 4.8,
+    "reviews": 96,
+    "source": "Lowe's",
+    "source_icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsUlEQVQ4je3QoUoEARCH8d9/WQ/BZtB8cE0sPoTFZjMaF30c4aLR5gP4EBaxiV2DTVA8dyxrEFz1MAl+aZj5ZoYZ/jwZK7SzI0miKGpxc/KzAZl2EitVtrA/pM+TXJd6qdv5R7+ZHdO/rmNVaYptHGAXm4N3hwuchSvR44k8JNNuD4fYGeQNrI1c9oj7Ib7EaTLtntGiGfvHCD0WLSZLNr7TYLLs1k+n/IoW82+tf77kDafUJJ/d5jw5AAAAAElFTkSuQmCC",
+    "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcQZBICbD7CmWuDF3MiTOTE881M-6pUs9WK-DS09T7cdD_sZu7tiOqEhqD0USshC9FGh6DCnTN50FoDo4_ckhxsh6KSMv3SX_Lv1SDZNo5qdkS4M2U61Nr1-fg",
+    "title": "Sony WH-1000XM5 Wireless Noise-Canceling Headphones Black | WH1000XM5/B",
+    "delivery": "Free delivery"
+   },
+   {
+    "extracted_price": 279,
+    "gpcid": "4250619445646566807",
+    "headline_offer_docid": "8163754358851167202",
+    "image_docid": "17099600491165059604",
+    "litescrape_product_link": {
+     "endpoint": "/google/shopping-product",
+     "queryParams": {
+      "google_domain": "google.com",
+      "hl": "en",
+      "device": "desktop",
+      "q": "Sony WH-1000XM5",
+      "gpcid": "4250619445646566807",
+      "headline_offer_docid": "8163754358851167202",
+      "image_docid": "17099600491165059604"
+     }
+    },
+    "multiple_sources": true,
+    "position": 5,
+    "price": "$279.00",
+    "product_id": "1061495521773557507",
+    "product_link": "https://www.google.com/search?ibp=oshop&q=Sony+WH-1000XM5&prds=gpcid%3A4250619445646566807%2CheadlineOfferDocid%3A8163754358851167202%2CimageDocid%3A17099600491165059604%2Cpvt%3Ahg%2Cpvo%3A3&hl=en&udm=28",
+    "rating": 4.4,
+    "reviews": 1800,
+    "source": "Newegg.com - Sybershop",
+    "source_icon": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFbElEQVRYhdXXX4icVxnH8c+ZPzu73W2iG7SJaYwxIYnR2NLgjQi5shQERW0vVIpKtSLqTbywN3rRikULQfFPqFaKIGgRKQqi6I2CNwoBQRAWtIWAJrRJ9s/8eWfmnfc9XpwzmZ3NpkYtiC887Lwz857f9zy/5zzPDv/jK7wai8TvWcEJ3ItVHMsfXcEf8fvwSZuvKkB82hIewMN4wJ6VJXuWaTdYalGXDAs2C9bHPVzA4+FTev8VQLxgL76ERx04sOKNb2L/G2gGVMQx9ZC6oOpT9ulu8bcNXh6v4f7waZf+bYD4bU08ii87cXLVW8/QXqbRystE4iQDFNR9qh7VFsUW3U1e2ODl8iLeGT5jDK3bEv+m02o/9uYjpxx/G6uHaC7R6KBNCMSIknqUATqENhq0IwsVd1V0N84Y1B/Dd28LIH7Dg2rPuu/tK07eR3MvrTtp3PEKAAOqNpppkcmE5pjWkD0desVnbwsgnveY/atPOn6cu4/T2kvzNTSnAIuEVtqlOlkQhoSFmbiK5ojGgNCh06Eeno7n48Fwzt9vCRCf8ozD+x5x+gR7D9FcScLTaCynDIS2WQ2USTxsE48lYUBYzGC5Zqp4ilsAxK96zOE9j3jHUdqvzX4v5V3fkcWnFmyr47At7TGfiFDkTGXx2CQGaqu7WhC/4kF3dZ70ltfRXKCxkB5udHIszl7fdIhCfr8iLhI76fnYJraoGkwCNSorsnkz8SccVHnW0WXuXEy7Cc3scztFaG1L+25XSJ9Pn4ktYoMKE5SRElXqjHMAKl9zsr1i/2KqbCF/JaT7sO1+7ipvhpguHSOTOgmP6xRlpPLinAXxi95lrw871SZETKNOf2OO6f3c1d5xn79X10yqdAzHJaMJo4qyrrA2n4HKOUfQiISamIxKxTTJuyxztyt3gdgmHss0C+oRk4JRQTGiGNMdU/lLeCLNhAbEL1hVea9DknDMhsUyVXIc5wYzyn0+v74JIqb3qyFVQVkw6jMcUAwYjKYAv5g+kSyYOOuAZrI277ge58iDpS5Sh9t5znf2gXqU5sCkx2iLokuvS7dPf0S/pPLcPEDllOWp7dVs5zfE+6m3VzvP+S6dsCqS+HCdwXV66/Q26Q1YLxjHi+Hr/rQT4KAFub5i8q8xIuahUi3MN5np2I07ZkEcJ8/HXQZX6V1ja53NLt2CjRGV89tNmwIs5OaQolGm3Yd2jmZqIjfESxrF/DCq62RZOUjjt3eNzatsrLPZ4+qAQb3GLP3bAa7rY5zW04xpsVCYO/exzuKj1JrDQrIgykdulAqut5mE16+zsUl3wPqYyufD06rdANasYzgFQJigmImLs/7eyP3dQgKsA1XJcMSgn1K+nmNzwD8Kivjz8Mys+ncC/MYllXs0p8MqaZbEQcqIelbljSJZE9tJfBJTkylG2etBjiGXh2zUV/CJneK2SYkf9Vv3OOsoVrCUN9hCq5WGSqOTZrqFlKq6mfr7ODKc0CvpjlKxbY15qeRyNcb94Qd+txvAbBpWnvKCs/aZDY7FbElrQqhScYZReqzOhTkODCODit6E7oRuxfWKazWVj4cf7i4+lwGIH/Jrd3u3k1jeloUbdSHN8tiYjdaRVCqDSL+mF7kauRwrfC78yIVbic9nAGofcckfREccyQCdHQAidZWGzFgCGGaIAi/hqh4eCs/51SuJ35QBiA85hl96vWMO75KBBJpnuwQxRg/XsOWv+ED4iT//K/FdASB+0Aq+Y9HDVrEvQ+SWL5rVSQ9b2LCJx/Gt8NP0P/9/DHAD5P3uxTm8R8fq9Ngj7brExEU8j++H5125XeHbApiDeZ8z0g/QlfzWGl4MP5v9zPq/vP4JBfOtkOL0ECoAAAAASUVORK5CYII=",
+    "thumbnail": "https://encrypted-tbn0.gstatic.com/shopping?q=tbn:ANd9GcSaDLHF4Ds3_VPo1GT0p6ByWwuyvVTPQBQ9ak1ysHNcnsrJhsaKasjdGr3ZX1XtL0C_1Bbe-uyOdfg-trvVMiIorD39vJrM",
+    "title": "Sony WH-1000XM5 Wireless Noise-Canceling Headphones",
+    "delivery": "Free delivery",
+    "catalog_id": "14556986932651510680"
+   }
+  ],
+  "filters": [
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESBEoCGAEYBioPc29ueSB3aCAxMDAweG01MhMIBhIHT24gc2FsZRgCIgRKAhgBWILoIGAC",
+        "q": "Sony WH-1000XM5 sale"
+       }
+      },
+      "shoprs": "CAESBEoCGAEYBioPc29ueSB3aCAxMDAweG01MhMIBhIHT24gc2FsZRgCIgRKAhgBWILoIGAC",
+      "text": "On sale"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYAyoPc29ueSB3aCAxMDAweG01MgwIAxIGTmVhcmJ5GAJYguggYAI",
+        "q": "Sony WH-1000XM5 nearby"
+       }
+      },
+      "shoprs": "CAEYAyoPc29ueSB3aCAxMDAweG01MgwIAxIGTmVhcmJ5GAJYguggYAI",
+      "text": "Nearby"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCioPc29ueSB3aCAxMDAweG01MgcIChIDTmV3WILoIGAC",
+        "q": "new Sony WH-1000XM5"
+       }
+      },
+      "shoprs": "CAEYCioPc29ueSB3aCAxMDAweG01MgcIChIDTmV3WILoIGAC",
+      "text": "New"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCioPc29ueSB3aCAxMDAweG01MggIChIEVXNlZFiC6CBgAg",
+        "q": "used Sony WH-1000XM5"
+       }
+      },
+      "shoprs": "CAEYCioPc29ueSB3aCAxMDAweG01MggIChIEVXNlZFiC6CBgAg",
+      "text": "Used"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESAmoAGBYqD3Nvbnkgd2ggMTAwMHhtNTIcCBYSDlNtYWxsIGJ1c2luZXNzIgJqACoEEAEYAWAC",
+        "q": "sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESAmoAGBYqD3Nvbnkgd2ggMTAwMHhtNTIcCBYSDlNtYWxsIGJ1c2luZXNzIgJqACoEEAEYAWAC",
+      "text": "Small business"
+     }
+    ],
+    "type": "On sale"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01MgsICRIHRWFyYnVkc2AC",
+        "q": "earbuds sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01MgsICRIHRWFyYnVkc2AC",
+      "text": "Earbuds"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01Mg4ICRIKSGVhZHBob25lc2AC",
+        "q": "headphones sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01Mg4ICRIKSGVhZHBob25lc2AC",
+      "text": "Headphones"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01Mh4ICRIaTm9pc2UgQ2FuY2VsaW5nIEhlYWRwaG9uZXNgAg",
+        "q": "noise canceling headphones sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01Mh4ICRIaTm9pc2UgQ2FuY2VsaW5nIEhlYWRwaG9uZXNgAg",
+      "text": "Noise Canceling Headphones"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01MhcICRITV2lyZWxlc3MgSGVhZHBob25lc2AC",
+        "q": "wireless headphones sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYCSoPc29ueSB3aCAxMDAweG01MhcICRITV2lyZWxlc3MgSGVhZHBob25lc2AC",
+      "text": "Wireless Headphones"
+     }
+    ],
+    "type": "Category"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFQmxhY2s6CgjO7mYQ0e5mMABYguggYAI",
+        "q": "black sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFQmxhY2s6CgjO7mYQ0e5mMABYguggYAI",
+      "text": "Black"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhYIARIGU2lsdmVyOgoIzu5mENzuZjAAWILoIGAC",
+        "q": "silver sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhYIARIGU2lsdmVyOgoIzu5mENzuZjAAWILoIGAC",
+      "text": "Silver"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhQIARIEQmx1ZToKCM7uZhDT7mYwAFiC6CBgAg",
+        "q": "blue sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhQIARIEQmx1ZToKCM7uZhDT7mYwAFiC6CBgAg",
+      "text": "Blue"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFV2hpdGU6CgjO7mYQ0u5mMABYguggYAI",
+        "q": "white sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFV2hpdGU6CgjO7mYQ0u5mMABYguggYAI",
+      "text": "White"
+     }
+    ],
+    "type": "Color"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhgIARIIV2lyZWxlc3M6CgipmjsQq5o7MABYguggYAI",
+        "q": "wireless sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhgIARIIV2lyZWxlc3M6CgipmjsQq5o7MABYguggYAI",
+      "text": "Wireless"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFV2lyZWQ6CgipmjsQqpo7MABYguggYAI",
+        "q": "wired sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhUIARIFV2lyZWQ6CgipmjsQqpo7MABYguggYAI",
+      "text": "Wired"
+     }
+    ],
+    "type": "Connectivity"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESDRILEQAAAAB2sJBBGAEYBSoPc29ueSB3aCAxMDAweG01MiIIBRIJVW5kZXIgJDcwGAIiDRILEQAAAAB2sJBBGAEqAhgBWILoIGAC",
+        "q": "Sony WH-1000XM5 under $70"
+       }
+      },
+      "shoprs": "CAESDRILEQAAAAB2sJBBGAEYBSoPc29ueSB3aCAxMDAweG01MiIIBRIJVW5kZXIgJDcwGAIiDRILEQAAAAB2sJBBGAEqAhgBWILoIGAC",
+      "text": "Under $70"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESFhIUCQAAAAB2sJBBEQAAAACE15dBGAEYBSoPc29ueSB3aCAxMDAweG01MiwIBRIKJDcwIC0gJDEwMBgCIhYSFAkAAAAAdrCQQREAAAAAhNeXQRgBKgIYAViC6CBgAg",
+        "q": "Sony WH-1000XM5 between $70 and $100"
+       }
+      },
+      "shoprs": "CAESFhIUCQAAAAB2sJBBEQAAAACE15dBGAEYBSoPc29ueSB3aCAxMDAweG01MiwIBRIKJDcwIC0gJDEwMBgCIhYSFAkAAAAAdrCQQREAAAAAhNeXQRgBKgIYAViC6CBgAg",
+      "text": "$70 - $100"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESFhIUCQAAAACE15dBEQAAAABlza1BGAEYBSoPc29ueSB3aCAxMDAweG01Mi0IBRILJDEwMCAtICQyNTAYAiIWEhQJAAAAAITXl0ERAAAAAGXNrUEYASoCGAFYguggYAI",
+        "q": "Sony WH-1000XM5 between $100 and $250"
+       }
+      },
+      "shoprs": "CAESFhIUCQAAAACE15dBEQAAAABlza1BGAEYBSoPc29ueSB3aCAxMDAweG01Mi0IBRILJDEwMCAtICQyNTAYAiIWEhQJAAAAAITXl0ERAAAAAGXNrUEYASoCGAFYguggYAI",
+      "text": "$100 - $250"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESDRILCQAAAABlza1BGAEYBSoPc29ueSB3aCAxMDAweG01MiIIBRIJT3ZlciAkMjUwGAIiDRILCQAAAABlza1BGAEqAhgBWILoIGAC",
+        "q": "Sony WH-1000XM5 over $250"
+       }
+      },
+      "shoprs": "CAESDRILCQAAAABlza1BGAEYBSoPc29ueSB3aCAxMDAweG01MiIIBRIJT3ZlciAkMjUwGAIiDRILCQAAAABlza1BGAEqAhgBWILoIGAC",
+      "text": "Over $250"
+     }
+    ],
+    "type": "Price"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgwIAhIIQmVzdCBCdXlYguggYAI",
+        "q": "best buy sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgwIAhIIQmVzdCBCdXlYguggYAI",
+      "text": "Best Buy"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgsIAhIHV2FsbWFydFiC6CBgAg",
+        "q": "walmart sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgsIAhIHV2FsbWFydFiC6CBgAg",
+      "text": "Walmart"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MggIAhIEZUJheViC6CBgAg",
+        "q": "ebay sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MggIAhIEZUJheViC6CBgAg",
+      "text": "eBay"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgsIAhIHQWRvcmFtYViC6CBgAg",
+        "q": "adorama sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYAioPc29ueSB3aCAxMDAweG01MgsIAhIHQWRvcmFtYViC6CBgAg",
+      "text": "Adorama"
+     }
+    ],
+    "type": "Stores"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01Mh8IARIPTm9pc2UgQ2FuY2VsaW5nOgoI7es6EO7rOjADWILoIGAC",
+        "q": "noise canceling sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01Mh8IARIPTm9pc2UgQ2FuY2VsaW5nOgoI7es6EO7rOjADWILoIGAC",
+      "text": "Noise Canceling"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhwIARIKRm9yIEdhbWluZxgCOgoIqaM-EKqjPjADWILoIGAC",
+        "q": "sony wh 1000xm5 for gaming"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhwIARIKRm9yIEdhbWluZxgCOgoIqaM-EKqjPjADWILoIGAC",
+      "text": "For Gaming"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MiUIARITV2l0aCBUb3VjaCBDb250cm9scxgCOgoIl6x9EJisfTADWILoIGAC",
+        "q": "sony wh 1000xm5 with touch controls"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MiUIARITV2l0aCBUb3VjaCBDb250cm9scxgCOgoIl6x9EJisfTADWILoIGAC",
+      "text": "With Touch Controls"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhoIARIKV2F0ZXJwcm9vZjoKCNjsOhDZ7DowA1iC6CBgAg",
+        "q": "waterproof sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAEYASoPc29ueSB3aCAxMDAweG01MhoIARIKV2F0ZXJwcm9vZjoKCNjsOhDZ7DowA1iC6CBgAg",
+      "text": "Waterproof"
+     }
+    ],
+    "type": "Features"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESBWIDCJADGB4qD3Nvbnkgd2ggMTAwMHhtNTIVCB4SCDQgYW5kIHVwIgViAwiQA0AEYAI",
+        "q": "Sony WH-1000XM5"
+       }
+      },
+      "shoprs": "CAESBWIDCJADGB4qD3Nvbnkgd2ggMTAwMHhtNTIVCB4SCDQgYW5kIHVwIgViAwiQA0AEYAI",
+      "text": "4 and up"
+     }
+    ],
+    "type": "Product Rating"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAEBqQBEAAAAAAEBqQBgBKg9zb255IHdoIDEwMDB4bTUyOQgBEgkzLjUgaG91cnMiGyoZCNTW0gISEgkAAAAAAEBqQBEAAAAAAEBqQCoCGAE6CQjU1tICEAAwBliC6CBgAg",
+        "q": "3.5 hours sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAEBqQBEAAAAAAEBqQBgBKg9zb255IHdoIDEwMDB4bTUyOQgBEgkzLjUgaG91cnMiGyoZCNTW0gISEgkAAAAAAEBqQBEAAAAAAEBqQCoCGAE6CQjU1tICEAAwBliC6CBgAg",
+      "text": "3.5 hours"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAKCEQBEAAAAAAKCEQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEggxMSBob3VycyIbKhkI1NbSAhISCQAAAAAAoIRAEQAAAAAAoIRAKgIYAToJCNTW0gIQADAGWILoIGAC",
+        "q": "11 hours sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAKCEQBEAAAAAAKCEQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEggxMSBob3VycyIbKhkI1NbSAhISCQAAAAAAoIRAEQAAAAAAoIRAKgIYAToJCNTW0gIQADAGWILoIGAC",
+      "text": "11 hours"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCNTW0gISEgkAAAAAACCcQBEAAAAAACCcQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEggzMCBob3VycyIbKhkI1NbSAhISCQAAAAAAIJxAEQAAAAAAIJxAKgIYAToJCNTW0gIQADAGWILoIGAC",
+        "q": "30 hours sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCNTW0gISEgkAAAAAACCcQBEAAAAAACCcQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEggzMCBob3VycyIbKhkI1NbSAhISCQAAAAAAIJxAEQAAAAAAIJxAKgIYAToJCNTW0gIQADAGWILoIGAC",
+      "text": "30 hours"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAMCiQBEAAAAAAMCiQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEgg0MCBob3VycyIbKhkI1NbSAhISCQAAAAAAwKJAEQAAAAAAwKJAKgIYAToJCNTW0gIQADAGWILoIGAC",
+        "q": "40 hours sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCNTW0gISEgkAAAAAAMCiQBEAAAAAAMCiQBgBKg9zb255IHdoIDEwMDB4bTUyOAgBEgg0MCBob3VycyIbKhkI1NbSAhISCQAAAAAAwKJAEQAAAAAAwKJAKgIYAToJCNTW0gIQADAGWILoIGAC",
+      "text": "40 hours"
+     }
+    ],
+    "type": "Max Battery Life"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCOfp2QMSEgkAAAAAAAAwQBEAAAAAAAAwQBgBKg9zb255IHdoIDEwMDB4bTUyNwgBEgcxNiBvaG1zIhsqGQjn6dkDEhIJAAAAAAAAMEARAAAAAAAAMEAqAhgBOgkI5-nZAxAAMAZYguggYAI",
+        "q": "16 ohms sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCOfp2QMSEgkAAAAAAAAwQBEAAAAAAAAwQBgBKg9zb255IHdoIDEwMDB4bTUyNwgBEgcxNiBvaG1zIhsqGQjn6dkDEhIJAAAAAAAAMEARAAAAAAAAMEAqAhgBOgkI5-nZAxAAMAZYguggYAI",
+      "text": "16 ohms"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCOfp2QMSEgkAAAAAAABIQBEAAAAAAABIQBgBKg9zb255IHdoIDEwMDB4bTUyNwgBEgc0OCBvaG1zIhsqGQjn6dkDEhIJAAAAAAAASEARAAAAAAAASEAqAhgBOgkI5-nZAxAAMAZYguggYAI",
+        "q": "48 ohms sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCOfp2QMSEgkAAAAAAABIQBEAAAAAAABIQBgBKg9zb255IHdoIDEwMDB4bTUyNwgBEgc0OCBvaG1zIhsqGQjn6dkDEhIJAAAAAAAASEARAAAAAAAASEAqAhgBOgkI5-nZAxAAMAZYguggYAI",
+      "text": "48 ohms"
+     }
+    ],
+    "type": "Impedance"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAIQBEAAAAAAAAIQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgwzMCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAIQBEAAAAAAAAIQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+        "q": "30 mm driver sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAIQBEAAAAAAAAIQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgwzMCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAIQBEAAAAAAAAIQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+      "text": "30 mm driver"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAQQBEAAAAAAAAQQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgw0MCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAQQBEAAAAAAAAQQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+        "q": "40 mm driver sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAQQBEAAAAAAAAQQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgw0MCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAQQBEAAAAAAAAQQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+      "text": "40 mm driver"
+     },
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAUQBEAAAAAAAAUQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgw1MCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAUQBEAAAAAAAAUQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+        "q": "50 mm driver sony wh 1000xm5"
+       }
+      },
+      "shoprs": "CAESGyoZCLKK2QMSEgkAAAAAAAAUQBEAAAAAAAAUQBgBKg9zb255IHdoIDEwMDB4bTUyPAgBEgw1MCBtbSBkcml2ZXIiGyoZCLKK2QMSEgkAAAAAAAAUQBEAAAAAAAAUQCoCGAE6CQiyitkDEAAwBliC6CBgAg",
+      "text": "50 mm driver"
+     }
+    ],
+    "type": "Driver Size"
+   },
+   {
+    "input_type": "link",
+    "options": [
+     {
+      "litescrape_link": {
+       "endpoint": "/google/shopping",
+       "queryParams": {
+        "google_domain": "google.com",
+        "hl": "en",
+        "device": "desktop",
+        "shoprs": "CAESBFICEAEYGSoPc29ueSB3aCAxMDAweG01MhcIGRINRnJlZSBzaGlwcGluZyIEUgIQAWAC",
+        "q": "Sony WH-1000XM5 free shipping"
+       }
+      },
+      "shoprs": "CAESBFICEAEYGSoPc29ueSB3aCAxMDAweG01MhcIGRINRnJlZSBzaGlwcGluZyIEUgIQAWAC",
+      "text": "Free shipping"
+     }
+    ],
+    "type": "Free shipping"
+   }
+  ],
+  "search_metadata": {
+   "id": "c112ada1029161862799e58b",
+   "status": "Success",
+   "created_at": "2026-12-19 15:13:07 UTC",
+   "processed_at": "2026-12-19 15:13:07 UTC",
+   "total_time_taken": 6.329,
+   "google_shopping_url": "https://www.google.com/search?q=Sony+WH-1000XM5&udm=28&hl=en&num=40"
+  },
+  "search_parameters": {
+   "q": "Sony WH-1000XM5",
+   "google_domain": "google.com",
+   "hl": "en",
+   "device": "desktop",
+   "num": 5
+  },
+  "billed": true
+ }
+}

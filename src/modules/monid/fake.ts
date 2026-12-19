@@ -26,7 +26,9 @@ export function createFakeMonid(): Monid {
       return item as Inspect;
     },
     async run({ provider, endpoint, maxCost }) {
-      const hit = load('run-').find((f) => f.j.provider === provider && f.j.endpoint === endpoint);
+      // несколько записей на эндпоинт: сначала с данными (счастливый путь), пустые — запасные
+      const hit = load('run-').filter((f) => f.j.provider === provider && f.j.endpoint === endpoint)
+        .sort((a, b) => Number(!a.j.resultCount) - Number(!b.j.resultCount))[0];
       if (!hit) throw new Error(`fake-monid: no run fixture for ${provider}${endpoint}`);
       const r = hit.j as RunResult;
       const price = estimatePrice((hit.j as Inspect).price);

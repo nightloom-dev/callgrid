@@ -1,0 +1,109 @@
+{
+ "runId": "01MA7DTAJ3C0018VSSSY202SAJ",
+ "provider": "search1api",
+ "endpoint": "/search",
+ "tenantId": "main",
+ "status": "COMPLETED",
+ "outputSizeBytes": 2079,
+ "providerResponse": {
+  "httpStatus": 200
+ },
+ "price": {
+  "type": "TIERED",
+  "amount": {
+   "value": 0.001,
+   "currency": "USD"
+  },
+  "default": {
+   "type": "PER_CALL",
+   "amount": {
+    "value": 0.001,
+    "currency": "USD"
+   }
+  },
+  "tiers": [
+   {
+    "label": "Crawled page",
+    "selector": {
+     "label": "Crawled page",
+     "key": "crawledPages",
+     "in": "output"
+    },
+    "price": {
+     "type": "PER_CALL",
+     "amount": {
+      "value": 0.001,
+      "currency": "USD"
+     }
+    }
+   }
+  ],
+  "notes": [
+   "$0.001 per search. With crawl_results, each result that comes back with its page content adds $0.001 (reported as crawledPages in the output).",
+   "A search that returns no results is free."
+  ]
+ },
+ "cost": {
+  "value": 0.001,
+  "currency": "USD"
+ },
+ "billing": {
+  "reportedCost": {
+   "currency": "USD",
+   "value": 1000,
+   "unit": "MICRO_DOLLAR"
+  }
+ },
+ "resultCount": 1,
+ "billedUnits": 1,
+ "createdAt": "2026-12-19T15:13:09.041Z",
+ "completedAt": "2026-12-19T15:13:11.318Z",
+ "hints": {
+  "retrieve the response later": "curl https://api.monid.ai/v1/runs/01MA7DTAJ3C0018VSSSY202SAJ -H 'Authorization: Bearer <API_KEY>'"
+ },
+ "output": {
+  "searchParameters": {
+   "query": "Sony WH-1000XM5 vs AirPods Max vs Bose QC Ultra reddit complaints",
+   "max_results": 5,
+   "page": 1,
+   "crawl_results": 0,
+   "image": false,
+   "include_sites": [
+    "reddit.com"
+   ],
+   "exclude_sites": []
+  },
+  "results": [
+   {
+    "title": "Bose QuietComfort Ultra, Apple AirPods Max, Sony WH-1000XM5 ...",
+    "link": "https://www.reddit.com/r/headphones/comments/17vlpq7/noise_canceling_test_for_flagship_models_bose/",
+    "snippet": "Nov 15, 2023 ... I knew that the AirPods Max were slightly better than the XM3 and XM4 - I've done that test a while back, when the XM4 was released. The XM3 and ...",
+    "published_date": "2023-11-15"
+   },
+   {
+    "title": "Sony XM6 vs Bose QC Ultra vs Airpod Max - Reddit",
+    "link": "https://www.reddit.com/r/SonyHeadphones/comments/1p892g8/sony_xm6_vs_bose_qc_ultra_vs_airpod_max/",
+    "snippet": "Nov 27, 2025 ... I rank the QC Ultra and XM6 about on par: the Bose have more bass, the Sonys are clearer in the highs. Depending on the content you consume, ...",
+    "published_date": "2025-11-27"
+   },
+   {
+    "title": "Bose QC Ultra vs Airpod Max - Reddit",
+    "link": "https://www.reddit.com/r/bose/comments/1fzh48q/bose_qc_ultra_vs_airpod_max/",
+    "snippet": "Oct 9, 2024 ... The Bose has better ANC than the Max's. This is confirmed by multiple review sites as well as people on this subreddit.",
+    "published_date": "2024-10-09"
+   },
+   {
+    "title": "AirPods Max Review and Comparison (vs Sony, Bose and ... - Reddit",
+    "link": "https://www.reddit.com/r/Airpodsmax/comments/1tpmgbn/airpods_max_review_and_comparison_vs_sony_bose/",
+    "snippet": "May 27, 2026 ... I have Bose Ultra 2. I wanna try the Max, but the consistent complaint about comfort is what's holding me back. If I'm happy with my Ultras, ...",
+    "published_date": "2026-05-27"
+   },
+   {
+    "title": "ANC tests and comparisons, who is the king? (XM5 vs QuietComfort ...",
+    "link": "https://www.reddit.com/r/bose/comments/1lnub4s/anc_tests_and_comparisons_who_is_the_king_xm5_vs/",
+    "snippet": "Jun 30, 2025 ... The fountain noise is reduced less than both the Bose and Airpods Max, and more or less on par with the Pro 2. But the bird noises is the most ...",
+    "published_date": "2025-06-30"
+   }
+  ]
+ }
+}

@@ -60,7 +60,7 @@ describe('fake-monid читает fixtures', () => {
     const ins = await m.inspect('crawl4ai', '/open-meteo/forecast');
     expect(ins.price.amount.value).toBe(0.00095);
     expect((await m.run({ provider: 'crawl4ai', endpoint: '/open-meteo/forecast', input: {}, maxCost: 0.002, idempotencyKey: 'k' })).state).toBe('ok');
-    expect((await m.run({ provider: 'sft', endpoint: '/free/reddit/comments', input: {}, maxCost: 0.002, idempotencyKey: 'k' })).state).toBe('empty');
+    expect((await m.run({ provider: 'sft', endpoint: '/free/reddit/comments', input: {}, maxCost: 0.002, idempotencyKey: 'k' })).state).toBe('ok'); // записей две (404 и с данными): фейк берёт с данными; 404 — ниже через fx
     expect((await m.run({ provider: 'scrapecreators', endpoint: '/reddit/search', input: {}, maxCost: 0.0001, idempotencyKey: 'k' })).error).toBe('MAX_COST_EXCEEDED');
     expect((await m.balance()).balance).toBe(1);
   });

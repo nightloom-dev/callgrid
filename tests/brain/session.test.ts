@@ -43,10 +43,9 @@ describe('сессия на записях', () => {
     await settle();
     const after = b.log.slice(n);
     expect(after.some((m) => m.t === 'speak.stop')).toBe(true);
-    expect(after.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'BarChart')).toBe(true);
+    expect(after.some((m) => m.t === 'tile.upsert' && m.tile.key === toggle.key && (m.tile.props as { on?: boolean }).on === false)).toBe(true); // Mute гасит набор без LLM
 
-    // ponytail: записанная программа S6 — без pros/cons, карточки не валидны; Kick на другой плитке, до перезаписи фикстуры
-    const card = b.tiles().find((t) => t.kind === 'VerdictBanner')!;
+    const card = b.tiles().find((t) => t.kind === 'ComparisonCard')!;
     const m = b.log.length;
     void b.send({ t: 'tile.kicked', key: card.key, by: 'human' });
     await settle();
