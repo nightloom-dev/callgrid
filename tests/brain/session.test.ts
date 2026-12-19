@@ -53,6 +53,20 @@ describe('сессия на записях', () => {
     expect(removed).toMatchObject([{ key: card.key, reason: 'kicked' }]);
   });
 
+  it('Mute Switchboard → $0-only: стучатся только бесплатные', async () => {
+    const paid = fakeBody();
+    void paid.send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    expect(paid.of('tool.knock').some((k) => k.priceUsd > 0)).toBe(true);
+
+    const free = fakeBody();
+    void free.send({ t: 'tile.muted', key: 'switchboard', muted: true, by: 'human' });
+    await settle();
+    void free.send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    expect(free.of('tool.knock').every((k) => k.priceUsd === 0)).toBe(true);
+  });
+
   it('непонятный запрос → chat.send, без стуков', async () => {
     const b = fakeBody();
     void b.send({ t: 'chat.received', text: 'асдф ??? сколько весит тишина в сравнении с борщом', from: 'human' });

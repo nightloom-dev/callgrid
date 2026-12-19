@@ -8,6 +8,7 @@ import { generateUi } from './modules/llm/ui.ts';
 import { plan } from './modules/llm/planner.ts';
 import { monidFromEnv } from './modules/monid/fake.ts';
 import { createLobby } from './modules/monid/lobby.ts';
+import { createDaily, createSpend, DEFAULT_LIMITS } from './modules/monid/spend.ts';
 import { createSynth } from './modules/monid/tts.ts';
 import { createHost } from './modules/openui/host.ts';
 import { library } from './modules/openui/library.ts';
@@ -25,9 +26,13 @@ const PER_RUN_MAX_USD = Number(process.env.PER_RUN_MAX_USD ?? 0.01);
 
 export function brainFor(llm: LlmProvider, monid: Monid) {
   const voice = createVoice({ synth: createSynth(monid), paid: true });
-  const create = (emit: Parameters<typeof createSession>[0]['emit']) => createSession({
+  const daily = createDaily(); // суточный счётчик общий на процесс
+  const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
+    const spend = createSpend({ ...DEFAULT_LIMITS, sessionCapUsd: SESSION_CAP_USD, perRunMaxUsd: PER_RUN_MAX_USD }, daily);
+    return createSession({
     emit,
     voice,
+    setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
     plan: (q, names) => plan(llm, q, names),
     // brain о статусе впуска не знает в момент generate — все способности pending
     generate: ({ query, plan: p, program, patch }) => generateUi(llm, {
@@ -37,15 +42,13 @@ export function brainFor(llm: LlmProvider, monid: Monid) {
       offered: p.needs.map((n) => ({ capability: n.capability, args: n.args, status: 'pending' as const })),
       current: patch ? program : undefined,
     }, 4000),
-    makeLobby(send) {
-      const lobby: ReturnType<typeof createLobby> = createLobby({
-        monid, mapArgs: (a, sch) => mapArgs(llm, a, sch), extractRows: (c, o) => extractRows(llm, c, o), emit: send, perRunMaxUsd: PER_RUN_MAX_USD,
-        canSpend: (est) => lobby.totalUsd() + est <= SESSION_CAP_USD,
-      });
-      return lobby;
-    },
+    makeLobby: (send) => createLobby({
+      monid, mapArgs: (a, sch) => mapArgs(llm, a, sch), extractRows: (c, o) => extractRows(llm, c, o), emit: send, perRunMaxUsd: PER_RUN_MAX_USD,
+      canSpend: spend.canSpend, zeroOnly: () => spend.mode() === '$0-only', hold: spend.hold, settle: spend.settle,
+    }),
     makeHost: (o) => createHost({ library, ...o }),
-  });
+    });
+  };
   return { create, voice };
 }
 
