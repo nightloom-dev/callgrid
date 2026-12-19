@@ -9,28 +9,18 @@ export type LedgerRow = {
   state: 'denied' | 'blocked' | 'done' | 'empty' | 'failed' | 'stopped'; priceUsd: number; costUsd: number; ms: number; rows: number;
 };
 export type Row = Record<string, unknown>;
-/** Structured output: schema → разобранный JSON. LLM_MODEL_FAST подставляет вызывающий (monid не импортирует llm). */
-type Llm = (system: string, user: string, schema: object) => Promise<unknown>;
 export interface LobbyDeps {
-  monid: Monid; llm: Llm; emit(m: Out): void;
+  monid: Monid;
+  /** маппинг args на схему входа (llm/extract.ts); null — не вышло */
+  mapArgs(args: object, inputSchema: object): Promise<object | null>;
+  /** сырой output → строки с evidence (llm/extract.ts) */
+  extractRows(cap: Capability, output: unknown): Promise<Row[]>;
+  emit(m: Out): void;
   /** spend cap §5.4: можно ли тратить estimate сейчас */
   canSpend(estimateUsd: number): boolean;
   perRunMaxUsd: number;
   progressMs?: number;
 }
-
-const str = { type: 'string' }, num = { type: 'number' };
-const rowSchema = (props: Record<string, object>, evidence = true) => ({
-  type: 'object', additionalProperties: false, required: Object.keys(props).concat(evidence ? ['evidence'] : []),
-  properties: evidence ? { ...props, evidence: str } : props,
-});
-const ROWS: Record<Capability, object> = {
-  prices: rowSchema({ item: str, price: num, currency: str, store: str }),
-  opinions: rowSchema({ item: str, sentiment: num, mentions: num, topComplaint: str }),
-  weather: rowSchema({ day: str, tMax: num, tMin: num, summary: str }),
-  places: rowSchema({ name: str, kind: str, lat: num, lng: num, rating: num, price: str }),
-  search: rowSchema({ title: str, snippet: str, url: str }, false),
-};
 
 const badge = (cost: number, why: string) => `${cost === 0 ? '$0.00' : `$${cost.toFixed(4)}`} · ${why}`;
 
@@ -87,20 +77,15 @@ export function createLobby(d: LobbyDeps) {
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
     let o: RunOutcome | undefined;
     try {
-      const input = await d.llm(
-        'Сопоставь аргументы запроса со схемой входа провайдера. Верни JSON {body?, queryParams?}.',
-        JSON.stringify({ args: need.args, schema: k.ins.input }),
-        { type: 'object', additionalProperties: true });
+      const input = await d.mapArgs(need.args, k.ins.input ?? {});
+      if (!input) throw new Error('mapArgs failed');
       if (!a.kicked) {
-        o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input: input as object,
+        o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
           maxCost: est * 1.2, idempotencyKey: k.toolId, signal: a.ac.signal });
       }
       let rows: Row[] = [];
       if (o?.state === 'ok') {
-        const out = JSON.stringify(o.output).slice(0, 12 * 1024);
-        const r = (await d.llm('Извлеки строки из ответа провайдера по схеме. Ничего не выдумывай.', out,
-          { type: 'object', additionalProperties: false, required: ['rows'], properties: { rows: { type: 'array', items: ROWS[need.cap] } } })) as { rows?: Row[] };
-        rows = (r.rows ?? []).filter((x) => need.cap === 'search' || (typeof x.evidence === 'string' && x.evidence)); // R-28
+        rows = await d.extractRows(need.cap, o.output);
       }
       clearInterval(tick);
       const cost = o?.costUsd ?? 0, ms = o?.ms ?? 0;

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Monid, RunOutcome } from '../../src/modules/monid/client.ts';
 import { createFakeMonid } from '../../src/modules/monid/fake.ts';
-import { createLobby } from '../../src/modules/monid/lobby.ts';
+import { createLobby, type Row } from '../../src/modules/monid/lobby.ts';
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../fixtures/monid/${n}.json`, import.meta.url), 'utf8'));
 type M = { t: string; toolId: string; badge?: string; state?: string; displayName: string; priceUsd: number };
@@ -10,9 +10,9 @@ const row = { day: 'Mon', tMax: 20, tMin: 12, summary: 'sun', evidence: 'x' };
 
 function setup(over: Partial<Monid> = {}, llmRows: unknown[] = [row], canSpend: boolean | (() => boolean) = true) {
   const sent: M[] = [];
-  const llm = vi.fn(async (_s: string, _u: string, schema: { properties?: { rows?: unknown } }) => (schema.properties?.rows ? { rows: llmRows } : { queryParams: { q: 1 } }));
-  const lobby = createLobby({ monid: { ...createFakeMonid(), ...over }, llm, emit: (m) => sent.push(m as unknown as M), canSpend: typeof canSpend === 'function' ? canSpend : () => canSpend, perRunMaxUsd: 0.01, progressMs: 1000 });
-  return { lobby, sent, llm, tools: () => sent.filter((m) => m.t === 'tool.knock'), knock0: () => sent.find((m) => m.t === 'tool.knock')! };
+  const extractRows = vi.fn(async () => llmRows as Row[]);
+  const lobby = createLobby({ monid: { ...createFakeMonid(), ...over }, mapArgs: async () => ({ queryParams: { q: 1 } }), extractRows, emit: (m) => sent.push(m as unknown as M), canSpend: typeof canSpend === 'function' ? canSpend : () => canSpend, perRunMaxUsd: 0.01, progressMs: 1000 });
+  return { lobby, sent, extractRows, tools: () => sent.filter((m) => m.t === 'tool.knock'), knock0: () => sent.find((m) => m.t === 'tool.knock')! };
 }
 const args = { city: 'Lisbon', days: 3 };
 const tick = () => vi.advanceTimersByTimeAsync(0);
@@ -21,8 +21,8 @@ describe('lobby', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('Admit → run → строки с evidence; без evidence отбрасываются; ledger = фактический cost', async () => {
-    const s = setup({}, [row, { ...row, evidence: '' }]);
+  it('Admit → run → строки из extractRows; ledger = фактический cost', async () => {
+    const s = setup({}, [row]);
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
     const k = s.knock0();
@@ -143,8 +143,7 @@ describe('lobby', () => {
 
   it('LLM бросает → failover на следующего, need не виснет', async () => {
     const s = setup();
-    const bad = vi.fn(async () => { throw new Error('llm down'); });
-    const lobby = createLobby({ monid: createFakeMonid(), llm: bad, emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01 });
+    const lobby = createLobby({ monid: createFakeMonid(), mapArgs: async () => null, extractRows: async () => [], emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01 });
     let out: unknown = 'pending';
     void lobby.need('weather', args, 'weather forecast').then((v) => { out = v; });
     await tick();
@@ -164,11 +163,12 @@ describe('lobby', () => {
   });
 
   it('Kick во время извлечения: ledger — фактическая цена run', async () => {
-    let release!: (v: unknown) => void;
+    let release!: (v: Row[]) => void;
     const s = setup();
     const lobby = createLobby({
       monid: createFakeMonid(), emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01,
-      llm: async (_s, _u, schema) => ((schema as { properties?: { rows?: unknown } }).properties?.rows ? new Promise((r) => { release = r; }) : { queryParams: {} }),
+      mapArgs: async () => ({ queryParams: {} }),
+      extractRows: () => new Promise<Row[]>((r) => { release = r as typeof release; }),
     });
     void lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -176,7 +176,7 @@ describe('lobby', () => {
     const adm = lobby.admit(k.toolId);
     await tick();
     await lobby.kick(k.toolId);
-    release({ rows: [row] });
+    release([row]);
     await adm;
     expect(lobby.ledger[0]).toMatchObject({ state: 'stopped' });
     expect(lobby.ledger[0]!.costUsd).toBeGreaterThan(0);
