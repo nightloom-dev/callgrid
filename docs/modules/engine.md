@@ -45,3 +45,11 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 какое событие у стучавшегося при Deny), что `TRACK_MUTE_CHANGED` приходит локальному треку с актором при remote mute, `joinLobby`/`enableLobby` у этих JWT,
 приватные сообщения ботам-плиткам, настоящее отсутствие эха своих сообщений, `createLocalTracksFromMediaStreams` для аудио, `AudioContext` в headless без жеста.
 Приветствие оператора в чат (SPEC §6.2), опросы, `human.joined/left`, `tool.bind/leave` — не в U3b. Хвост 7ab.23: `setLastN(0)` и p2p выкл. сделаны, перенос из `probe/` — нет (его импортирует раннер спайков). 7ab.24 не тронут.
+
+## U4: пул, tool.bind, переподключение, robot (callgrid-0fi.8)
+
+`pool.ts` — 8 прогретых `JitsiConnection` (view-JWT) при `session.init`, view-бот берёт одно (`conn` в `joinAsCanvasBot`); упавшее/кончившееся — вход как раньше.
+`tool.bind`: впущенный tool-бот (`ToolBot` в `core.ts`) без нового входа рисует плитку `key` в **цикле кадра** в свою камеру (до плитки — ценник), `rename` = `setDisplayName` по displayName плитки;
+`tool.status` обновляет `state`/`badge` плитки Tool. WS: обрыв → переподключение с паузами 0,25–5 с; события за обрыв буферизуются (≤200); повторный `session.init` ничего не пересоздаёт. `metrics.frameMs` — самый долгий кадр за секунду.
+Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, затем `robot.api.admit/deny/mute/kick(имя-подстрока)`, `knocking()`. Ответ на опрос — в U10.
+Не сделано: бандл `robot.js` (нужна строка `robot: 'src/modules/engine/robot.ts'` в `entryPoints` `scripts/build.mjs` — защищён), `tool.leave`. Не проверено: имена событий/методов lobby/mute/kick у реальной lib-jitsi-meet.

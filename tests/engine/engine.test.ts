@@ -11,7 +11,7 @@ import type { Browser } from '@playwright/test';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { parseReplay, startServer } from '../../src/modules/server/server.ts';
 import type { Hub } from '../../src/modules/server/server.ts';
-import type { BodyToBrain } from '../../src/contracts/index.ts';
+import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
 import { headline } from '../../src/modules/engine/generic.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'cg-engine-'));
@@ -36,12 +36,14 @@ beforeAll(async () => {
   await build({
     stdin: { resolveDir: root, contents: `
       import { startEngine, LobbyDenied } from './src/modules/engine/core.ts';
-      const log = window.log = []; const hooks = {}; let n = 0;
+      const log = window.log = []; const hooks = {}; const cams = window.cams = {}; let n = 0;
+      const sockets = window.sockets = []; const W = WebSocket;
+      window.WebSocket = class extends W { constructor(...a) { super(...a); sockets.push(this); } };
       window.kick = (key) => hooks[key].kick('moderator');
       window.mute = (key, m) => hooks[key].mute(m, 'moderator');
       window.chat = (key, text, priv) => hooks[key].chat(text, 'human', priv);
       const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
-        say: (t) => log.push('say ' + id + ' ' + t),
+        say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1', renderers: {},
@@ -51,7 +53,8 @@ beforeAll(async () => {
           if (spec.role === 'operator' && location.search.includes('opfail')) throw new Error('enableLobby');
           return mk(spec.key);
         },
-        knock: async ({ knock }) => {
+        knock: async ({ knock, canvas }) => {
+          cams[knock.toolId] = canvas;
           log.push('knock ' + knock.toolId + ' ' + knock.displayName);
           if (knock.toolId === 'reddit-1') throw new LobbyDenied('denied');
           if (knock.toolId === 'youtube-1') throw new Error('connection failed');
@@ -123,6 +126,11 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join bose'));
+  // tool.bind prices-1 → bars: камера бота рисуется в цикле кадра тем же кадром, что плитка bars; бот переименован, входа нет
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('rename prices-1 Value score'), { timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { cams: Record<string, HTMLCanvasElement> }).cams['prices-1']!.toDataURL()))
+    .toBe(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas[data-key=bars]')!.toDataURL()));
+  expect((await logOf(page)).filter((l) => l.includes('join prices-1') || l.includes('join bars'))).toEqual([]);
   await call('mute', 'prices-1', true);
   await call('kick', 'prices-1');
   await call('mute', 'switchboard', true);
@@ -147,6 +155,29 @@ it('оператор не вошёл (enableLobby упал): ни один tool-
   expect((evs.filter((e) => e.t === 'lobby.denied') as { by?: string }[]).every((e) => e.by === undefined)).toBe(true);
   expect((await logOf(page)).some((l) => l.startsWith('knock'))).toBe(false);
   expect(evs.some((e) => e.t === 'engine.ready' || e.t === 'lobby.admitted')).toBe(false);
+  await page.close(); await h.close();
+}, 20_000);
+
+it('обрыв WS → переподключение без потери плиток и ботов, события за время обрыва доходят', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const keep = fast.filter((r) => { const m = r.msg as BrainToBody; return m.t === 'session.init' || (m.t === 'tile.upsert' && m.tile.role !== 'tool'); });
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: keep, journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5), { timeout: 10_000 });
+  const canvases = await page.locator('canvas').count();
+  await page.evaluate(() => {
+    const w = window as unknown as { sockets: WebSocket[]; chat(k: string, t: string, p: boolean): void };
+    w.sockets.at(-1)!.close();
+    w.chat('switchboard', 'during outage', false); // уходит в буфер, не теряется
+  });
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'chat.received' && e.text === 'during outage')).toBe(true), { timeout: 10_000 });
+  expect(await page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length)).toBe(2);
+  expect(evs.filter((e) => e.t === 'engine.ready').length).toBeGreaterThanOrEqual(2); // после повторного init
+  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // боты не пересоздавались
+  expect(await page.locator('canvas').count()).toBe(canvases);
+  expect(evs.filter((e) => e.t === 'bot.left')).toEqual([]);
   await page.close(); await h.close();
 }, 20_000);
 

@@ -16,6 +16,8 @@ export interface Bot {
   /** Сообщения чата: публичные и приватные боту. */
   onChat?(cb: (text: string, from: string, priv: boolean) => void): void;
   say?(text: string): void;
+  /** Имя участника (tool.bind: бот инструмента становится плиткой). */
+  rename?(name: string): void;
 }
 /** Настоящий Deny человека (ADR-0004): уходит `lobby.denied{by}`; любая другая ошибка входа — технический сбой, без `by`. */
 export class LobbyDenied extends Error {
@@ -37,24 +39,41 @@ export interface EngineDeps {
   exit?: { start(key: string, now: number): void; forget(key: string): void };
 }
 
+/** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
+interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean }
 interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; bot?: Promise<Bot | undefined> }
 
 const FRAME_MS = 1000 / 15;
+const RECONNECT_MS = [250, 500, 1000, 2000, 5000]; // пауза перед n-й попыткой, дальше — последняя
+const BUFFER_MAX = 200; // события за время обрыва; старее — теряем
 const EXIT_MS = 650; // «👋» ≤ 600 мс (SPEC §6.3) + запас на последний кадр
 
 const REJOIN_MS = 2000;
 
+function drawPrice(ctx: CanvasRenderingContext2D, name: string): void {
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
+  ctx.fillStyle = '#fff'; ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(name, 320, 190);
+}
+
 export function startEngine(d: EngineDeps): () => void {
-  const ws = new WebSocket(d.url);
+  let ws: WebSocket;
+  let stopped = false;
+  let attempt = 0;
+  let reconnect: ReturnType<typeof setTimeout> | undefined;
   const entries = new Map<string, Entry>();
+  const pending: string[] = []; // отправка во время обрыва WS
   const send = (m: { t: BodyToBrain['t'] } & Record<string, unknown>): void => {
-    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...m, ts: Date.now() }));
+    const raw = JSON.stringify({ ...m, ts: Date.now() });
+    if (ws.readyState === WebSocket.OPEN) ws.send(raw);
+    else if (pending.push(raw) > BUFFER_MAX) pending.shift();
   };
-  const tools = new Map<string, Bot>(); // впущенные tool-боты
+  const tools = new Map<string, ToolBot>(); // впущенные tool-боты
   const rejoin = new Map<string, ReturnType<typeof setTimeout>>(); // ждущие перезахода операторы
+  let operatorReady = false;
   let init: Promise<Init> | undefined;
   let ended = false;
   let frames = 0;
+  let frameMs = 0; // самый долгий кадр за секунду
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
   let lastEventToFrameMs: number | undefined;
 
@@ -79,7 +98,12 @@ export function startEngine(d: EngineDeps): () => void {
   function upsert(spec: TileSpec): void {
     lastEvent = performance.now();
     const old = entries.get(spec.key);
-    if (old) { old.spec = spec; return; }
+    if (old) old.spec = spec;
+    else newEntry(spec);
+    for (const t of tools.values()) if (t.key === spec.key) rename(t);
+  }
+
+  function newEntry(spec: TileSpec): void {
     const canvas = d.container.ownerDocument.createElement('canvas');
     canvas.width = 640; canvas.height = 360; canvas.dataset.key = spec.key;
     canvas.style.order = String(spec.order);
@@ -93,10 +117,12 @@ export function startEngine(d: EngineDeps): () => void {
         .then((bot) => {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
-          if (spec.role === 'operator') send({ t: 'engine.ready', sessionId: d.sessionId });
+          if (spec.role === 'operator') { operatorReady = true; send({ t: 'engine.ready', sessionId: d.sessionId }); }
           wire(bot, { key: spec.key }, spec.role === 'operator', () => {
             drop(spec.key);
-            if (spec.role === 'operator') rejoin.set(spec.key, setTimeout(() => { rejoin.delete(spec.key); if (!ended) upsert(spec); }, REJOIN_MS)); // §5.8: Kick Switchboard — оператор возвращается
+            if (spec.role !== 'operator') return;
+            operatorReady = false;
+            rejoin.set(spec.key, setTimeout(() => { rejoin.delete(spec.key); if (!ended) upsert(spec); }, REJOIN_MS)); // §5.8: Kick Switchboard — оператор возвращается
           });
           return bot;
         }, (err) => { console.error('bot join failed', spec.key, err); return undefined; });
@@ -123,9 +149,8 @@ export function startEngine(d: EngineDeps): () => void {
     if (!d.knock || tools.has(m.toolId)) return;
     const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
     canvas.width = 640; canvas.height = 360;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
-    ctx.fillStyle = '#fff'; ctx.font = '36px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(m.displayName, 320, 190);
+    const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false };
+    drawPrice(rec.ctx, m.displayName); // кадр есть уже при публикации камеры
     // лобби включает оператор: до его входа не стучимся
     const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
     void (init ?? Promise.reject(new Error('tool.knock before session.init')))
@@ -135,45 +160,85 @@ export function startEngine(d: EngineDeps): () => void {
         return d.knock!({ init: i, knock: m, canvas });
       })
       .then((bot) => {
-        tools.set(m.toolId, bot);
+        tools.set(m.toolId, { ...rec, bot });
         send({ t: 'lobby.admitted', toolId: m.toolId });
         send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
         wire(bot, { toolId: m.toolId }, false, () => tools.delete(m.toolId));
       }, (err) => send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) })); // без by — сбой (ADR-0004)
   }
 
-  ws.onmessage = (ev) => {
-    const p = parseBrainToBody(ev.data as string);
+  function bind(m: Extract<BrainToBody, { t: 'tool.bind' }>): void {
+    const t = tools.get(m.toolId);
+    if (!t) return;
+    t.key = m.key; t.bound = true;
+    rename(t);
+  }
+
+  // имя участника = displayName плитки, к которой привязан бот; плитка может прийти позже bind
+  function rename(t: ToolBot): void {
+    const name = t.bound ? entries.get(t.key)?.spec.displayName : undefined;
+    if (name && name !== t.name) { t.name = name; t.bot.rename?.(name); }
+  }
+
+  function toolStatus(m: Extract<BrainToBody, { t: 'tool.status' }>): void {
+    const e = entries.get(tools.get(m.toolId)?.key ?? `tool:${m.toolId}`);
+    if (!e || e.spec.kind !== 'Tool') return;
+    e.spec = { ...e.spec, props: { ...e.spec.props, state: m.state, ...(m.badge === undefined ? {} : { badge: m.badge }) } };
+    lastEvent = performance.now();
+  }
+
+  function onMessage(raw: string): void {
+    const p = parseBrainToBody(raw);
     if (!p.ok) { console.error('bad message', p.error); return; }
     const m = p.msg;
     if (m.t === 'session.init') {
-      init = Promise.resolve(d.prepare?.(m)).then(() => m);
-      if (!d.join) send({ t: 'engine.ready', sessionId: d.sessionId });
-    } else if (m.t === 'tile.upsert') upsert(m.tile);
+      // повторный init после переподключения WS: боты и плитки живут, заново ничего не грузим
+      init ??= Promise.resolve(d.prepare?.(m)).then(() => m);
+      if (!d.join || operatorReady) send({ t: 'engine.ready', sessionId: d.sessionId });
+    } else if (m.t === 'tool.bind') bind(m);
+    else if (m.t === 'tool.status') toolStatus(m);
+    else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
     else if (m.t === 'chat.send') { for (const e of entries.values()) if (e.spec.role === 'operator') void e.bot?.then((b) => b?.say?.(m.text)); }
     else if (m.t === 'session.end') {
       ended = true;
       for (const k of [...entries.keys()]) remove(k);
-      for (const b of tools.values()) void b.leave();
+      for (const t of tools.values()) void t.bot.leave();
       tools.clear();
     }
-  };
+  }
+
+  function connect(): void {
+    ws = new WebSocket(d.url);
+    ws.onopen = () => { attempt = 0; for (const raw of pending.splice(0)) ws.send(raw); };
+    ws.onmessage = (ev) => onMessage(ev.data as string);
+    ws.onclose = () => {
+      if (!stopped) reconnect = setTimeout(connect, RECONNECT_MS[Math.min(attempt++, RECONNECT_MS.length - 1)]);
+    };
+  }
+  connect();
 
   const frame = setInterval(() => {
     const now = Date.now();
-    for (const e of entries.values()) {
-      const r = d.renderers[e.spec.kind] as TileRenderer | undefined;
-      if (r) r.draw(e.ctx, e.spec, now); else drawGeneric(e.ctx, e.spec);
+    const t0 = performance.now();
+    const draw = (ctx: CanvasRenderingContext2D, spec: TileSpec): void => {
+      const r = d.renderers[spec.kind] as TileRenderer | undefined;
+      if (r) r.draw(ctx, spec, now); else drawGeneric(ctx, spec);
+    };
+    for (const e of entries.values()) draw(e.ctx, e.spec);
+    for (const t of tools.values()) {
+      const spec = entries.get(t.key)?.spec;
+      if (spec) draw(t.ctx, spec); else drawPrice(t.ctx, t.name); // до плитки — камера-ценник
     }
+    frameMs = Math.max(frameMs, performance.now() - t0);
     frames++;
     if (lastEvent) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; }
   }, FRAME_MS);
   const metrics = setInterval(() => {
-    send({ t: 'metrics', fps: frames, ...(lastEventToFrameMs === undefined ? {} : { lastEventToFrameMs }) });
-    frames = 0; lastEventToFrameMs = undefined;
+    send({ t: 'metrics', fps: frames, frameMs, ...(lastEventToFrameMs === undefined ? {} : { lastEventToFrameMs }) });
+    frames = 0; frameMs = 0; lastEventToFrameMs = undefined;
   }, 1000);
 
-  return () => { clearInterval(frame); clearInterval(metrics); ws.close(); };
+  return () => { stopped = true; clearTimeout(reconnect); clearInterval(frame); clearInterval(metrics); ws.close(); };
 }

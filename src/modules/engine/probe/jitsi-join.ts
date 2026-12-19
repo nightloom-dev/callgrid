@@ -6,11 +6,12 @@ declare const JitsiMeetJS: any;
 
 let inited = false;
 
-interface Cfg { domain: string; muc: string; serviceUrl: string; room: string; jwt?: string; name: string }
+interface Cfg { domain: string; muc: string; serviceUrl: string; room: string; jwt?: string; name: string; conn?: Promise<any> }
 
 // Стенд U1: domain 'meet.jitsi', muc 'muc.meet.jitsi', serviceUrl 'ws://localhost:8000/xmpp-websocket'.
 // meet.jit.si: muc 'conference.meet.jit.si'. Токен lib-jitsi-meet сама дописывает в ?token= из jwt.
-async function connect(c: Cfg) {
+/** Соединение XMPP без входа в конференцию: из пула (`c.conn`) или новое. Пул греет их при session.init (≤ 1 с на вход плитки). */
+export async function openConnection(c: Pick<Cfg, 'domain' | 'muc' | 'serviceUrl' | 'jwt'>) {
   if (!inited) JitsiMeetJS.init({});
   inited = true;
   const conn = new JitsiMeetJS.JitsiConnection(null, c.jwt, { hosts: { domain: c.domain, muc: c.muc }, serviceUrl: c.serviceUrl });
@@ -19,6 +20,11 @@ async function connect(c: Cfg) {
     conn.addEventListener(JitsiMeetJS.events.connection.CONNECTION_FAILED, fail);
     conn.connect();
   }).catch(async (e) => { await Promise.resolve(conn.disconnect()).catch(() => undefined); throw e; });
+  return conn;
+}
+
+async function connect(c: Cfg) {
+  const conn = await (c.conn ?? openConnection(c));
   const conf = conn.initJitsiConference(c.room, { p2p: { enabled: false } });
   conf.setLastN(0); // боты никого не принимают (SPEC §6.1)
   conf.setDisplayName(c.name);

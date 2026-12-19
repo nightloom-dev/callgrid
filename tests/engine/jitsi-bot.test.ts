@@ -27,6 +27,14 @@ it('Kick и remote Mute: событие с актором; свой mute и ви
   expect(kicked.mock.calls).toEqual([['Mod']]);
 });
 
+it('rename меняет имя участника конференции', () => {
+  const { conf, bot } = fake();
+  const setDisplayName = vi.fn();
+  Object.assign(conf, { setDisplayName });
+  bot.rename!('Bars');
+  expect(setDisplayName).toHaveBeenCalledWith('Bars');
+});
+
 it('чат: публичный и приватный, свои сообщения не эхо; say пишет в чат', () => {
   const { conf, bot } = fake();
   const chat = vi.fn();
