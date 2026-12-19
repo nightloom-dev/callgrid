@@ -18,12 +18,12 @@ export type RunResult = {
   providerResponse?: { httpStatus?: number };
 };
 export type RunOutcome = {
-  state: 'ok' | 'empty' | 'failed' | 'timeout'; costUsd: number; ms: number; output?: unknown; error?: string;
+  state: 'ok' | 'empty' | 'failed' | 'timeout' | 'stopped'; costUsd: number; ms: number; output?: unknown; error?: string;
 };
 export interface Monid {
   discover(query: string, limit?: number): Promise<DiscoverItem[]>;
   inspect(provider: string, endpoint: string): Promise<Inspect>;
-  run(a: { provider: string; endpoint: string; input: RunInput; maxCost: number; idempotencyKey: string }): Promise<RunOutcome>;
+  run(a: { provider: string; endpoint: string; input: RunInput; maxCost: number; idempotencyKey: string; signal?: AbortSignal }): Promise<RunOutcome>;
   balance(): Promise<{ balance: number; held: number }>;
 }
 
@@ -43,18 +43,20 @@ export function estimatePrice(p: Price, limit = 10, units = 1): number {
 }
 
 /** Первичный — самый дешёвый среди лучших 4 по score (R-30); альтернативы — остальные; премиум ≥10× дороже и выше по score. */
-export function pickCandidates(items: DiscoverItem[], perRunMaxUsd: number): DiscoverItem[] {
+export function pickPlan(items: DiscoverItem[], perRunMaxUsd: number): { list: DiscoverItem[]; premium?: DiscoverItem } {
   const ok = items
     .filter((i) => i.metrics?.status !== 'outage' && estimatePrice(i.price) <= perRunMaxUsd * 10)
     .sort((a, b) => b.score - a.score);
   const pool = ok.slice(0, 4);
-  if (!pool.length) return [];
+  if (!pool.length) return { list: [] };
   const primary = pool.reduce((m, c) => (estimatePrice(c.price) < estimatePrice(m.price) ? c : m));
   const out = [primary, ...pool.filter((c) => c !== primary)];
-  const premium = ok.find((c) => c.score > primary.score && estimatePrice(c.price) >= 10 * estimatePrice(primary.price));
+  const premium = estimatePrice(primary.price) > 0 && ok.find((c) => c.score > primary.score && estimatePrice(c.price) >= 10 * estimatePrice(primary.price));
   if (premium && !out.includes(premium)) out.push(premium);
-  return out.slice(0, 5);
+  const list = out.slice(0, 5);
+  return { list, premium: premium && list.includes(premium) ? premium : undefined };
 }
+export const pickCandidates = (items: DiscoverItem[], perRunMaxUsd: number) => pickPlan(items, perRunMaxUsd).list;
 
 const EMOJI: Record<Capability, string> = { prices: '🛒', opinions: '💬', weather: '⛅', places: '📍', search: '🔎' };
 
@@ -95,10 +97,12 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       const j = (await ok('GET', '/v1/wallet/balance')).j as { balance: { value: number }; held: { value: number } };
       return { balance: j.balance.value, held: j.held.value };
     },
-    async run({ provider, endpoint, input, maxCost, idempotencyKey }) {
+    async run({ provider, endpoint, input, maxCost, idempotencyKey, signal }) {
       const t0 = Date.now();
       const ac = new AbortController();
       const timer = setTimeout(() => ac.abort(), timeout);
+      if (signal?.aborted) ac.abort();
+      else signal?.addEventListener('abort', () => ac.abort(), { once: true }); // Kick
       let runId: string | undefined;
       const done = (res: RunResult): RunOutcome => {
         const costUsd = res.cost?.value ?? 0;
@@ -124,7 +128,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       } catch (e) {
         if (!ac.signal.aborted) return { state: 'failed', costUsd: 0, ms: Date.now() - t0, error: String(e) };
         if (runId) await call('POST', `/v1/runs/${runId}/stop`).catch(() => {}); // STOPPED не тарифицируется
-        return { state: 'timeout', costUsd: 0, ms: Date.now() - t0 };
+        return { state: signal?.aborted ? 'stopped' : 'timeout', costUsd: 0, ms: Date.now() - t0 };
       } finally {
         clearTimeout(timer);
       }
