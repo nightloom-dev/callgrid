@@ -31,7 +31,7 @@
 ## Заметки для воркера
 
 - TTL и конец сессии ведёт `server/sessions.ts`; `onEnd` в проде не передаётся (callgrid-0fi.64).
-- Switchboard: `rows: []` и `status: 'ready'` константами, ledger лобби не виден (callgrid-0fi.62, kqg.41).
+- Плитку оператора Switchboard (строки из `tool.*` лобби, ticker) шлёт brain: начальную — на `engine.ready`. `session.init` — server/bootstrap. `status`/`llmTokensLastAction` — константы (kqg.41).
 - `maxRequests` — константа, не `MAX_PROMPTS_PER_SESSION` из spend (callgrid-0fi.63).
 - `toolProvider` в `session.ts` держит третью копию списка способностей, `Out` — своя: callgrid-0fi.21.
 - Один `voice` на процесс (`brainFor`, `paid: true`), клипы адресуются `randomUUID`.

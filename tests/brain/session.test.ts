@@ -159,6 +159,29 @@ describe('жизненный цикл', () => {
   });
 });
 
+describe('плитка Switchboard: строки инструментов', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('engine.ready → плитка оператора; после run — строка tool/capability/state/priceUsd/costUsd/ms', async () => {
+    const b = fakeBody();
+    void b.send({ t: 'engine.ready', sessionId: 's' });
+    await settle();
+    expect(b.tiles().filter((t) => t.key === 'switchboard')).toMatchObject([{ kind: 'MonidSwitchboard', role: 'operator', order: 0, props: { rows: [] } }]);
+
+    void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    const k = b.of('tool.knock')[0]!;
+    void b.send({ t: 'lobby.admitted', toolId: k.toolId });
+    await settle();
+    const rows = (b.tiles().filter((t) => t.key === 'switchboard').at(-1)!.props as { rows: Record<string, unknown>[] }).rows;
+    const row = rows.find((r) => r.capability === k.capability && r.priceUsd === k.priceUsd)!;
+    expect(row).toMatchObject({ state: 'done', tool: expect.not.stringContaining('$') });
+    expect(row.costUsd).toBeGreaterThanOrEqual(0);
+    expect(row.ms).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe('лимит запросов и onEnd', () => {
   const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
   const make = (extra: { maxRequests?: number }) => {
