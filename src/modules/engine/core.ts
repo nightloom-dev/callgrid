@@ -144,19 +144,28 @@ export function startEngine(d: EngineDeps): () => void {
 
   function remove(key: string): void {
     clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove отменяет перезаход после Kick
+    const leaveBound = (): void => { for (const [id, t] of tools) if (t.bound && t.key === key) leaveTool(id); }; // бот привязанной плитки уходит вместе с ней
     const e = entries.get(key);
-    if (!e) return;
+    if (!e) { leaveBound(); return; }
     touch();
     d.exit?.start(key, Date.now());
     setTimeout(() => {
       if (entries.get(key) !== e) return;
       drop(key);
+      leaveBound();
       void e.bot?.then(async (bot) => {
         if (!bot) return;
         await bot.leave();
         send({ t: 'bot.left', key, participantId: bot.participantId });
       });
     }, EXIT_MS);
+  }
+
+  function leaveTool(toolId: string): void {
+    const t = tools.get(toolId);
+    if (!t) return;
+    tools.delete(toolId);
+    void t.bot.leave().then(() => send({ t: 'bot.left', toolId, participantId: t.bot.participantId }), () => undefined);
   }
 
   function knock(m: Knock): void {
@@ -217,6 +226,7 @@ export function startEngine(d: EngineDeps): () => void {
       if (!d.join || operatorReady) send({ t: 'engine.ready', sessionId: d.sessionId });
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
+    else if (m.t === 'tool.leave') leaveTool(m.toolId);
     else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
