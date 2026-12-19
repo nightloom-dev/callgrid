@@ -1,0 +1,65 @@
+{
+ "provider": "sft",
+ "providerName": "Simple Free Tools",
+ "endpoint": "/free/reddit/comments",
+ "description": "Get the comments on a Reddit post for free.",
+ "summary": "Returns the post's comments in thread order (up to 25: the first page of the thread, even when the post has more comments), each with id, author, text (cut at 1000 characters and ending with … when cut), likes (score), replies, postedAt, parentId and depth. A post with no comments answers 404. Free, with a shared daily limit per workspace.",
+ "method": "POST",
+ "input": {
+  "body": {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "type": "object",
+   "properties": {
+    "post": {
+     "description": "The post: its URL or id. Example: https://www.reddit.com/r/Deno/comments/1xvtz0z/.",
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 500
+    },
+    "limit": {
+     "default": 20,
+     "description": "Most items to return (1-25). Defaults to 20.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 25
+    }
+   },
+   "required": [
+    "post"
+   ],
+   "additionalProperties": false
+  },
+  "bodyType": "json"
+ },
+ "price": {
+  "type": "PER_CALL",
+  "amount": {
+   "value": 0,
+   "currency": "USD"
+  }
+ },
+ "docUrl": "",
+ "notes": [],
+ "offer": {
+  "label": "Free tier",
+  "limits": "50/hour, 200/day shared by the instagram, youtube, tiktok, x, reddit and linkedin tools; 300/day shared by every sft endpoint. Per workspace. Public data only: a private, deleted or unavailable target is a 404."
+ },
+ "tags": [
+  "free"
+ ],
+ "categories": [
+  "reddit",
+  "sft"
+ ],
+ "metrics": {
+  "status": "healthy",
+  "runTimeMs": {
+   "p50": 5272,
+   "p95": 7866
+  }
+ },
+ "hints": {
+  "find other endpoints": "curl -X POST https://api.monid.ai/v1/discover -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"query\":\"<QUERY>\"}'",
+  "run this endpoint": "curl -X POST https://api.monid.ai/v1/run -H 'Authorization: Bearer <API_KEY>' -H 'Content-Type: application/json' -d '{\"provider\":\"sft\",\"endpoint\":\"/free/reddit/comments\",\"input\":{\"body\":<BODY>,\"queryParams\":<QUERY_PARAMS>,\"pathParams\":<PATH_PARAMS>}}'"
+ }
+}
