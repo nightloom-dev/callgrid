@@ -38,6 +38,11 @@ describe('сессия на записях', () => {
     expect(keys.size).toBeGreaterThanOrEqual(3);
     expect(b.of('tool.status').some((m) => m.toolId === knock[0]!.toolId && m.state === 'running')).toBe(true);
 
+    expect(b.of('tool.bind').length).toBeGreaterThan(0); // хост-плитка Query впустила инструмент
+    const board = b.tiles().filter((t) => t.key === 'switchboard');
+    expect(board.length).toBeGreaterThan(0); // onTicker → props Switchboard
+    expect((board.at(-1)!.props as { ticker: string[] }).ticker.length).toBeLessThanOrEqual(3);
+
     const toggle = b.tiles().find((t) => t.kind === 'FilterToggle')!;
     const n = b.log.length;
     void b.send({ t: 'tile.muted', key: toggle.key, muted: true, by: 'human' });
@@ -203,7 +208,7 @@ describe('конец сессии во время генерации', () => {
       makeLobby: () => ({ need: async () => null, admit: async () => {}, deny: () => {}, kick: async () => {} }),
       makeHost: () => ({
         push: (c) => { pushed.push(c); }, end: () => { hostEnds++; }, beginPatch() {}, newProgram() {},
-        kick() {}, mute() {}, answerPoll() {}, program: '',
+        bind: () => undefined, kick() {}, mute() {}, answerPoll() {}, program: '',
       }),
       ttlMs: 1000,
     });
