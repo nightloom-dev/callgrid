@@ -21,8 +21,9 @@
   повтор, результат — `Plan | null`.
 - `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output)` (`extract.ts`, A-12): mapArgs работает
   без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`.
-- `generateUi(llm, UiRequest)`/`uiPrompt` (`ui.ts`): в прод не подключены, там `main.ts` собирает промпт сам —
-  callgrid-0fi.44.
+- `warmPlanner(llm)` (`planner.ts`): прогрев соединения и схемы structured output на старте (не с `--fake-llm`).
+- `generateUi(llm, UiRequest, maxTokens?)`/`uiPrompt` (`ui.ts`): стрим программы или патча; системный промпт
+  приходит строкой от openui через `main.ts`.
 - `npm run record -- --probe | --plan [--system <файл>]` (`record.ts`).
 
 ## Зависит от

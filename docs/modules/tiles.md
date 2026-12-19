@@ -3,17 +3,18 @@
 - Владелец: naezo (см. OWNERS)
 - Пути: `src/modules/tiles/`, `tests/tiles/`, `assets/` (шрифты Inter, OFL — `assets/fonts/OFL.txt`)
 - Контракты: `src/contracts/tiles.ts` (TileSpec/TileProps), `src/contracts/ports.ts` (TileRenderer)
-- Связанные ADR: ADR-0003
+- Связанные ADR: ADR-0003, ADR-0006 (`draw` → `false` для статичного кадра)
 
 ## Назначение
 
 Рисует плитки на canvas 640×360 (SPEC §6.3, §7): каркас (рамка, заголовок, тело, нижняя строка), токены,
-твины, вход/выход, скелетон для `partial`. Зависит только от TileSpec и порта TileRenderer. Сейчас готовы `BarChart`, `ComparisonCard`, `Tool`
-и `MonidSwitchboard`, остальные виды — задачи U7+.
+твины, вход/выход, скелетон для `partial`. Зависит только от TileSpec и порта TileRenderer. Готовы все 11 видов (10 из SPEC §7 и служебная `Tool`).
 
 ## Публичный API
 
-- `tileRenderers` — `Partial<TileRendererMap>`: `draw(ctx, spec, now)`, `now` в мс; состояние твинов/входа — по `spec.key`.
+- `tileRenderers` — `TileRendererMap` (в коде пока `satisfies Partial<…>`): `draw(ctx, spec, now)`, `now` в мс;
+  состояние твинов/входа — по `spec.key`. По ADR-0006 `draw` возвращает `false` для статичного кадра; сейчас все
+  рендереры возвращают `void` (= перерисовка каждый тик): callgrid-0fi.61.
 - `loadFonts(base?)` — FontFace Inter (latin+cyrillic, 400/700) до первого кадра.
 - `startExit(key, now)` — запустить выход («👋» 600 мс). **Движок обязан вызвать `forget(key)` после выхода**, иначе
   состояние ключа утечёт и повторный вход с тем же ключом не анимируется.

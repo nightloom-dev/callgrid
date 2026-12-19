@@ -22,8 +22,10 @@
 docker, openssl, curl.
 
 ## Заметки для воркера
-Не проверено: живой `up` (docker.sock: permission denied) и вход по JWT в реальный Jitsi. Сухой прогон с
-подставным `docker` дал корректный `.env`. Подробности `createJitsiAuth` — в launcher.md.
+Живой `up` и вход по JWT проверены (e2e-live M0/M1). Стоковый Prosody не пускает модератора по JWT мимо лобби:
+свой модуль `deploy/jitsi/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua` (`XMPP_MUC_MODULES=callgrid_lobby_bypass`
+в `deploy/jitsi/.env.example`, ADR-0004) — исключение из «меняем только `.env`». `jitsi-dev.sh` его копирует,
+`deploy/vm/setup.sh` — нет: callgrid-0fi.66. Подробности `createJitsiAuth` — в launcher.md.
 
 ## Прод на VM (`deploy/vm/`)
 `deploy/vm/setup.sh` — идемпотентный, root, Ubuntu 22.04/24.04: docker, стоковый docker-jitsi-meet `stable-11509-2`
