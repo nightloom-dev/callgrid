@@ -25,7 +25,12 @@ export interface SessionDeps {
   /** Голос эксперта (brain/voice.ts); без него FilterToggle молчит. */
   voice?: { speak(key: string, text: string): Promise<{ type: string; audioUrl?: string; durationMs?: number }> };
   admitWaitMs?: number; // «или через 8 с» (§3.2)
+  /** Mute Switchboard → режим `$0-only` (§5.8); связывает main.ts со spend (monid). */
+  setZeroOnly?(on: boolean): void;
+  humanGoneMs?: number; // `human.left` дольше этого → session.end (§5.8, 60 с)
 }
+
+const SWITCHBOARD = 'switchboard';
 
 export function createSession(d: SessionDeps) {
   const send = (m: Out) => d.emit({ ...m, ts: Date.now() } as BrainToBody);
@@ -36,6 +41,8 @@ export function createSession(d: SessionDeps) {
   let busy = false;
   let queued: string | undefined;
   let admitted: () => void = () => {};
+  let goneTimer: ReturnType<typeof setTimeout> | undefined;
+  let humans = 0;
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
@@ -96,11 +103,20 @@ export function createSession(d: SessionDeps) {
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
         case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
         case 'lobby.denied': lobby.deny(e.toolId); break;
+        case 'human.joined': humans++; clearTimeout(goneTimer); break;
+        case 'human.left':
+          if (--humans <= 0) {
+            humans = 0;
+            goneTimer = setTimeout(() => send({ t: 'session.end', reason: 'human left' }), d.humanGoneMs ?? 60_000);
+          }
+          break;
         case 'tile.muted':
-          if (e.key) { host.mute(e.key, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key }); }
+          if (e.key === SWITCHBOARD) d.setZeroOnly?.(e.muted);
+          else if (e.key) { host.mute(e.key, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key }); }
           break;
         case 'tile.kicked':
           if (e.toolId) await lobby.kick(e.toolId);
+          else if (e.key === SWITCHBOARD) setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
           else if (e.key) host.kick(e.key);
           break;
         case 'poll.answered': host.answerPoll(e.pollKey, e.option); break;
