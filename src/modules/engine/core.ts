@@ -42,6 +42,8 @@ interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderin
 const FRAME_MS = 1000 / 15;
 const EXIT_MS = 650; // «👋» ≤ 600 мс (SPEC §6.3) + запас на последний кадр
 
+const REJOIN_MS = 2000;
+
 export function startEngine(d: EngineDeps): () => void {
   const ws = new WebSocket(d.url);
   const entries = new Map<string, Entry>();
@@ -50,6 +52,7 @@ export function startEngine(d: EngineDeps): () => void {
   };
   const tools = new Map<string, Bot>(); // впущенные tool-боты
   let init: Promise<Init> | undefined;
+  let ended = false;
   let frames = 0;
   let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
   let lastEventToFrameMs: number | undefined;
@@ -90,7 +93,10 @@ export function startEngine(d: EngineDeps): () => void {
           if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
           if (spec.role === 'operator') send({ t: 'engine.ready', sessionId: d.sessionId });
-          wire(bot, { key: spec.key }, spec.role === 'operator', () => drop(spec.key));
+          wire(bot, { key: spec.key }, spec.role === 'operator', () => {
+            drop(spec.key);
+            if (spec.role === 'operator') setTimeout(() => { if (!ended) upsert(spec); }, REJOIN_MS); // §5.8: Kick Switchboard — оператор возвращается
+          });
           return bot;
         }, (err) => { console.error('bot join failed', spec.key, err); return undefined; });
     }
@@ -146,6 +152,7 @@ export function startEngine(d: EngineDeps): () => void {
     else if (m.t === 'tool.knock') knock(m);
     else if (m.t === 'chat.send') { for (const e of entries.values()) if (e.spec.role === 'operator') void e.bot?.then((b) => b?.say?.(m.text)); }
     else if (m.t === 'session.end') {
+      ended = true;
       for (const k of [...entries.keys()]) remove(k);
       for (const b of tools.values()) void b.leave();
       tools.clear();
