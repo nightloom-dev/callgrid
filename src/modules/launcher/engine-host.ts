@@ -18,10 +18,13 @@ export interface PlaywrightHostOpts {
   onGone(sessionId: string): void;
 }
 
-export function createPlaywrightHost(o: PlaywrightHostOpts): EngineHost & { close(): Promise<void> } {
+export function createPlaywrightHost(o: PlaywrightHostOpts): EngineHost & { close(): Promise<void>; warm(): Promise<void> } {
   let browser: Promise<Browser> | undefined;
   const live = new Map<string, BrowserContext>();
-  const getBrowser = () => (browser ??= chromium.launch({ args: ARGS, executablePath: o.executablePath }));
+  const getBrowser = () => browser ??= chromium.launch({ args: ARGS, executablePath: o.executablePath }).then((b) => {
+    b.on('disconnected', () => { browser = undefined; });
+    return b;
+  }, (e) => { browser = undefined; throw e; });
 
   const kill = async (id: string): Promise<void> => {
     const ctx = live.get(id);
@@ -40,10 +43,11 @@ export function createPlaywrightHost(o: PlaywrightHostOpts): EngineHost & { clos
       await page.goto(engineUrl, { waitUntil: 'commit' });
     },
     kill,
+    async warm() { await getBrowser(); },
     capacity: () => Math.max(0, o.max - live.size),
     async close() {
       await Promise.all([...live.keys()].map(kill));
-      await (await browser)?.close();
+      await (await browser)?.close().catch(() => {});
     },
   };
 }

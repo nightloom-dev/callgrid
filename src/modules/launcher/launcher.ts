@@ -14,12 +14,19 @@ export interface LauncherOpts {
   ipPerHour?: number; // 3
   readyMs?: number;   // 6000
   retryAfterS?: number;
+  trustProxy?: boolean; // TRUST_PROXY=1: IP клиента из X-Forwarded-For (за nginx)
 }
 
 export function createLauncher(o: LauncherOpts) {
   const { ipPerHour = 3, readyMs = 6000, retryAfterS = 10 } = o;
   const active = new Map<string, ReturnType<typeof setTimeout>>();
   const hits = new Map<string, number[]>();
+
+  const clientIp = (req: IncomingMessage): string => {
+    const xff = o.trustProxy ? req.headers['x-forwarded-for'] : undefined;
+    const first = (Array.isArray(xff) ? xff[0] : xff)?.split(',')[0]?.trim();
+    return first || req.socket.remoteAddress || '?';
+  };
 
   const stop = (id: string, reason: string): void => {
     clearTimeout(active.get(id));
@@ -68,7 +75,7 @@ export function createLauncher(o: LauncherOpts) {
       const path = (req.url ?? '/').split('?')[0];
       if (req.method === 'GET' && path === '/') { res.writeHead(200, { 'content-type': 'text/html' }).end(PAGE); return true; }
       if (req.method === 'POST' && path === '/api/sessions') {
-        create(req.socket.remoteAddress ?? '?', res).catch((e) => { console.error('launcher:', e); if (!res.headersSent) json(res, 500, { error: 'internal' }); });
+        create(clientIp(req), res).catch((e) => { console.error('launcher:', e); if (!res.headersSent) json(res, 500, { error: 'internal' }); });
         return true;
       }
       return false;

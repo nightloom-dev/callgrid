@@ -15,7 +15,7 @@ export const PAGE = `<!doctype html>
 const msg = document.getElementById('msg'), go = document.getElementById('go');
 async function start() {
   go.disabled = true; msg.textContent = 'Starting…';
-  const r = await fetch('/api/sessions', { method: 'POST' }).catch(() => null);
+  const r = await fetch('api/sessions', { method: 'POST' }).catch(() => null);
   const j = r ? await r.json().catch(() => ({})) : {};
   if (r && r.ok) { location.href = j.url; return; }
   if (r && r.status === 429 || r && r.status === 503) {
