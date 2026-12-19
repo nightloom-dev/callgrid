@@ -74,6 +74,10 @@ describe('warmPlanner', () => {
     expect(reqs).toHaveLength(1);
     expect(reqs[0]!.maxTokens).toBe(1);
     expect(reqs[0]!.schema).toBeDefined();
+    let closed = false;
+    const it = { next: async () => ({ done: false as const, value: 'x' }), return: async () => ((closed = true), { done: true as const, value: undefined }) };
+    await warmPlanner({ stream: () => ({ [Symbol.asyncIterator]: () => it }) });
+    expect(closed).toBe(true);
     const boom = { stream: () => { throw new Error('net'); } };
     await expect(warmPlanner(boom)).resolves.toBeUndefined();
   });
