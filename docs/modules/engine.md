@@ -44,7 +44,7 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 Не проверено (живого Jitsi и docker нет): вся связка с настоящей lib-jitsi-meet — имена событий и ошибок (`MEMBERS_ONLY_ERROR` как сигнал «лобби включено»,
 какое событие у стучавшегося при Deny), что `TRACK_MUTE_CHANGED` приходит локальному треку с актором при remote mute, `joinLobby`/`enableLobby` у этих JWT,
 приватные сообщения ботам-плиткам, настоящее отсутствие эха своих сообщений, `createLocalTracksFromMediaStreams` для аудио, `AudioContext` в headless без жеста.
-Приветствие оператора в чат (SPEC §6.2), опросы, `human.joined/left`, `tool.bind/leave` — не в U3b. Хвост 7ab.23: `setLastN(0)` и p2p выкл. сделаны, перенос из `probe/` — нет (его импортирует раннер спайков). 7ab.24 не тронут.
+Приветствие оператора в чат (SPEC §6.2), опросы, `human.joined/left`, `tool.bind/leave` — не в U3b. Хвост 7ab.23 сделан: `setLastN(0)`, p2p выкл. и `disableSimulcast` — в `jitsi-join.ts`/`jitsi-config.ts` модуля (не в `probe/`).
 
 ## U4: пул, tool.bind, переподключение, robot (callgrid-0fi.8)
 
