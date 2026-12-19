@@ -2,6 +2,7 @@
 // Подгрузка: <script src="https://<host>/libs/lib-jitsi-meet.min.js"> (R-24). Типы lib-jitsi-meet — свои, минимальные.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LobbyDenied } from '../core.ts';
+import { createVoice } from '../audio.ts';
 declare const JitsiMeetJS: any;
 
 let inited = false;
@@ -40,27 +41,14 @@ async function cleanup<T>(conf: any, conn: any, run: () => Promise<T>): Promise<
   }
 }
 
-/** Тихий аудиотрек: белый шум −60 dB (gain 0,001), чтобы в меню плитки был Mute (ADR-0004). */
-export function silentAudioStream(): MediaStream {
-  const ac = new AudioContext();
-  const buf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource();
-  const gain = ac.createGain();
-  const dest = ac.createMediaStreamDestination();
-  src.buffer = buf; src.loop = true; gain.gain.value = 0.001;
-  src.connect(gain).connect(dest);
-  src.start();
-  return dest.stream;
-}
-
 async function publish(conf: any, canvas: HTMLCanvasElement) {
+  const voice = createVoice();
   const tracks = await JitsiMeetJS.createLocalTracksFromMediaStreams([
     { stream: canvas.captureStream(15), sourceType: 'camera', mediaType: 'video' },
-    { stream: silentAudioStream(), sourceType: 'microphone', mediaType: 'audio' },
+    { stream: voice.stream, sourceType: 'microphone', mediaType: 'audio' },
   ]);
   for (const t of tracks) await conf.addTrack(t);
+  return voice;
 }
 
 const joined = (conf: any, onFail: (e: unknown, fail: (x: unknown) => void) => void) => new Promise<void>((ok, fail) => {
@@ -77,8 +65,8 @@ export async function joinAsCanvasBot(opts: Cfg & { canvas: HTMLCanvasElement; l
     conf.join();
     await j;
     if (opts.lobby) await conf.enableLobby();
-    await publish(conf, opts.canvas);
-    return { conf, conn };
+    const voice = await publish(conf, opts.canvas);
+    return { conf, conn, voice };
   });
 }
 
@@ -97,7 +85,7 @@ export async function knockAsTool(opts: Cfg & { canvas: HTMLCanvasElement }) {
     conf.join();
     await j;
     if (!knocked) throw new Error('joined without knock'); // лобби выключено: вход без стука — не Admit
-    await publish(conf, opts.canvas);
-    return { conf, conn };
+    const voice = await publish(conf, opts.canvas);
+    return { conf, conn, voice };
   });
 }

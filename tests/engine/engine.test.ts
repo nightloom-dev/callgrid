@@ -43,6 +43,7 @@ beforeAll(async () => {
       window.mute = (key, m) => hooks[key].mute(m, 'moderator');
       window.chat = (key, text, priv) => hooks[key].chat(text, 'human', priv);
       const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
+        voice: { stop: () => log.push('voice.stop ' + id), speaking: () => false, level: () => 0, speak: async () => {} },
         say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
@@ -134,6 +135,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await call('mute', 'prices-1', true);
   await call('kick', 'prices-1');
   await call('mute', 'switchboard', true);
+  expect(await logOf(page)).toContain('voice.stop switchboard'); // Mute обрывает речь (§6.4)
   await call('chat', 'switchboard', 'compare headphones', false);
   await call('chat', 'bose', 'off', true);
   await call('chat', 'prices-1', 'psst', true);

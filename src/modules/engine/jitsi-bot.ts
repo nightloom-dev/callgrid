@@ -1,12 +1,14 @@
 // Конференция lib-jitsi-meet → Bot ядра: Kick, remote Mute, чат. Без глобалов: J (JitsiMeetJS) приходит снаружи.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Bot } from './core.ts';
+import type { Voice } from './audio.ts';
 
-export function wrapConference(J: any, conf: any, conn?: any): Bot {
+export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bot {
   const ev = J.events.conference;
   const name = (p: any): string => p?.getDisplayName?.() || p?.getId?.() || '';
   return {
     participantId: conf.myUserId(),
+    ...(voice ? { voice } : {}),
     // leave без disconnect оставляет XMPP-соединение висеть (0fi.37/0fi.41)
     leave: async () => { try { await conf.leave(); } finally { await conn?.disconnect(); } },
     onKicked: (cb) => conf.on(ev.KICKED, (actor: any) => cb(name(actor))),
