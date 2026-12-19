@@ -1,7 +1,7 @@
 # Модуль llm
 
 - Владелец: naezo (см. OWNERS)
-- Пути: src/modules/llm/ tests/llm/ fixtures/llm/ src/modules/llm/probe.ts
+- Пути: src/modules/llm/ tests/llm/ fixtures/llm/ src/modules/llm/record.ts
 - Контракты: нет
 - Связанные ADR: нет
 
@@ -11,7 +11,7 @@
 
 ## Спайк S6 (2026-12-19, AC-0.8)
 
-`npm run record -- --probe` (`src/modules/llm/probe.ts`, fetch к Messages API со стримом, ключ из `.env`) гоняет 5 запросов
+`npm run record -- --probe` (`src/modules/llm/record.ts`, fetch к Messages API со стримом, ключ из `.env`) гоняет 5 запросов
 (2 compare, 2 plan, 1 странный) на каждую модель; ответы — `fixtures/llm/probe.jsonl`. Черновой промпт по §5.6 с
 двумя примерами, prompt caching. Валидность: есть `root = Call([...])` первой строкой, ≤ 7 плиток, у compare
 `FilterToggle` с `$`-биндингом, нет markdown.
