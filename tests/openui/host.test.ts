@@ -1,0 +1,172 @@
+// N4a: runtime-хост ядро против тестовой библиотеки (tests/openui/library.ts), без LLM и Body.
+import type { BrainToBody } from '../../src/contracts/index.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createHost } from '../../src/modules/openui/host.ts';
+import { library } from '../../src/modules/openui/library.ts';
+
+const PROGRAM = `root = Call([bars, sony, airpods, bose, reddit_toggle, poll])
+$kicked = []
+$reddit = true
+$pick = ""
+items = ["Sony XM5", "AirPods Max", "Bose QC Ultra"]
+prices = Query("prices", {items: items}, {rows: []})
+reddit = Query("opinions", {items: items, source: "reddit"}, {rows: []})
+board = @Rank(prices.rows, [$reddit ? reddit.rows : []], $kicked)
+bars = BarChart("Value score", board.item, board.score, "/10")
+sony = ComparisonCard("Sony XM5", "Sony XM5", 300, 8, ["ANC"], ["Price"])
+airpods = ComparisonCard("airpods", "AirPods Max", 549, 7, ["Case"], ["Weight"])
+bose = ComparisonCard("bose", "Bose QC Ultra", 429, 8, ["Comfort"], ["Battery"])
+reddit_toggle = FilterToggle("Reddit complaints", $reddit, "reddit")
+poll = Poll("Which?", ["Sony", "Bose"], $pick)
+`;
+
+const toolProvider = {
+  prices: async () => ({ rows: [{ item: 'Sony XM5', price: 300 }, { item: 'AirPods Max', price: 549 }, { item: 'Bose QC Ultra', price: 429 }] }),
+  opinions: async () => ({ rows: [{ item: 'Sony XM5', sentiment: 9 }, { item: 'AirPods Max', sentiment: 4 }, { item: 'Bose QC Ultra', sentiment: 7 }] }),
+};
+
+let out: BrainToBody[];
+const mk = () => createHost({ library, toolProvider: () => toolProvider, emit: (m) => out.push(m) });
+const types = (t: string) => out.filter((m) => m.t === t);
+const upserts = () => types('tile.upsert') as Extract<BrainToBody, { t: 'tile.upsert' }>[];
+const keysOf = (t: 'tile.upsert' | 'tile.remove') => out.filter((m) => m.t === t).map((m) => (m.t === 'tile.upsert' ? m.tile.key : (m as { key: string }).key));
+const stream = (h: ReturnType<typeof mk>, text: string, n = 20) => {
+  for (let i = 0; i < text.length; i += n) h.push(text.slice(i, i + n));
+  h.end();
+};
+
+beforeEach(() => { vi.useFakeTimers(); out = []; });
+afterEach(() => { vi.useRealTimers(); });
+
+describe('runtime-хост', () => {
+  it('стрим чанками: upsert по мере statement, ключи стабильны, финал partial=false, poll.open один', async () => {
+    const h = mk();
+    let firstAt = -1;
+    for (let i = 0; i < PROGRAM.length; i += 20) {
+      h.push(PROGRAM.slice(i, i + 20));
+      if (firstAt < 0 && upserts().length) firstAt = i + 20;
+      vi.advanceTimersByTime(120);
+    }
+    h.end();
+    expect(firstAt / PROGRAM.length).toBeLessThanOrEqual(0.7);
+    expect(upserts().some((u) => u.tile.partial)).toBe(true);
+    const last = new Map(upserts().map((u) => [u.tile.key, u.tile]));
+    expect([...last.keys()]).toEqual(['bars', 'Sony XM5', 'airpods', 'bose', 'reddit_toggle']);
+    expect([...last.values()].every((t) => !t.partial)).toBe(true);
+    expect([...last.values()].map((t) => t.order)).toEqual([1, 2, 3, 4, 5]);
+    expect(types('poll.open')).toHaveLength(1);
+    expect(types('tile.remove')).toHaveLength(0);
+    h.dispose();
+  });
+
+  it('троттлинг: partial-обновления одной плитки ≤ 1 за 100 мс', () => {
+    const h = mk();
+    h.push('root = Call([a])\n');
+    for (let i = 0; i < 10; i++) h.push(i === 0 ? 'a = BarChart("t", ["x"], [1' : ',2');
+    expect(upserts().filter((u) => u.tile.key === 'a').length).toBeLessThanOrEqual(1);
+    vi.advanceTimersByTime(100);
+    expect(upserts().filter((u) => u.tile.key === 'a').length).toBeLessThanOrEqual(2);
+    h.dispose();
+  });
+
+  it('откат props в пределах троттлинга отменяет отложенный flush', () => {
+    const h = createHost({ library, toolProvider: () => ({ prices: () => new Promise(() => {}) }), emit: (m) => out.push(m) });
+    stream(h, 'root = Call([f])\n$on = true\nq = Query("prices", {}, {rows: []})\nf = FilterToggle("x", $on, q.rows)\n');
+    vi.advanceTimersByTime(200);
+    h.mute('f', true); // on=false: уходит сразу (прошло > 100 мс)
+    const n = upserts().length;
+    h.mute('f', false); // в пределах 100 мс → отложено
+    h.mute('f', true); // откат к отправленному → flush отменён
+    vi.advanceTimersByTime(300);
+    expect(upserts().length).toBe(n);
+    h.dispose();
+  });
+
+  it('Mute FilterToggle → store.set, props соседей пересчитаны без LLM, неизменённые молчат', async () => {
+    const h = mk();
+    stream(h, PROGRAM);
+    await vi.waitFor(() => expect(upserts().at(-1)!.tile.props).toHaveProperty('values', [9, 7, 4]));
+    out.length = 0;
+    h.mute('reddit_toggle', true);
+    expect(h.llmTokensLastAction).toBe(0);
+    const keys = keysOf('tile.upsert');
+    expect(keys.sort()).toEqual(['bars', 'reddit_toggle']);
+    const bars = upserts().find((u) => u.tile.key === 'bars')!.tile;
+    expect(bars.props).toMatchObject({ values: [5, 5, 5] });
+    expect(upserts().find((u) => u.tile.key === 'reddit_toggle')!.tile.props).toMatchObject({ on: false });
+    h.dispose();
+  });
+
+  it('ответ опроса → store.set $var из Poll.value, зависимая плитка пересчитана', async () => {
+    const h = mk();
+    stream(h, PROGRAM.replace('poll])', 'poll, f])') + 'f = FilterToggle("picked", $pick == "Sony", "x")\n');
+    const [po] = types('poll.open') as Extract<BrainToBody, { t: 'poll.open' }>[];
+    expect(po).toMatchObject({ pollKey: 'poll', question: 'Which?', options: ['Sony', 'Bose'] });
+    await vi.waitFor(() => expect(upserts().at(-1)!.tile).toMatchObject({ key: 'bars', partial: false, props: { values: [9, 7, 4] } }));
+    expect(upserts().findLast((u) => u.tile.key === 'f')!.tile).toMatchObject({ props: { on: false } });
+    out.length = 0;
+    h.answerPoll('poll', 'Sony');
+    expect(h.llmTokensLastAction).toBe(0);
+    expect(upserts()).toHaveLength(1);
+    expect(upserts()[0]!.tile).toMatchObject({ key: 'f', props: { on: true } });
+    h.dispose();
+  });
+
+  it('Kick карточки: patch = null, только tile.remove для неё, $kicked, остальные без upsert/remove повторов', async () => {
+    const h = mk();
+    stream(h, PROGRAM);
+    await vi.waitFor(() => expect(upserts().at(-1)!.tile.props).toHaveProperty('values', [9, 7, 4]));
+    out.length = 0;
+    h.kick('Sony XM5');
+    expect(types('tile.remove')).toEqual([expect.objectContaining({ key: 'Sony XM5', reason: 'kicked' })]);
+    expect(h.program).not.toMatch(/^sony =/m);
+    expect(h.ticker).toEqual(['sony = null']);
+    // $kicked пересчитал бары: sony ушёл из рейтинга; карточки airpods/bose не тронуты
+    await vi.waitFor(() => expect(upserts().find((u) => u.tile.key === 'bars')!.tile.props).toMatchObject({ labels: ['Bose QC Ultra', 'AirPods Max'] }));
+    expect(upserts().map((u) => u.tile.key)).toEqual(['bars']);
+    expect(types('tile.remove')).toHaveLength(1);
+    h.dispose();
+  });
+
+  it('патч модели: новые входят, изменённые обновляются, остальные молчат', async () => {
+    const h = mk();
+    stream(h, PROGRAM);
+    await vi.waitFor(() => expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { values: [9, 7, 4] } }));
+    out.length = 0;
+    h.beginPatch();
+    h.push('root = Call([bars, sony, airpods, bose, reddit_toggle, poll, extra])\nextra = ComparisonCard("extra", "Sennheiser", 350, 8, ["Sound"], ["Fit"])\nsony = ComparisonCard("Sony XM5", "Sony XM5", 280, 8, ["ANC"], ["Price"])\n');
+    h.end();
+    vi.advanceTimersByTime(200);
+    expect([...new Set(keysOf('tile.upsert'))].sort()).toEqual(['Sony XM5', 'extra']);
+    expect(types('tile.remove')).toHaveLength(0);
+    h.dispose();
+  });
+
+  it('тикер во время стрима: последние 3 непустые строки', () => {
+    const h = mk();
+    h.push('root = Call([a])\n\n$x = 1\n$y = 2\n$z = 3\n');
+    expect(h.ticker).toEqual(['$x = 1', '$y = 2', '$z = 3']);
+    h.dispose();
+  });
+
+  it('> 7 плиток: лишние не входят, предупреждение', () => {
+    const warn = vi.fn();
+    const h = createHost({ library, emit: (m) => out.push(m), warn });
+    const names = Array.from({ length: 9 }, (_, i) => `d${i}`);
+    stream(h, `root = Call([${names.join(', ')}])\n` + names.map((n) => `${n} = Donut("t", ["a"], [1])`).join('\n'));
+    expect(new Set(keysOf('tile.upsert')).size).toBe(7);
+    expect(warn).toHaveBeenCalled();
+    h.dispose();
+  });
+
+  it('новый домен: старые уходят с farewell, новые входят', () => {
+    const h = mk();
+    stream(h, 'root = Call([a])\na = Donut("t", ["a"], [1])');
+    out.length = 0;
+    h.newProgram();
+    stream(h, 'root = Call([b])\nb = Donut("t", ["a"], [1])');
+    expect(types('tile.remove')).toEqual([expect.objectContaining({ key: 'a', reason: 'program', farewell: '👋' })]);
+    expect(keysOf('tile.upsert')).toContain('b');
+    h.dispose();
+  });
+});
