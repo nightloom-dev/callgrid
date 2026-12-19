@@ -51,6 +51,7 @@ beforeAll(async () => {
         container: document.body.appendChild(document.createElement('main')),
         join: async ({ spec }) => {
           log.push('join ' + spec.key);
+          if (location.search.includes('hold=' + spec.key)) await new Promise((r) => { window.release = r; });
           if (spec.role === 'operator' && location.search.includes('opfail')) throw new Error('enableLobby');
           return mk(spec.key);
         },
@@ -111,6 +112,22 @@ it('tile.remove оператора после Kick Switchboard отменяет 
   await page.close(); await h.close();
 }, 20_000);
 
+it('speak, пришедший раньше входа бота, играет после входа (ждёт промис бота)', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
+  const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html?hold=switchboard`);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 }); // join завис: бота ещё нет
+  h.send('s1', { t: 'speak', ts: 1, key: 'switchboard', audioUrl: '/api/audio/a1', text: 'hi', durationMs: 1000 });
+  await page.waitForTimeout(300);
+  expect((await logOf(page)).some((l) => l.startsWith('speak'))).toBe(false);
+  await page.evaluate(() => (window as unknown as { release(): void }).release());
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('speak switchboard /api/audio/a1'));
+  await page.close(); await h.close();
+}, 20_000);
+
 it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mute/Kick/чат → события протокола', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
@@ -136,7 +153,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await call('kick', 'prices-1');
   await call('mute', 'switchboard', true);
   expect(await logOf(page)).toContain('voice.stop switchboard'); // Mute обрывает речь (§6.4)
-  // speak / speak.stop доходят до голоса бота, в том числе пришедший раньше входа бота (его ждём через промис)
+  // speak / speak.stop доходят до голоса бота, (случай «раньше входа» — отдельный тест выше)
   h.send('s1', { t: 'speak', ts: 1, key: 'switchboard', audioUrl: '/api/audio/a1', text: 'hi', durationMs: 1000 });
   await vi.waitFor(async () => expect(await logOf(page)).toContain('speak switchboard /api/audio/a1'));
   const stops = (await logOf(page)).filter((l) => l === 'voice.stop switchboard').length;
