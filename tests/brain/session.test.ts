@@ -1,0 +1,73 @@
+// N4b: весь путь сессии на записях (--fake-llm, --fake-monid) против фейка Body (журнал сообщений + подача событий).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
+import { brainFor } from '../../src/main.ts';
+import { createFakeLlm } from '../../src/modules/llm/fake.ts';
+import { createFakeMonid } from '../../src/modules/monid/fake.ts';
+
+const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
+
+function fakeBody() {
+  const log: BrainToBody[] = [];
+  const session = brainFor(createFakeLlm(), createFakeMonid()).create((m) => log.push(m));
+  const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => session.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
+  const of = <T extends BrainToBody['t']>(t: T) => log.filter((m): m is Extract<BrainToBody, { t: T }> => m.t === t);
+  const tiles = () => of('tile.upsert').map((m) => m.tile);
+  return { log, send, of, tiles };
+}
+/** Дать цепочке промисов/таймеров отработать. */
+const settle = () => vi.advanceTimersByTimeAsync(500);
+
+describe('сессия на записях', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('чат → стук с ценой → Admit → плитки по мере стрима → Mute и Kick без LLM', async () => {
+    const b = fakeBody();
+    void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    const knock = b.of('tool.knock');
+    expect(knock.length).toBeGreaterThan(0);
+    expect(knock[0]!.priceUsd).toBeGreaterThanOrEqual(0);
+    expect(b.tiles()).toHaveLength(0); // стрим ждёт Admit
+
+    void b.send({ t: 'lobby.admitted', toolId: knock[0]!.toolId });
+    await settle();
+    const keys = new Set(b.tiles().map((t) => t.key));
+    expect(keys.size).toBeGreaterThanOrEqual(3);
+    expect(b.of('tool.status').some((m) => m.toolId === knock[0]!.toolId && m.state === 'running')).toBe(true);
+
+    const toggle = b.tiles().find((t) => t.kind === 'FilterToggle')!;
+    const n = b.log.length;
+    void b.send({ t: 'tile.muted', key: toggle.key, muted: true, by: 'human' });
+    await settle();
+    const after = b.log.slice(n);
+    expect(after.some((m) => m.t === 'speak.stop')).toBe(true);
+    expect(after.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'BarChart')).toBe(true);
+
+    // ponytail: записанная программа S6 — без pros/cons, карточки не валидны; Kick на другой плитке, до перезаписи фикстуры
+    const card = b.tiles().find((t) => t.kind === 'VerdictBanner')!;
+    const m = b.log.length;
+    void b.send({ t: 'tile.kicked', key: card.key, by: 'human' });
+    await settle();
+    const removed = b.log.slice(m).filter((x) => x.t === 'tile.remove');
+    expect(removed).toMatchObject([{ key: card.key, reason: 'kicked' }]);
+  });
+
+  it('непонятный запрос → chat.send, без стуков', async () => {
+    const b = fakeBody();
+    void b.send({ t: 'chat.received', text: 'асдф ??? сколько весит тишина в сравнении с борщом', from: 'human' });
+    await settle();
+    expect(b.of('chat.send')).toHaveLength(1);
+    expect(b.of('tool.knock')).toHaveLength(0);
+  });
+
+  it('Deny: ledger denied, стрим стартует по решению всех стуков', async () => {
+    const b = fakeBody();
+    void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    for (const k of b.of('tool.knock')) void b.send({ t: 'lobby.denied', toolId: k.toolId });
+    await settle();
+    expect(b.of('tool.status').some((m) => m.state === 'denied')).toBe(true);
+  });
+});
