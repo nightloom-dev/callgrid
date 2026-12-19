@@ -46,7 +46,7 @@ export function createSession(d: SessionDeps) {
   let admitted: () => void = () => {};
   let goneTimer: ReturnType<typeof setTimeout> | undefined;
   let boardTimer: ReturnType<typeof setTimeout> | undefined;
-  let humans = 0;
+  const humans = new Set<string>();
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
@@ -110,10 +110,11 @@ export function createSession(d: SessionDeps) {
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
         case 'lobby.admitted': admitted(); await lobby.admit(e.toolId); break;
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
-        case 'human.joined': humans++; clearTimeout(goneTimer); break;
+        case 'human.joined': humans.add(e.participantId); clearTimeout(goneTimer); break;
         case 'human.left':
-          if (--humans <= 0) {
-            humans = 0;
+          humans.delete(e.participantId);
+          if (humans.size === 0) {
+            clearTimeout(goneTimer);
             goneTimer = setTimeout(() => send({ t: 'session.end', reason: 'human left' }), d.humanGoneMs ?? 60_000);
           }
           break;

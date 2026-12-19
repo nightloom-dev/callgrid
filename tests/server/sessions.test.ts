@@ -113,9 +113,25 @@ it('dispose останавливает таймер human.left брейна', as
     makeLobby: () => ({ need: async () => null, admit: async () => {}, deny() {}, kick: async () => {} }) as never,
     makeHost: () => ({ emit() {}, newProgram() {}, beginPatch() {}, push() {}, end() {}, mute() {}, kick() {}, answerPoll() {}, program: '' }) as never,
   });
-  await sess.onEvent({ t: 'human.joined', ts: 1 } as BodyToBrain);
-  await sess.onEvent({ t: 'human.left', ts: 2 } as BodyToBrain);
+  await sess.onEvent({ t: 'human.joined', ts: 1, participantId: 'p', name: 'A', moderator: true } as BodyToBrain);
+  await sess.onEvent({ t: 'human.left', ts: 2, participantId: 'p', name: 'A', moderator: true } as BodyToBrain);
   sess.dispose();
   await vi.advanceTimersByTimeAsync(5000);
   expect(out).toEqual([]);
+});
+
+it('повторный human.left не оставляет старый таймер: join снимает конец', async () => {
+  const out: BrainToBody[] = [];
+  const sess = createSession({
+    emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
+    makeLobby: () => ({}) as never,
+    makeHost: () => ({ push() {}, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
+  });
+  const h = { participantId: 'p', name: 'A', moderator: true };
+  await sess.onEvent({ t: 'human.left', ts: 1, ...h });
+  await vi.advanceTimersByTimeAsync(30_000);
+  await sess.onEvent({ t: 'human.left', ts: 2, ...h });
+  await sess.onEvent({ t: 'human.joined', ts: 3, ...h });
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(out.some((m) => m.t === 'session.end')).toBe(false);
 });
