@@ -33,7 +33,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lhlib import (ROOT, bd_env, bd_json, bd_run, ci_state, common_dir, diff_lines, find_branch, git,  # noqa: E402
+from lhlib import (ROOT, bd_env, bd_json, bd_run, ci_state, common_dir, diff_lines, dispatcher_running,  # noqa: E402
+                   find_branch, git,
                    load_profile, meta_of, not_started, owners, project_conf, review_model, run, verify_mode)
 
 BUDGET = 9500  # chars; Claude Code caps SessionStart context at 10k
@@ -172,9 +173,9 @@ def status_lines(p, heartbeat=True, seed=True):
     busy = [i for i in active if i.get("status") in ("in_progress", "review")]
     slots = int(p.get("max_workers") or 1)
     line = f"**Слоты: занято {len(busy)} из {slots}, ready {len(ready)}**"
-    if len(busy) < slots and ready:
-        line += " — сначала заполни свободные слоты (take-task), потом остальное"
-    out.append(line)
+    out.append(line + (" — задачи ведёт диспетчер (`scripts/dispatch status`)" if dispatcher_running() else
+                       "\n⚠ **диспетчер не запущен** — запусти `scripts/dispatch` фоном (Bash `run_in_background`) или "
+                       "попроси человека в терминале; своих worker/reviewer на задачи не запускай"))
     if heartbeat:
         wts = git("worktree", "list", "--porcelain")
         for i in active:

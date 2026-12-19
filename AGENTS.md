@@ -99,7 +99,7 @@ Env для bd (`BEADS_ACTOR`, пользователь Dolt) ставит `longh
 4. `scripts/land <id>`: approve на HEAD (или тот же патч после rebase), зелёный CI/verify, контракт — с
    `peer_approve` соседа; PR `<id>: …`, squash, `bd close`, уборка. Код лида (`lead/…`) ≤20 строк — без
    ревью, больше — ревью или `--no-review "<причина>"`.
-5. Шаги 1–4 может вести `scripts/dispatch` (воркер и ревьюер — headless); лида он будит только по делу.
+5. Шаги 1–4 ведёт `scripts/dispatch` (воркер и ревьюер — headless); лида он будит только по делу.
 
 ## Вехи и гейты
 
