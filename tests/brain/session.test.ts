@@ -127,13 +127,13 @@ describe('жизненный цикл', () => {
     expect(b.of('tool.knock').length).toBeGreaterThan(n); // второй запрос дошёл до стуков
   });
 
-  it('TTL закрывает сессию: session.end, дальше события игнорируются', async () => {
+  it('TTL не у brain (его держит server/sessions): за 20 мин session.end нет, события идут', async () => {
     const b = fakeBody();
-    await vi.advanceTimersByTimeAsync(600_001);
-    expect(b.of('session.end')).toMatchObject([{ reason: 'ttl' }]);
+    await vi.advanceTimersByTimeAsync(1_200_000);
+    expect(b.of('session.end')).toHaveLength(0);
     void b.send(chatEv(QUERY));
     await settle();
-    expect(b.of('tool.knock')).toHaveLength(0);
+    expect(b.of('tool.knock').length).toBeGreaterThan(0);
   });
 
   it('человек ушёл > 60 с → конец; вернулся — нет', async () => {

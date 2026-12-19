@@ -35,7 +35,6 @@ export interface SessionDeps {
   setZeroOnly?(on: boolean): void;
   /** Режим и траты для плитки Switchboard (monid/spend.board). */
   board?(): { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number };
-  ttlMs?: number; // SESSION_TTL_S, по умолчанию 10 мин (§5.1)
   humanGoneMs?: number; // человек ушёл > 60 с
   maxRequests?: number; // 8
   /** Сессия завершена (после session.end в движок): launcher убирает комнату. */
@@ -66,14 +65,13 @@ export function createSession(d: SessionDeps) {
   const end = (reason: string) => {
     if (state === 'ended') return;
     state = 'ended';
-    clearTimeout(ttl);
     clearTimeout(goneTimer);
     send({ t: 'session.end', reason });
     dead = true; // после session.end generate не пушит в host, boardTimer не стреляет
     clearTimeout(boardTimer);
     d.onEnd?.(reason);
   };
-  const ttl = setTimeout(() => end('ttl'), d.ttlMs ?? 600_000);
+  // TTL сессии (§5.1) держит server/sessions.ts (SESSION_TTL_S) — единственный владелец, здесь таймера нет.
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
@@ -155,7 +153,7 @@ export function createSession(d: SessionDeps) {
     get state() { return state; },
     end,
     /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
-    dispose(): void { dead = true; clearTimeout(ttl); clearTimeout(goneTimer); clearTimeout(boardTimer); },
+    dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
     /** События Body → Brain (§5.8). */
     async onEvent(e: BodyToBrain): Promise<void> {
       if (dead || ended()) return;
