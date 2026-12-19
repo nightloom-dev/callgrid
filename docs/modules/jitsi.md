@@ -24,3 +24,21 @@ docker, openssl, curl.
 ## Заметки для воркера
 Не проверено: живой `up` (docker.sock: permission denied) и вход по JWT в реальный Jitsi. Сухой прогон с
 подставным `docker` дал корректный `.env`. Тип `JitsiAuth` пока в launcher, в `src/contracts` — после ADR на порты.
+
+## Прод на VM (`deploy/vm/`)
+`deploy/vm/setup.sh` — идемпотентный, root, Ubuntu 22.04/24.04: docker, стоковый docker-jitsi-meet `stable-11509-2`
+в `/opt/callgrid/jitsi` (шаблон `deploy/jitsi/.env.example` + прод: `PUBLIC_URL=https://<домен>`, Let's Encrypt,
+HTTP→HTTPS), приложение (`deploy/vm/Dockerfile`: Node 24 + Chromium Playwright, `docker-compose.yml`) с
+`/opt/callgrid/app.env` (из `deploy/vm/.env.example`, chmod 600, `JWT_APP_SECRET` общий с Jitsi), затем smoke
+(TLS, `config.js`, xmpp-websocket, контейнеры, UDP 10000). Команды: `up` (по умолчанию), `smoke`, `down`.
+Лаунчер — на том же домене, `https://<домен>/callgrid/` (nginx web Jitsi: `deploy/vm/callgrid.nginx.conf`, порт приложения наружу не публикуется; URL лаунчера — относительные). `JVB_ADVERTISE_IPS` = публичный IP. Командный VPS не используем (R-3). Не проверено: живой прогон (VM ещё нет), только `bash -n`.
+
+### Инструкция человеку
+1. Создать почасовую VM Ubuntu 24.04, 8 vCPU / 16 ГБ (Hetzner или DigitalOcean) на 2026-12-20 06:00Z … 2026-12-22 08:00Z.
+2. Домен: поддомен своего домена или DuckDNS; A-запись `<домен>` → публичный IP VM (проверить: `dig +short <домен>`).
+3. Файрвол облака: входящие 22/tcp, 80/tcp (выпуск сертификата), 443/tcp, 10000/udp.
+4. На VM: `git clone <репо> && cd callgrid`, затем
+   `sudo DOMAIN=<домен> LE_EMAIL=<почта> bash deploy/vm/setup.sh`.
+5. Скрипт создаст `/opt/callgrid/app.env`: вписать `ANTHROPIC_API_KEY` и `MONID_API_KEY` (только там, в репо — никогда),
+   повторить `sudo DOMAIN=… LE_EMAIL=… bash deploy/vm/setup.sh`. Зелёный smoke — готово.
+6. По окончании окна VM удалить; `setup.sh down` остановит сервисы.
