@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMonid, estimatePrice, knockData, pickCandidates } from '../../src/modules/monid/client.ts';
+import { createMonid, estimatePrice, knockCandidates, knockData, pickCandidates } from '../../src/modules/monid/client.ts';
 import type { DiscoverItem } from '../../src/modules/monid/client.ts';
 import { createFakeMonid, monidFromEnv } from '../../src/modules/monid/fake.ts';
 
@@ -23,7 +23,7 @@ describe('цены и кандидаты', () => {
       const c = pickCandidates(items, 0.01);
       expect(c.length).toBeGreaterThanOrEqual(3);
       expect(c.length).toBeLessThanOrEqual(5);
-      const top4 = items.filter((i) => i.metrics?.status !== 'outage').slice(0, 4).map((i) => estimatePrice(i.price));
+      const top4 = items.filter((i) => i.metrics?.status !== 'outage' && estimatePrice(i.price) <= 0.1).sort((a, b) => b.score - a.score).slice(0, 4).map((i) => estimatePrice(i.price));
       expect(estimatePrice(c[0]!.price)).toBeLessThanOrEqual(Math.min(...top4));
     }
   });
@@ -45,6 +45,14 @@ describe('цены и кандидаты', () => {
 });
 
 describe('fake-monid читает fixtures', () => {
+  it('knockCandidates: 3–5 кандидатов, цена и p50 из inspect, имя стука', async () => {
+    const k = await knockCandidates(createFakeMonid(), 'weather', 'weather forecast', 0.01);
+    expect(k.length).toBeGreaterThanOrEqual(3);
+    const open = k.find((x) => x.candidate.provider === 'crawl4ai')!;
+    expect(open.priceUsd).toBe(estimatePrice(open.inspect.price));
+    expect(open.displayName).toMatch(/^⛅ Crawl4AI · \$0\.00(09|10) · ~/);
+  });
+
   it('discover → inspect → run → баланс; пустой и ошибочный', async () => {
     const m = createFakeMonid();
     const found = await m.discover('weather forecast Lisbon', 3);
@@ -88,12 +96,10 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
     expect(((f.mock.calls[0] as unknown[])[1] as RequestInit).headers).toMatchObject({ 'Idempotency-Key': 'tool-1' });
   });
 
-  it('пустой: платный (cost>0) и бесплатный 404 — оба empty, cost фактический', async () => {
-    for (const [n, cost] of [['run-reddit-empty', 0.00188], ['run-free-reddit-404', 0]] as const) {
-      const f = async () => res(200, fx(n));
-      const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
-      expect(o).toMatchObject({ state: o.state, costUsd: cost });
-    }
+  it('бесплатный провайдерский 404 → empty; платный пустой список остаётся ok с фактическим cost (0 строк → empty решает извлечение)', async () => {
+    const run = (n: string) => createMonid({ apiKey: 'k', fetch: (async () => res(200, fx(n))) as unknown as typeof fetch }).run(runArgs);
+    expect(await run('run-free-reddit-404')).toMatchObject({ state: 'empty', costUsd: 0 });
+    expect(await run('run-reddit-empty')).toMatchObject({ state: 'ok', costUsd: 0.00188 });
   });
 
   it('MAX_COST_EXCEEDED (400) → failed, cost 0', async () => {
@@ -113,14 +119,14 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
     expect(f.mock.calls.filter(([u]) => String(u).endsWith('/runs/r1'))).toHaveLength(3);
   });
 
-  it('таймаут 12 с: stop по runId, state timeout', async () => {
+  it('таймаут 8 с: stop по runId, state timeout', async () => {
     const f = vi.fn(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/stop')) return res(200, { status: 'STOPPED' });
       if (init?.method === 'POST') return res(202, { runId: 'r2', status: 'RUNNING' });
       return res(200, { runId: 'r2', status: 'RUNNING' });
     });
     const p = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
-    await vi.advanceTimersByTimeAsync(11_900);
+    await vi.advanceTimersByTimeAsync(7_900);
     expect(f.mock.calls.some(([u]) => String(u).endsWith('/stop'))).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
     expect(await p).toMatchObject({ state: 'timeout', costUsd: 0 });

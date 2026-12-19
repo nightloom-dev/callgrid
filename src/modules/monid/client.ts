@@ -8,12 +8,12 @@ export type Price = {
   flatFee?: { value: number } | number;
   default?: Price; // TIERED
 };
-export type Metrics = { status?: string; runTimeMs?: { p50?: number | null; p95?: number | null } | null };
+type Metrics = { status?: string; runTimeMs?: { p50?: number | null; p95?: number | null } | null };
 export type DiscoverItem = {
   provider: string; providerName?: string; endpoint: string; price: Price; score: number; metrics?: Metrics;
 };
 export type Inspect = DiscoverItem & { method?: string; input?: { body?: object; queryParams?: object } };
-export type RunInput = { body?: object; queryParams?: object; pathParams?: object };
+type RunInput = { body?: object; queryParams?: object; pathParams?: object };
 export type RunResult = {
   runId?: string; status: string; output?: unknown; cost?: { value: number }; resultCount?: number;
   providerResponse?: { httpStatus?: number };
@@ -28,7 +28,7 @@ export interface Monid {
   balance(): Promise<{ balance: number; held: number }>;
 }
 
-export const RUN_TIMEOUT_MS = 12_000; // S7: выброс 17 с при p95 18 с; SPEC §5.3 говорит 8 с — решает лид
+const RUN_TIMEOUT_MS = 8000; // SPEC §5.3
 const POLL_MS = 500;
 const TERMINAL = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OUT']);
 
@@ -131,4 +131,13 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       }
     },
   };
+}
+
+/** discover → кандидаты → inspect каждого параллельно → данные стука с ценой/p50 из inspect (SPEC §5.3). */
+export async function knockCandidates(m: Monid, cap: Capability, query: string, perRunMaxUsd: number) {
+  const picked = pickCandidates(await m.discover(query, 8), perRunMaxUsd);
+  return Promise.all(picked.map(async (c) => {
+    const ins = await m.inspect(c.provider, c.endpoint);
+    return { candidate: c, inspect: ins, ...knockData(cap, ins) };
+  }));
 }
