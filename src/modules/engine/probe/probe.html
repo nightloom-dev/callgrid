@@ -4,23 +4,11 @@
 <script type="module">
 // Бот = canvas 640x360 со счётчиком кадров, captureStream(15) -> loopback RTCPeerConnection (кодирование VP8 как у Jitsi).
 // Приёмная сторона в той же странице считает framesDecoded. ?n=<ботов>
+import { counterCanvas } from './counter.js';
 const N = Number(new URLSearchParams(location.search).get('n') ?? 1);
 const bots = [];
 for (let i = 0; i < N; i++) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 640; canvas.height = 360;
-  const ctx = canvas.getContext('2d');
-  let n = 0;
-  // setInterval, не rAF: у страницы без фокуса rAF замирает; captureStream сам снимает кадры по изменению холста
-  setInterval(() => {
-    n++;
-    ctx.fillStyle = `hsl(${(n * 7 + i * 40) % 360} 60% 40%)`;
-    ctx.fillRect(0, 0, 640, 360);
-    ctx.fillStyle = '#fff';
-    ctx.font = '120px monospace';
-    ctx.fillText(`#${i} ${n}`, 40, 200);
-    ctx.fillRect((n * 9) % 600, 300, 40, 40);
-  }, 1000 / 15);
+  const canvas = counterCanvas(i);
   const tx = new RTCPeerConnection(), rx = new RTCPeerConnection();
   tx.onicecandidate = (e) => e.candidate && rx.addIceCandidate(e.candidate);
   rx.onicecandidate = (e) => e.candidate && tx.addIceCandidate(e.candidate);
