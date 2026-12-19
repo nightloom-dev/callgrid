@@ -208,7 +208,7 @@ describe('конец сессии во время генерации', () => {
       makeLobby: () => ({ need: async () => null, admit: async () => {}, deny: () => {}, kick: async () => {} }),
       makeHost: () => ({
         push: (c) => { pushed.push(c); }, end: () => { hostEnds++; }, beginPatch() {}, newProgram() {},
-        kick() {}, mute() {}, answerPoll() {}, program: '',
+        bind: () => undefined, kick() {}, mute() {}, answerPoll() {}, program: '',
       }),
       ttlMs: 1000,
     });
