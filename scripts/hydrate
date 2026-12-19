@@ -176,6 +176,11 @@ def status_lines(p, heartbeat=True, seed=True):
     out.append(line + (" — задачи ведёт диспетчер (`scripts/dispatch status`)" if dispatcher_running() else
                        "\n⚠ **диспетчер не запущен** — запусти `scripts/dispatch` фоном (Bash `run_in_background`) или "
                        "попроси человека в терминале; своих worker/reviewer на задачи не запускай"))
+    held = [i for i in mine if i.get("status") in ACTIVE + ("open",) and str((i.get("metadata") or {}).get("dispatch")) == "0"]
+    if held:  # the dispatcher tells about a hand-off once; here the lead sees what it holds every time
+        out.append(f"**У лида (`dispatch=0`, диспетчер не ведёт) {len(held)}:** "
+                   + ", ".join(f"{i['id']} {i['status']}" for i in held[:12])
+                   + " — реши или верни: `scripts/bd update <id> --set-metadata dispatch=1`")
     if heartbeat:
         wts = git("worktree", "list", "--porcelain")
         for i in active:
