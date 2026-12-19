@@ -13,9 +13,17 @@
   по мере statement'ов → Mute FilterToggle пересчитывает бары → Kick убирает только карточку.
 - AC вехи: AC-0.1…AC-0.10 (спайки), AC-1, AC-2 (частично)
 - Критерии демо: все спайки решены или с запасным планом; контракт v0 заморожен; AC-1 проходит в e2e-live и вручную.
-- Как запустить демо: `npm run jitsi:dev`; `npm run dev -- --fake-llm --fake-monid`; `npm run e2e:live`
+- Как запустить демо (вручную, ~5 мин):
+  1. `npm run jitsi:dev` (стенд на http://localhost:8000), затем `npm run build`.
+  2. `JWT_APP_SECRET=$(grep -m1 '^JWT_APP_SECRET=' .jitsi-dev/.env | cut -d= -f2-) npm run dev -- --fake-llm --fake-monid`
+     печатает две ссылки: `engine:` откройте в Chromium и не закрывайте, `human:` откройте в другом окне (вы модератор).
+  3. В чат: «Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra». В лобби стучат 🛒/💬 с ценой: Admit.
+  4. Плитки входят по одной (≥ 3). Mute у «Отзывы Reddit»: бары пересчитаны, на Switchboard «0 LLM tokens».
+     Kick «AirPods Max»: уходит только карточка.
+  Автоматически: `JITSI_URL=http://localhost:8000 npm run e2e:live` (AC-1, ~16 с).
 - Запасной план: S1/S2 — headful под Xvfb, iframe/страница на бота, ≤ 6 плиток; S3 — «Kick = Deny»; нет докера — meet.jit.si.
 - Новые допущения: A-11 (ComparisonCard без фото), A-12 (mapArgs без strict structured output).
+  Лобби по JWT держит свой модуль Prosody `callgrid_lobby_bypass` (ADR-0004): на meet.jit.si его нет.
 - Отчёт арх-аудита: 2026-12-19 16:10Z на 4ddf921 (доки 77959ef); критично — 7ab.36 (session.init и плитка оператора не связаны в main.ts); хвосты 0fi.44–0fi.47. Подробно — bd comment callgrid-7ab.
 
 ## M1: Живой А-лайт — status: planned
