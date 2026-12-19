@@ -9,8 +9,8 @@ const errors = { conference: { MEMBERS_ONLY_ERROR: 'members', CONFERENCE_ACCESS_
 const cfg = { domain: 'd', muc: 'm', serviceUrl: 's', room: 'r', name: 'n', canvas: { captureStream: () => ({}) } as unknown as HTMLCanvasElement };
 
 type Fn = ReturnType<typeof vi.fn>;
-let conn: EventEmitter & { addEventListener: EventEmitter['on']; disconnect: Fn };
-let conf: EventEmitter & { join: Fn; leave: Fn; joinLobby: Fn; enableLobby: Fn };
+let conn: EventEmitter & { addEventListener: EventEmitter['on']; disconnect: Fn; initJitsiConference: Fn };
+let conf: EventEmitter & { setLastN: Fn; join: Fn; leave: Fn; joinLobby: Fn; enableLobby: Fn };
 let connectFails = false;
 beforeEach(() => {
   connectFails = false;
@@ -19,7 +19,7 @@ beforeEach(() => {
   }) as unknown as typeof conf;
   conn = Object.assign(new EventEmitter(), {
     connect() { queueMicrotask(() => conn.emit(connectFails ? 'cf' : 'ce', new Error('conn'))); },
-    disconnect: vi.fn(), initJitsiConference: () => conf,
+    disconnect: vi.fn(), initJitsiConference: vi.fn(() => conf),
   }) as unknown as typeof conn;
   conn.addEventListener = conn.on.bind(conn);
   vi.stubGlobal('JitsiMeetJS', {
@@ -111,4 +111,11 @@ it('сбой публикации треков — AudioContext голоса з�
   await r;
   expect(close).toHaveBeenCalled();
   expect(conn.disconnect).toHaveBeenCalled();
+});
+
+it('бот по SPEC §6.1: без P2P и simulcast, setLastN(0)', async () => {
+  void joinAsCanvasBot(cfg).catch(() => undefined);
+  await when(() => conf.join.mock.calls.length > 0);
+  expect(conn.initJitsiConference).toHaveBeenCalledWith('r', expect.objectContaining({ p2p: { enabled: false }, disableSimulcast: true }));
+  expect(conf.setLastN).toHaveBeenCalledWith(0);
 });
