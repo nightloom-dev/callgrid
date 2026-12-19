@@ -36,8 +36,8 @@ lib-jitsi-meet (`research/jitsi.md`). Прогон `tests/engine/probe/s3s4.ts` 
   Включение обратно — приватное сообщение «on» (R-9).
 - **Опрос** (R-10): оператор вызывает `getPolls().createPoll`. Если не вышло — человек создаёт опрос по подсказке в чате, совсем нет —
   слова в чате (`food`/`museums`/`nightlife`).
-- **Ресурсы**: сессия ≈ 0,5 ядра и ≈ 0,8 ГБ (loopback). `MAX_SESSIONS=3` на VM 8 vCPU / 16 ГБ рядом с Jitsi.
-  Число уточняет S8 (callgrid-7ab.8).
+- **Ресурсы** (S8, callgrid-7ab.8: 8 анимированных ботов, 600 с, loopback): 0 замёрзших плиток, 0,80 ядра и 906 МБ на сессию.
+  `MAX_SESSIONS=4` на VM 8 vCPU / 16 ГБ рядом с Jitsi (упор в CPU). SFU и приём зрителем не замерялись.
 
 **Проверка (proposed → accepted)**: S1–S2 вживую на meet.jit.si, человек модератором
 (`node src/modules/engine/probe/run.ts --jitsi https://meet.jit.si --room <room> 8 60`); S3–S4 — `s3s4.ts`
