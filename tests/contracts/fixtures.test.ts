@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseBodyToBrain, parseBrainToBody } from '../../src/contracts/protocol.ts';
-import type { BrainToBody } from '../../src/contracts/protocol.ts';
+import type { BodyToBrain, BrainToBody, Parsed } from '../../src/contracts/protocol.ts';
 import type { TileKind } from '../../src/contracts/tiles.ts';
 
 const lines = (name: string): { at: number; msg: unknown }[] =>
   readFileSync(new URL(`../../src/contracts/fixtures/${name}`, import.meta.url), 'utf8')
     .split('\n').filter(Boolean).map((l) => JSON.parse(l));
 
-function parsedAll<M>(name: string, parse: (raw: unknown) => { ok: true; msg: M } | { ok: false; error: string }): M[] {
+function parsedAll<M>(name: string, parse: (raw: unknown) => Parsed<M>): M[] {
   const rows = lines(name);
   expect(rows.length).toBeGreaterThan(0);
   let prev = 0;
@@ -44,8 +44,30 @@ describe.each(['scenario-a.jsonl', 'scenario-b.jsonl'])('%s', (name) => {
   });
 });
 
-it('events.jsonl: every line is a valid Body→Brain message', () => {
-  expect(parsedAll('events.jsonl', parseBodyToBrain).length).toBeGreaterThan(0);
+it('events.jsonl: every line is a valid Body→Brain message, admitted tools join, bots leave only after joining', () => {
+  const admitted = new Set<string>();
+  const inRoom = new Set<string>();
+  for (const m of parsedAll('events.jsonl', parseBodyToBrain)) {
+    if (m.t === 'lobby.admitted') admitted.add(m.toolId);
+    else if (m.t === 'bot.joined') {
+      inRoom.add(m.participantId);
+      if (m.toolId) admitted.delete(m.toolId);
+    } else if (m.t === 'bot.left') expect(inRoom.delete(m.participantId), `bot.left of absent ${m.participantId}`).toBe(true);
+  }
+  expect([...admitted], 'admitted without bot.joined').toEqual([]);
+});
+
+it('fixtures cover every message type: scenarios — Brain→Body, events.jsonl — Body→Brain', () => {
+  const brain: Record<BrainToBody['t'], 1> = { 'session.init': 1, 'tile.upsert': 1, 'tile.remove': 1, 'tool.knock': 1,
+    'tool.status': 1, 'tool.bind': 1, 'tool.leave': 1, speak: 1, 'speak.stop': 1, 'poll.open': 1, 'poll.close': 1,
+    'chat.send': 1, 'session.end': 1 };
+  const body: Record<BodyToBrain['t'], 1> = { 'engine.ready': 1, 'human.joined': 1, 'human.left': 1, 'bot.joined': 1,
+    'bot.left': 1, 'lobby.admitted': 1, 'lobby.denied': 1, 'tile.muted': 1, 'tile.kicked': 1, 'poll.answered': 1,
+    'chat.received': 1, reaction: 1, utterance: 1, metrics: 1 };
+  const seen = <M extends { t: string }>(names: string[], parse: (raw: unknown) => Parsed<M>) =>
+    [...new Set(names.flatMap((n) => parsedAll(n, parse).map((m) => m.t)))].sort();
+  expect(seen(['scenario-a.jsonl', 'scenario-b.jsonl'], parseBrainToBody)).toEqual(Object.keys(brain).sort());
+  expect(seen(['events.jsonl'], parseBodyToBrain)).toEqual(Object.keys(body).sort());
 });
 
 const tile = { key: 'bars', kind: 'BarChart', partial: false, displayName: 'Value score', role: 'tool', order: 1,

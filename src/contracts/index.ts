@@ -3,3 +3,4 @@
 export type * from './tiles.ts';
 export type * from './ports.ts';
 export * from './protocol.ts';
+export * from './planner.ts';

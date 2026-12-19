@@ -1,6 +1,7 @@
 // Протокол WS движок ↔ сервер (SPEC §4.2): одно соединение на сессию, JSON, дискриминатор — поле `t`,
 // у каждого сообщения `ts` (мс, Date.now()). Парсеры — проверка на границе доверия, без зависимостей:
 // `t`, `ts` и обязательные поля с типами (включая props плиток по виду); лишние поля пропускаются.
+import { bool, type Check, isObj, list, num, nums, obj, oneOf, opt, str, strs } from './check.ts';
 import type { TileKind, TileSpec, ToolState } from './tiles.ts';
 
 type Msg<T extends string, F = unknown> = { t: T; ts: number } & F;
@@ -41,18 +42,6 @@ export type BodyToBrain =
 
 export type Parsed<M> = { ok: true; msg: M } | { ok: false; error: string };
 
-type Check = (v: unknown) => boolean;
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str: Check = (v) => typeof v === 'string';
-const num: Check = (v) => typeof v === 'number' && Number.isFinite(v);
-const bool: Check = (v) => typeof v === 'boolean';
-const opt = (c: Check): Check => (v) => v === undefined || c(v);
-const list = (c: Check): Check => (v) => Array.isArray(v) && v.every(c);
-const oneOf = (set: Record<string, 1>): Check => (v) => typeof v === 'string' && Object.hasOwn(set, v);
-const obj = (fields: Record<string, Check>): Check => (v) =>
-  isObj(v) && Object.entries(fields).every(([k, c]) => c(v[k]));
-const strs = list(str);
-const nums = list(num);
 const toolStates: Record<ToolState, 1> = { knocking: 1, denied: 1, running: 1, done: 1, empty: 1, failed: 1, stopped: 1, blocked: 1 };
 const toolState = oneOf(toolStates);
 
