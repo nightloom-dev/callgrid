@@ -56,9 +56,8 @@ describe('spend cap (AC-15)', () => {
 describe('lobby + spend', () => {
   const mk = (spend: ReturnType<typeof createSpend>) => {
     const sent: { t: string; toolId?: string; priceUsd?: number; badge?: string }[] = [];
-    const llm = vi.fn(async (_s: string, _u: string, sc: { properties?: { rows?: unknown } }) =>
-      sc.properties?.rows ? { rows: [{ day: 'Mon', tMax: 1, tMin: 0, summary: 's', evidence: 'x' }] } : { queryParams: {} });
-    const lobby = createLobby({ monid: createFakeMonid(), llm, emit: (m) => sent.push(m as never), canSpend: (e) => spend.canSpend(e),
+    const lobby = createLobby({ monid: createFakeMonid(), mapArgs: async () => ({}),
+      extractRows: async () => [{ day: 'Mon', tMax: 1, tMin: 0, summary: 's', evidence: 'x' }], emit: (m) => sent.push(m as never), canSpend: (e) => spend.canSpend(e),
       hold: (e) => spend.hold(e), settle: (e, c) => spend.settle(e, c), zeroOnly: () => spend.mode() === '$0-only', perRunMaxUsd: spend.limits.perRunMaxUsd });
     return { lobby, sent };
   };
