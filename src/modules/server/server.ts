@@ -22,6 +22,8 @@ export interface ServerOpts {
   /** События Body→Brain: журнал (строка JSONL) и обработчик brain. */
   journal: (line: string) => void;
   onEvent?: (session: string, msg: BodyToBrain) => void;
+  /** Движок подключился (после регистрации сокета): brain шлёт session.init и первые плитки. */
+  onConnect?: (session: string) => void;
   /** GET /api/audio/:id — аудио голоса эксперта (brain/voice.ts). */
   audio?: (id: string) => { bytes: Buffer; mime: string } | undefined;
 }
@@ -74,6 +76,7 @@ export async function startServer(o: ServerOpts): Promise<Hub> {
     sockets.get(session)?.close(4000, 'replaced');
     sockets.set(session, ws);
     ws.on('error', () => ws.terminate()); // протокольная ошибка клиента не должна валить процесс
+    o.onConnect?.(session);
     const timers = (o.replay ?? []).map(({ at, msg }) => setTimeout(() => ws.send(JSON.stringify(msg)), at));
     ws.on('message', (data) => {
       const raw = data.toString();

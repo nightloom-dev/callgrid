@@ -6,7 +6,7 @@ import { parseReplay, startServer } from './server.ts';
 import type { Hub, ServerOpts } from './server.ts';
 
 /** `brain` получает хаб и возвращает auth/onEvent/audio (связывание — в src/main.ts). */
-export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<ServerOpts, 'auth' | 'onEvent' | 'audio'>): Promise<void> {
+export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<ServerOpts, 'auth' | 'onEvent' | 'onConnect' | 'audio'> & { onStart?(hub: Hub): void }): Promise<void> {
   const { values } = parseArgs({ args: argv, strict: false, options: { replay: { type: 'string' } } });
   const port = Number(process.env.PORT || 3000);
   const journalPath = process.env.JOURNAL_PATH ?? 'logs/events.jsonl';
@@ -14,11 +14,13 @@ export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<Serve
   const replay = values.replay
     ? parseReplay(readFileSync(new URL(`../../contracts/fixtures/${values.replay}.jsonl`, import.meta.url), 'utf8'))
     : undefined;
+  const wired = brain?.(() => hub);
   const hub: Hub = await startServer({
-    ...brain?.(() => hub),
+    ...wired,
     port, staticDir: 'dist', assetsDir: 'assets', replay,
     journal: (line) => appendFileSync(journalPath, `${line}\n`),
   });
   console.log(`server :${hub.port}${replay ? ` replay=${values.replay}` : ''}`);
+  wired?.onStart?.(hub);
 }
 
