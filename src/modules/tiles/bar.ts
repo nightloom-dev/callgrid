@@ -2,14 +2,13 @@ import type { TileProps } from '../../contracts/tiles.ts';
 import { tween } from './anim.ts';
 import { C, MIN_PX } from './tokens.ts';
 import type { Box } from './frame.ts';
-import { fitText } from './frame.ts';
+import { fitText, fmtNum } from './frame.ts';
 
 const MAX_BARS = 6;
 const ROW = 38;
 const LABEL_W = 150;
 const VALUE_W = 100;
 
-const fmt = (v: number, unit = ''): string => `${Number.isInteger(v) ? v : v.toFixed(1)}${unit}`;
 
 /** ≤ 6 баров по убыванию; высота/позиция/масштаб — твины, поэтому Mute/Kick плавно пересчитывает и пересортировывает. */
 export function barBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['BarChart'], key: string): void {
@@ -28,6 +27,6 @@ export function barBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: T
     if (it.label === leader) { ctx.shadowColor = C.leader; ctx.shadowBlur = 14; }
     ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(b.x + LABEL_W, y + 4, w, 28, 8); ctx.fill();
     ctx.restore();
-    fitText(ctx, fmt(v, p.unit), b.x + LABEL_W + w + 8, y + 28, VALUE_W - 8 + (bw - w), MIN_PX, 700, color);
+    fitText(ctx, fmtNum(v, p.unit), b.x + LABEL_W + w + 8, y + 28, VALUE_W - 8 + (bw - w), MIN_PX, 700, color);
   }
 }

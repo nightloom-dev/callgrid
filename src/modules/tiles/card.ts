@@ -2,14 +2,13 @@ import type { TileProps } from '../../contracts/tiles.ts';
 import { tween } from './anim.ts';
 import { C, MIN_PX } from './tokens.ts';
 import type { Box } from './frame.ts';
-import { fitText } from './frame.ts';
+import { fitText, fmtNum } from './frame.ts';
 
 function money(v: number, currency = 'USD'): string {
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(v); }
   catch { return `${v} ${currency}`; } // неизвестный код валюты
 }
 
-const fmtScore = (s: number): string => (Number.isInteger(s) ? String(s) : s.toFixed(1));
 
 const wc = (...s: (string | number | undefined)[]): number =>
   s.filter((x) => x !== undefined).join(' ').split(/\s+/).filter(Boolean).length;
@@ -34,7 +33,7 @@ export function cardBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: 
     ctx.lineWidth = 10; ctx.lineCap = 'round';
     ctx.strokeStyle = '#1B2236'; ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = C.leader; ctx.beginPath(); ctx.arc(cx, cy, 40, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * s) / 10); ctx.stroke();
-    fitText(ctx, fmtScore(s), cx, cy + 9, 56, MIN_PX, 700, C.text, 'center');
+    fitText(ctx, fmtNum(s), cx, cy + 9, 56, MIN_PX, 700, C.text, 'center');
   }
   if (p.badge) {
     ctx.font = `700 ${MIN_PX}px Inter, sans-serif`;
