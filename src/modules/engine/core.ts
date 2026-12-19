@@ -51,6 +51,7 @@ export function startEngine(d: EngineDeps): () => void {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ ...m, ts: Date.now() }));
   };
   const tools = new Map<string, Bot>(); // впущенные tool-боты
+  const rejoin = new Map<string, ReturnType<typeof setTimeout>>(); // ждущие перезахода операторы
   let init: Promise<Init> | undefined;
   let ended = false;
   let frames = 0;
@@ -95,7 +96,7 @@ export function startEngine(d: EngineDeps): () => void {
           if (spec.role === 'operator') send({ t: 'engine.ready', sessionId: d.sessionId });
           wire(bot, { key: spec.key }, spec.role === 'operator', () => {
             drop(spec.key);
-            if (spec.role === 'operator') setTimeout(() => { if (!ended) upsert(spec); }, REJOIN_MS); // §5.8: Kick Switchboard — оператор возвращается
+            if (spec.role === 'operator') rejoin.set(spec.key, setTimeout(() => { rejoin.delete(spec.key); if (!ended) upsert(spec); }, REJOIN_MS)); // §5.8: Kick Switchboard — оператор возвращается
           });
           return bot;
         }, (err) => { console.error('bot join failed', spec.key, err); return undefined; });
@@ -103,6 +104,7 @@ export function startEngine(d: EngineDeps): () => void {
   }
 
   function remove(key: string): void {
+    clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove отменяет перезаход после Kick
     const e = entries.get(key);
     if (!e) return;
     d.exit?.start(key, Date.now());

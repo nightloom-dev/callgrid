@@ -91,6 +91,21 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   await page.close();
 });
 
+it('tile.remove оператора после Kick Switchboard отменяет перезаход (§5.8)', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
+  const op = fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!;
+  const replay = [fast.find((r) => msg(r).t === 'session.init')!, op, { at: op.at + 1000, msg: { t: 'tile.remove' as const, ts: 1, key: 'switchboard', reason: 'program' as const } }];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
+  await page.waitForTimeout(3000); // REJOIN_MS = 2000 в реальном времени: remove на 1 с отменил таймер
+  expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(1);
+  await page.close(); await h.close();
+}, 20_000);
+
 it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mute/Kick/чат → события протокола', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
