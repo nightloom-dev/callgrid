@@ -94,3 +94,21 @@ it('вход без стука (лобби выключено) — сбой, н�
   expect(conf.leave).toHaveBeenCalled();
   expect(conn.disconnect).toHaveBeenCalled();
 });
+
+it('сбой публикации треков — AudioContext голоса закрыт', async () => {
+  const close = vi.fn(async () => undefined);
+  const Base = globalThis.AudioContext as unknown as new () => object;
+  vi.stubGlobal('AudioContext', class extends Base {
+    close = close;
+    createAnalyser() { return { fftSize: 0, connect: () => undefined }; }
+    createBufferSource() { return { connect: () => ({ connect: () => undefined }), start() {}, stop() {} }; }
+  });
+  vi.stubGlobal('JitsiMeetJS', { events: ev, errors, init: vi.fn(), JitsiConnection: function () { return conn; }, createLocalTracksFromMediaStreams: async () => { throw new Error('tracks'); } });
+  const p = joinAsCanvasBot(cfg);
+  const r = expect(p).rejects.toThrow('tracks');
+  await when(() => conf.join.mock.calls.length > 0);
+  conf.emit('j');
+  await r;
+  expect(close).toHaveBeenCalled();
+  expect(conn.disconnect).toHaveBeenCalled();
+});
