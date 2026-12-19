@@ -53,3 +53,6 @@ export function drawFrame(ctx: CanvasRenderingContext2D, spec: TileSpec, now: nu
   if (footer) fitText(ctx, footer, SAFE, H - SAFE - 4, W - 2 * SAFE, MIN_PX, 400, C.neutral);
   ctx.globalAlpha = 1;
 }
+
+/** Число для плитки: целое как есть, иначе один знак после запятой. */
+export const fmtNum = (v: number, unit = ''): string => `${Number.isInteger(v) ? v : v.toFixed(1)}${unit}`;
