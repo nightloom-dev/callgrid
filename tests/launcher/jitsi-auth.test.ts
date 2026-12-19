@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { createJitsiAuth } from '../../src/modules/launcher/index';
+import { createJitsiAuth } from '../../src/modules/launcher/index.ts';
 
 const auth = createJitsiAuth({ appId: 'callgrid', secret: 's3cret', domain: 'localhost', now: () => 1_000_000 });
 const decode = (p: string) => JSON.parse(Buffer.from(p, 'base64url').toString());
