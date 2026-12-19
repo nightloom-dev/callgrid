@@ -104,8 +104,10 @@ def start(p, st, tid, role, wt, extra=""):
         else:
             prompt = (f"Задача {tid}. Первая команда: `scripts/hydrate worker {tid}` — пакет задачи, работай по нему. "
                       f"{extra} Отчёт ≤5 строк, подробности — `scripts/bd comment {tid}`.")
+        # --strict-mcp-config: no MCP servers from .mcp.json — the worktree's longhaul-wake would take the lead's
+        # events out of the inbox and poll bd every 20 s from each of up to 12 agents
         cmd = ["claude", "-p", "--agent", role, "--model", model, "--permission-mode",
-               d["permission_mode"], "--output-format", "json", prompt]
+               d["permission_mode"], "--strict-mcp-config", "--output-format", "json", prompt]
     err = subprocess.STDOUT if role == "land" else (DIR / f"{tid}.{role}.{n}.err").open("w")  # land: why — to the log
     proc = subprocess.Popen(cmd, cwd=wt, stdin=subprocess.DEVNULL, stdout=out.open("w"), stderr=err, start_new_session=True,
                             env=dict(os.environ, LONGHAUL_ROLE=role))
