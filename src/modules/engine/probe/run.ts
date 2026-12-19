@@ -13,7 +13,8 @@ const page = await browser.newPage();
 await page.route('http://localhost/**', (r) => r.fulfill({ contentType: 'text/html', body: html }));
 await page.goto(`http://localhost/?n=${n}`);
 await page.waitForFunction('window.ready === true');
-await (await browser.newPage()).bringToFront(); // страница движка теряет фокус
+await (await browser.newPage()).bringToFront(); // в headless не снимает фокус: состояние пишем в итог
+const focus = await page.evaluate(() => ({ visibility: document.visibilityState, hasFocus: document.hasFocus() }));
 
 const frames = (): Promise<number[]> => page.evaluate('window.framesDecoded()');
 const cpuSec = async () => {
@@ -46,5 +47,5 @@ const dt = (Date.now() - t0) / 1000;
 const f1 = await frames();
 const c1 = await cpuSec();
 const fps = f1.map((f, i) => +((f - (f0[i] ?? 0)) / dt).toFixed(1));
-console.log(JSON.stringify({ bots: n, secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
+console.log(JSON.stringify({ ...focus, bots: n, secs: dt, fps, minFps: Math.min(...fps), cpuCores: +((c1.total - c0.total) / dt).toFixed(2), peakRssMb: Math.round(peakMb) }));
 await browser.close();
