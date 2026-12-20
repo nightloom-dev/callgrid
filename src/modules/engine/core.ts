@@ -8,6 +8,7 @@ import { drawGeneric } from './generic.ts';
 import type { Voice } from './audio.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
+const KICK_LEAVE_MS = 300; // leave кикнутого бота тяжёлый и синхронный: после кадра с ответом brain (AC-8), а не перед ним
 const TRIGGER_TTL_MS = 5000; // Mute/Kick без последовавшего upsert/remove не должен завышать замер следующего touch()
 /** Начало замера «событие → кадр»: trigger, если он свежий, иначе now. */
 export const eventStart = (trigger: number, now: number): number => (trigger && now - trigger <= TRIGGER_TTL_MS ? trigger : now);
@@ -111,7 +112,7 @@ export function startEngine(d: EngineDeps): () => void {
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
-    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); void bot.leave().catch(() => undefined); send({ t: 'tile.kicked', ...target, by }); });
+    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); setTimeout(() => void bot.leave().catch(() => undefined), KICK_LEAVE_MS); });
     bot.onMuted((muted, by) => { trigger = performance.now(); if (muted) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
