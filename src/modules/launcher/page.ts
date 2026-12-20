@@ -155,7 +155,7 @@ const ring = (v: number): string => `<svg class="ring" viewBox="0 0 42 42" aria-
 
 // The lobby as it knocked on prod: [icon, tool, price line]. Every guest was admitted; none was denied.
 const KNOCKS: [string, string, string][] = [
-  ['🛒', 'Litescrape', '$0.0001 · ~6.2s'], ['💬', 'Simple Free Tools', '$0.0000 · ~5.3s'], ['🛒', 'EveryInfra', '$0.0014'],
+  ['🛒', 'Litescrape', '$0.0001 · ~6.2s'], ['💬', 'Simple Free Tools', '$0.0000 · ~5.3s'], ['🛒', 'EveryInfra', '$0.0079 · ~14.9s'],
   ['🔎', 'Exa', '$0.0040 · ~2.5s'], ['⛅', 'Crawl4AI', '$0.0009 · ~2.8s'], ['📍', 'Parallel', '$0.0000 · ~3.3s'],
   ['🛒', 'DataForSEO', '$0.0020 · ~18.6s'], ['🛒', 'MrScraper', '$0.0010 · ~21.0s'],
 ];
@@ -190,7 +190,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let joined = 1, done = false, stage = 0;
 const nowStep = n => steps.forEach(li => li.classList.toggle('now', +li.dataset.s === n));
 const count = () => { $('#count').textContent = joined + ' in the call'; };
-const join = t => { tiles[t].classList.add('on'); joined++; count(); };
+const join = t => { if (tiles[t].classList.contains('on')) return; tiles[t].classList.add('on'); joined++; count(); };
 const order = [1, 5, 2, 6, 3, null, 4, null]; // tile that joins on each admit (Parallel and MrScraper feed the cards)
 const plan = [
   [0, () => nowStep(1)],
@@ -219,7 +219,7 @@ function go(n) {
   setRing($('#sony .ring'), muted ? 6 : 6.3); setRing($('#bose .ring'), muted ? 6 : 6.3);
   $('#tok').textContent = 'PAID · ' + (muted ? '0' : '78458') + ' LLM tokens';
   $('#code').textContent = kicked ? 'airpods = null' : 'verdict = VerdictBanner(@First(board).item + "…';
-  $('#clock').textContent = ['01:57', '02:05', '02:14'][n];
+  $('#clock').textContent = ['01:57', '02:00', '02:14'][n];
   if (kicked && prev < 2) {
     air.classList.add('kicking');
     later(() => { if (stage < 2) return; air.classList.remove('kicking'); air.classList.add('kicked'); v.classList.add('busy'); joined--; count(); }, 420);
@@ -263,7 +263,7 @@ export const PAGE = `<!doctype html>
       <a class="watch" href="${VIDEO_URL}">Watch the video</a>
     </div>
     <p class="msg" id="msg" role="status"></p>
-    <p class="fact">Live on a real Jitsi Meet server. The headphone comparison on the right paid <b>$0.0069</b> in Monid tools and used 78,458 LLM tokens.</p>
+    <p class="fact">Live on a real Jitsi Meet server. The headphone comparison in this replay paid <b>$0.0069</b> in Monid tools and used 78,458 LLM tokens.</p>
     <ol class="steps" id="steps">
       <li data-s="1">Click the button and wait a few seconds.</li>
       <li data-s="2">Ask for something in the chat.</li>
@@ -325,7 +325,7 @@ ${KNOCKS.map(([e, name, p]) => `        <li class="knock"><span class="e">${e}</
     <div>
       <span class="cap">Same call, next question</span>
       <h2>“Plan 3 days in Lisbon under $1,200”</h2>
-      <p>The grid clears and new guests knock. Each row on the right is a participant that joined the call, and what its webcam showed. The UI is written in OpenUI Lang and rendered as the tile’s video.</p>
+      <p>The grid clears and new guests knock. Each row here is a participant that joined the call, and what its webcam showed. The UI is written in OpenUI Lang and rendered as the tile’s video.</p>
       <p class="fact">This answer’s Switchboard: <b>$0.0087</b> paid, 38,116 LLM tokens.</p>
     </div>
     <table>
