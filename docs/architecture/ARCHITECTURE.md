@@ -80,8 +80,7 @@ Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фик�
 `--fake-monid[=empty|slow|timeout]` (записи `fixtures/`; в проде запрещены).
 
 **Известные расхождения на 9562c82.** Сделано, ждёт мержа (approved): ADR-0008 в движке — callgrid-kqg.42;
-TTS мимо `canSpend` — kqg.48; два таймера TTL — 0fi.64.
-На ревью: `setup.sh` без модуля `callgrid_lobby_bypass` — 0fi.66 (P1, CI красный). Новые (аудит M2):
+TTS мимо `canSpend` — kqg.48. Смержены после аудита: 0fi.64 (TTL только в server/sessions), 0fi.66 (`setup.sh` копирует `callgrid_lobby_bypass`). Новые (аудит M2):
 - AC-21 и R-13 не выполнены вживую. Хост-плитка входит своим view-ботом, привязанный tool-бот рисует ту же
   плитку (два участника), а после done уходит по `tool.leave` лобби. Правила «транзитных ≤ 1» нет (callgrid-kqg.55, P1).
 - `llmTokensLastAction` всегда 0: «0 LLM tokens» висит и после вызова LLM (kqg.56, P3).
