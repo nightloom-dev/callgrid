@@ -26,7 +26,7 @@
 weather → LineChart, places → MapView/Itinerary; через `dataSources`) → `tool.bind`, нет хоста → `undefined`
 (brain ничего не шлёт, `tool.leave` — от лобби по done). Зовёт brain на `lobby.admitted` и после стрима
 программы: хосты ищутся только при `!streaming`, поэтому bind приходит после конца стрима (callgrid-kqg.55).
-`llmTokensLastAction` только обнуляется, геттер читают тесты (kqg.56).
+Счётчик `llmTokensLastAction` ведёт brain (`SessionDeps.llmTokens`), в хосте его нет (kqg.61).
 
 ## Зависит от
 

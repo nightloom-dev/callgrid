@@ -140,7 +140,6 @@ describe('runtime-хост', () => {
     await vi.waitFor(() => expect(upserts().at(-1)!.tile.props).toHaveProperty('values', [9, 7, 4]));
     out.length = 0;
     h.mute('reddit_toggle', true);
-    expect(h.llmTokensLastAction).toBe(0);
     const keys = keysOf('tile.upsert');
     expect(keys.sort()).toEqual(['bars', 'reddit_toggle']);
     const bars = upserts().find((u) => u.tile.key === 'bars')!.tile;
@@ -158,7 +157,6 @@ describe('runtime-хост', () => {
     expect(upserts().findLast((u) => u.tile.key === 'f')!.tile).toMatchObject({ props: { on: false } });
     out.length = 0;
     h.answerPoll('poll', 'Sony');
-    expect(h.llmTokensLastAction).toBe(0);
     expect(upserts()).toHaveLength(1);
     expect(upserts()[0]!.tile).toMatchObject({ key: 'f', props: { on: true } });
     h.dispose();

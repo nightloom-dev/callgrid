@@ -59,7 +59,6 @@ describe.each([1, 2, 3])('сценарий Б, живая запись %i', (n) 
 
     out.length = 0;
     h.answerPoll(po!.pollKey, 'nightlife');
-    expect(h.llmTokensLastAction).toBe(0);
     const map = upserts().find((u) => u.tile.key === 'map')!.tile;
     expect(JSON.stringify(map.props)).toContain('nightlife-');
     expect(JSON.stringify(map.props)).not.toContain('food-');
