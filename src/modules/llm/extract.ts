@@ -46,9 +46,23 @@ export async function mapArgs(llm: LlmProvider, args: object, inputSchema: objec
       user: `Аргументы: ${JSON.stringify(args)}\nСхема входа: ${JSON.stringify(inputSchema)}`,
     });
     if (out === null || typeof out !== 'object' || Array.isArray(out)) return null;
-    return requiredFilled(out as Record<string, unknown>, inputSchema) ? (out as Record<string, object>) : null;
+    const res = out as Record<string, Record<string, unknown>>;
+    withGeoDefaults(res, inputSchema);
+    return requiredFilled(res, inputSchema) ? res : null;
   } catch {
     return null;
+  }
+}
+
+// цены в USD: гео-поля схемы (Litescrape gl/hl) иначе берутся по IP провайдера; детерминированно, LLM не доверяем
+const GEO = { gl: 'us', hl: 'en' };
+function withGeoDefaults(out: Record<string, Record<string, unknown>>, inputSchema: object): void {
+  for (const [part, sch] of Object.entries(inputSchema as Record<string, { properties?: object }>)) {
+    for (const [k, v] of Object.entries(GEO)) {
+      if (!sch?.properties || !(k in sch.properties)) continue;
+      const vals = out[part] && typeof out[part] === 'object' ? out[part] : (out[part] = {});
+      if (empty(vals[k])) vals[k] = v;
+    }
   }
 }
 
@@ -81,6 +95,7 @@ export async function extractRows(llm: LlmProvider, cap: Capability, output: unk
   })) as { rows?: Row[] };
   let rows = Array.isArray(out.rows) ? out.rows : [];
   if ('evidence' in ROW[cap]) rows = rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim());
+  if (cap === 'prices') rows = rows.filter((r) => ['usd', '$'].includes(String(r.currency).trim().toLowerCase()));
   if (items) rows = rows.filter((r) => items.includes(r.item as string));
   if (cap === 'opinions') rows = rows.map((r) => (typeof r.sentiment === 'number' ? { ...r, sentiment: Math.min(10, Math.max(0, r.sentiment)) } : r));
   return rows;
