@@ -129,7 +129,7 @@ it('без trustProxy подделка X-Forwarded-For не обходит ли�
 it('сбой старта не затирает параллельную удачную попытку того же IP', async () => {
   const t = await setup({ failFirst: true, readyMs: 100, ipPerHour: 2 });
   const [a, b] = await Promise.all([t.post(), t.post()]);
-  expect([a.status, b.status]).toEqual([502, 200]);
+  expect([a.status, b.status].sort()).toEqual([200, 502]); // порядок параллельных запросов не гарантирован
   expect((await t.post()).status).toBe(200);
   expect((await t.post()).status).toBe(429);
 });

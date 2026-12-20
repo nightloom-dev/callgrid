@@ -1,6 +1,7 @@
 // Monid: маппинг need.args → вход по схеме inspect и извлечение сырого output → строки способности (SPEC §5.3, §5.5).
 import type { Capability } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
+import { queryLang } from './ui.ts';
 
 const MAX_OUTPUT = 12 * 1024;
 
@@ -81,7 +82,7 @@ function requiredFilled(out: Record<string, unknown>, inputSchema: object): bool
 }
 
 /** Сырой output → строки способности; `args.items` — канонические имена: `item` строки ровно одно из них; `args.kinds` (places) — то же для `kind`; прочие строки отбрасываются. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
-export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown, args?: object): Promise<Row[]> {
+export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown, args?: object, query?: string): Promise<Row[]> {
   const list = (args as { items?: unknown } | undefined)?.items;
   const items = 'item' in ROW[cap] && Array.isArray(list) && list.length ? (list as string[]) : null;
   const kl = (args as { kinds?: unknown } | undefined)?.kinds;
@@ -92,7 +93,7 @@ export async function extractRows(llm: LlmProvider, cap: Capability, output: unk
   const out = (await collect(llm, {
     system:
       'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
-    user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}${kinds ? `Поле kind — ровно одно из: ${JSON.stringify(kinds)}; строки, не подходящие ни под один вид, не включай.\n` : ''}Ответ:\n${raw}`,
+    user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}${kinds ? `Поле kind — ровно одно из: ${JSON.stringify(kinds)}; строки, не подходящие ни под один вид, не включай.\n` : ''}${query ? `Language of text fields (evidence, topComplaint, etc.): ${queryLang(query)}.\n` : ''}Ответ:\n${raw}`,
     schema: rowsSchema(cap),
   })) as { rows?: Row[] };
   let rows = Array.isArray(out.rows) ? out.rows : [];

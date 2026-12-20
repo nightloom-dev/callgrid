@@ -149,3 +149,12 @@ describe('mapArgs', () => {
     expect(await mapArgs(reply({ queryParams: { query: 'q' } }), {}, schema)).toEqual({ queryParams: { query: 'q' } });
   });
 });
+
+it('extractRows: язык текстовых полей — по запросу пользователя, явной строкой', async () => {
+  const users: string[] = [];
+  const spy: LlmProvider = { stream: (r) => (users.push(r.user), replayProvider('{"t":0,"chunk":"{\\"rows\\":[]}"}').stream(r)) };
+  await extractRows(spy, 'opinions', 'some reddit text', undefined, 'Compare A and B');
+  await extractRows(spy, 'opinions', 'some reddit text');
+  expect(users[0]).toContain('Language of text fields (evidence, topComplaint, etc.): English.');
+  expect(users[1]).not.toContain('Language of text fields');
+});

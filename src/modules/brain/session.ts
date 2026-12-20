@@ -14,7 +14,7 @@ export interface SessionDeps {
   /** Стрим программы UI (или патча) под запрос и план. */
   generate(req: { query: string; plan: Plan; program: string; patch: boolean }): AsyncIterable<string>;
   makeLobby(emit: (m: Out) => void): {
-    need(cap: Capability, args: CapabilityArgs[Capability], query: string): Promise<Row[] | null>;
+    need(cap: Capability, args: CapabilityArgs[Capability], query: string, userQuery?: string): Promise<Row[] | null>;
     admit(toolId: string): Promise<void>;
     /** `failed` — технический сбой входа (denied без by): без решения человека, стучим альтернативу. */
     deny(toolId: string, failed?: boolean): void | Promise<void>;
@@ -155,7 +155,7 @@ export function createSession(d: SessionDeps) {
       board(`${plan.needs.length} tools waiting in the lobby`);
       const first = new Promise<void>((r) => { admitted = r; });
       const settled = plan.needs.map((n) => {
-        const p = lobby.need(n.capability, n.args, n.discover).catch(() => null);
+        const p = lobby.need(n.capability, n.args, n.discover, query).catch(() => null);
         needs.set(n.capability === 'opinions' ? `opinions:${(n.args as CapabilityArgs['opinions']).source}` : n.capability, p);
         return p;
       });
