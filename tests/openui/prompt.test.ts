@@ -47,6 +47,27 @@ describe('N5 prompt', () => {
     expect(rt.render(text, false).view.store.get('$r')).toBe(false);
   });
 
+  it('PLAN_EXAMPLE: шаги Itinerary на местах без rating — разные места', async () => {
+    const rt = createRendererRuntime({
+      library,
+      toolProvider: () => ({
+        places: async () => ({ rows: ['A', 'B', 'C'].map((name) => ({ name, kind: 'food', rating: 0, lat: 0, lng: 0 })) }),
+        weather: async () => ({ rows: [] }),
+      }),
+    });
+    const steps = () => {
+      const days = (rt.render(PLAN_EXAMPLE, false).tree.root!.props.tiles as ElementNode[]).find((t) => t.statementId === 'days')!;
+      return days.props.steps as { title: string }[];
+    };
+    rt.mount();
+    rt.render(PLAN_EXAMPLE, false);
+    rt.commit();
+    await expect.poll(() => steps().length).toBeGreaterThan(0);
+    await expect.poll(() => steps()[0]!.title).toBe('A');
+    expect(steps()[1]!.title).toBe('C');
+    rt.unmount();
+  });
+
   it('spec/openui-library.json актуален (npm run spec:openui)', () => {
     expect(readFileSync('spec/openui-library.json', 'utf8')).toBe(specJson());
   });
