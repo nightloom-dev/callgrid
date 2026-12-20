@@ -10,7 +10,6 @@ export interface LauncherOpts {
   jitsiUrl: string;   // https://<jitsi>
   engineUrl: () => string; // база, с которой Chromium открывает engine.html (http://localhost:<port>)
   maxSessions: number;
-  ttlMs: number;      // SESSION_TTL_S: по истечении убиваем движок и завершаем сессию
   ipPerHour?: number; // 3
   readyMs?: number;   // 6000
   retryAfterS?: number;
@@ -19,7 +18,7 @@ export interface LauncherOpts {
 
 export function createLauncher(o: LauncherOpts) {
   const { ipPerHour = 3, readyMs = 6000, retryAfterS = 10 } = o;
-  const active = new Map<string, ReturnType<typeof setTimeout>>();
+  const active = new Set<string>(); // TTL держит server/sessions.ts; здесь — слоты движков
   const hits = new Map<string, number[]>();
 
   const clientIp = (req: IncomingMessage): string => {
@@ -29,13 +28,12 @@ export function createLauncher(o: LauncherOpts) {
   };
 
   const stop = (id: string, reason: string): void => {
-    clearTimeout(active.get(id));
     active.delete(id);
     o.sessions.end(id, reason);
     void o.host.kill(id);
   };
   // Сессия кончилась сама (session.end, падение движка): движок убираем, слот освобождаем.
-  const sweep = (): void => { for (const id of active.keys()) if (!o.sessions.get(id)) stop(id, 'gone'); };
+  const sweep = (): void => { for (const id of active) if (!o.sessions.get(id)) stop(id, 'gone'); };
   const sweeper = setInterval(sweep, 2000);
   sweeper.unref();
 
@@ -54,7 +52,7 @@ export function createLauncher(o: LauncherOpts) {
     if (active.size >= o.maxSessions || o.host.capacity() <= 0) return json(res, 503, { error: 'busy', retryAfter: retryAfterS });
     hits.set(ip, [...recent, now]);
     const h = o.sessions.create({ ip });
-    active.set(h.id, setTimeout(() => stop(h.id, 'ttl'), o.ttlMs));
+    active.add(h.id);
     try {
       await o.host.spawn(h.id, `${o.engineUrl()}/engine.html?session=${h.id}&token=${h.engineToken}`);
       let t: ReturnType<typeof setTimeout>;
@@ -80,6 +78,6 @@ export function createLauncher(o: LauncherOpts) {
       }
       return false;
     },
-    dispose(): void { clearInterval(sweeper); for (const t of active.values()) clearTimeout(t); },
+    dispose(): void { clearInterval(sweeper); },
   };
 }

@@ -39,8 +39,6 @@ export interface SessionDeps {
   board?(): { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number };
   humanGoneMs?: number; // человек ушёл > 60 с
   maxRequests?: number; // 8
-  /** Сессия завершена (после session.end в движок): launcher убирает комнату. */
-  onEnd?(reason: string): void;
 }
 
 type SessionState = 'idle' | 'planning' | 'knocking' | 'generating' | 'live' | 'ended';
@@ -71,7 +69,6 @@ export function createSession(d: SessionDeps) {
     send({ t: 'session.end', reason });
     dead = true; // после session.end generate не пушит в host, boardTimer не стреляет
     clearTimeout(boardTimer);
-    d.onEnd?.(reason);
   };
   // TTL сессии (§5.1) держит server/sessions.ts (SESSION_TTL_S) — единственный владелец, здесь таймера нет.
 
