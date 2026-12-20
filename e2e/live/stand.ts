@@ -91,7 +91,7 @@ export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?
 export const members = (p: Page) => p.evaluate(() => (window as any).robot.api.members() as Member[]);
 export const knocking = (p: Page) => p.evaluate(() => (window as any).robot.api.knocking() as string[]);
 /** Действие robot-модератора (robot.ts): имя — подстрока имени в лобби или в комнате. */
-export const act = (p: Page, action: 'say' | 'admit' | 'deny' | 'mute' | 'kick', arg: string) =>
+export const act = (p: Page, action: 'say' | 'admit' | 'deny' | 'mute' | 'kick' | 'answer', arg: string) =>
   p.evaluate(([a, x]) => (window as any).robot.api[a!](x), [action, arg]);
 /** Запрос QUERY в чат; ждёт, пока в лобби стучатся все `names` (подстроки имён), и отдаёт имена стуков. */
 export async function ask(robot: Page, names: string[]): Promise<string[]> {
