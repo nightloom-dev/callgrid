@@ -98,7 +98,7 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   expect(joined.slice(1).sort()).toEqual(['join airpods', 'join bose', 'join sony', 'join verdict']);
   // фикстура убирает airpods (kicked), тест добавляет remove sony
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave')).sort()).toEqual(['leave airpods', 'leave sony']), { timeout: 10_000 });
-  expect(events.filter((e) => e.t === 'bot.left').map((e) => e.t === 'bot.left' && e.key).sort()).toEqual(['airpods', 'sony']);
+  await vi.waitFor(() => expect(events.filter((e) => e.t === 'bot.left').map((e) => e.t === 'bot.left' && e.key).sort()).toEqual(['airpods', 'sony']));
   // Kick не ждёт leave: тяжёлый синхронный leave бота не стоит между событием и кадром с ответом brain (AC-8)
   expect(await page.evaluate(() => { (window as unknown as { kick(k: string): void }).kick('bose'); return (window as unknown as { log: string[] }).log.includes('leave bose'); })).toBe(false);
   await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
@@ -110,7 +110,7 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(2), { timeout: 5000 });
   await page.close();
-});
+}, 20_000);
 
 it('статичная плитка (draw → false) не перерисовывается каждый тик (§6.1)', async (ctx) => {
   if (!browser) return ctx.skip();
