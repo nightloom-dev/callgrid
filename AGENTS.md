@@ -51,8 +51,8 @@ Env для bd (`BEADS_ACTOR`, пользователь Dolt) ставит `longh
 4. **Done** = verify зелёный на этот коммит + approve ревьюера. `verify = "ci"` (по умолчанию): вне CI
    `scripts/verify` на любой ветке — набор `--fast`, полный — CI на SHA (push, `scripts/hydrate ci`); e2e
    (Playwright) и `verify --local` агенту запрещает хук (`[heavy]`). `"local"` — полный локально (CI не стартует).
-   Живые e2e (`e2e/live`) — workflow `live`: `gh workflow run live -f ref=<ветка> -f spec=e2e/live/<файл>`
-   (ветка запушена), через ~10 с `gh run watch "$(gh run list -w live -L 1 --json databaseId -q '.[0].databaseId')"
+   Живые e2e (`e2e/live`, фейки LLM/Monid) — CI `e2e-live`: `gh workflow run e2e-live.yml --ref <ветка>`
+   (ветка запушена), через ~10 с `gh run watch "$(gh run list -w e2e-live -L 1 --json databaseId -q '.[0].databaseId')"
    --exit-status` (фоном, Bash `run_in_background`); упавшее — `gh run view <id> --log-failed`.
    Мержит и закрывает `scripts/land <id>`. Слово агента «готово» ничего не закрывает.
 5. **Архитектура только через ADR.** Воркер решений не принимает: создаёт задачу `decision` и стоп.
