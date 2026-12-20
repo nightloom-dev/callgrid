@@ -21,6 +21,8 @@ import type { Hub } from './modules/server/server.ts';
 import type { LlmProvider } from './modules/llm/provider.ts';
 import type { Monid } from './modules/monid/client.ts';
 
+const TTS_EST_USD = 0.001; // запас над фактом (run-tts ≈ 0.0002): TTS идёт через canSpend/hold как любой run (§5.4)
+
 export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv = {}) {
   const limits = limitsFromEnv(env);
   const synth = createSynth(monid);
@@ -34,7 +36,11 @@ export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv 
     const session = createSession({
     emit,
     // $0-only: реплика субтитром, TTS не зовём (AC-15)
-    voice: { speak: async (key, text) => (spend.ttsAllowed() ? v.speak(key, text) : { type: 'subtitle', key, text } as const) },
+    voice: { speak: async (key, text) => {
+      if (!spend.ttsAllowed() || !spend.canSpend(TTS_EST_USD)) return { type: 'subtitle', key, text } as const;
+      spend.hold(TTS_EST_USD);
+      try { return await v.speak(key, text); } finally { spend.settle(TTS_EST_USD, 0); } // факт цены — onCost
+    } },
     maxRequests: limits.maxPrompts,
     setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
     board: spend.board,

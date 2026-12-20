@@ -33,10 +33,14 @@ it('вне прода дефолтный секрет допустим', () => {
 });
 
 const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
-const body = (env: NodeJS.ProcessEnv) => {
+const body = (env: NodeJS.ProcessEnv, ttsCostUsd?: number) => {
   const log: BrainToBody[] = [];
   const monid = createFakeMonid();
-  const tts = vi.spyOn(monid, 'run');
+  const real = monid.run.bind(monid);
+  const tts = vi.spyOn(monid, 'run').mockImplementation(async (r) => {
+    const out = await real(r);
+    return ttsCostUsd !== undefined && r.provider === 'stepfun' ? { ...out, costUsd: ttsCostUsd } : out;
+  });
   const s = brainFor(createFakeLlm(), monid, env).create((m) => log.push(m));
   const send = (e: Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
   return { log, send, tts };
@@ -96,4 +100,32 @@ it('$0-only: строки TTS в ledger нет', async () => {
   await b.send({ t: 'tile.muted', key: 'switchboard', muted: true });
   await admitAll(b);
   expect(ttsRows(b.log)).toEqual([]);
+});
+
+/** Доводит запрос до FilterToggle (впускает все способности); возвращает run-ы TTS и spentUsd с последней плитки Switchboard. */
+async function toFilterToggle(env: NodeJS.ProcessEnv, tts = true, ttsCostUsd?: number) {
+  const b = body(env, ttsCostUsd);
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  for (const k of b.log.filter((m) => m.t === 'tool.knock')) void b.send({ t: 'lobby.admitted', toolId: (k as { toolId: string }).toolId });
+  await vi.advanceTimersByTimeAsync(9000);
+  if (tts) await vi.waitFor(() => expect(b.log.some((m) => m.t === 'speak')).toBe(true)); // run TTS и скачивание аудио завершены
+  void b.send(chat(QUERY)); // повторный запрос перезаводит Switchboard с актуальным spentUsd
+  await vi.advanceTimersByTimeAsync(500);
+  const boards = b.log.filter((m) => m.t === 'tile.upsert' && m.tile.kind === 'MonidSwitchboard');
+  const spent = boards.map((m) => (m as { tile: { props: { spentUsd: number } } }).tile.props.spentUsd);
+  return { ...b, ttsRuns: b.tts.mock.calls.filter(([r]) => r.provider === 'stepfun').length, spent };
+}
+
+it('цена TTS учтена в spend: spentUsd на Switchboard растёт после FilterToggle в paid', async () => {
+  const r = await toFilterToggle({}, true, 0.005); // факт TTS 0.005 заметно больше run-ов лобби (≈0.0014)
+  expect(r.ttsRuns).toBeGreaterThan(0);
+  expect(r.spent.at(-1)).toBeGreaterThanOrEqual(0.005);
+});
+
+it('TTS идёт через canSpend: при выбранном cap реплика — субтитр, run TTS не делается', async () => {
+  const r = await toFilterToggle({ SESSION_CAP_USD: '0.00125' }, false);
+  expect(r.log.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'FilterToggle')).toBe(true);
+  expect(r.ttsRuns).toBe(0);
+  expect(r.log.some((m) => m.t === 'speak')).toBe(false);
 });
