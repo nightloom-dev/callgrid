@@ -54,7 +54,7 @@ function boot(args: string[], env: Record<string, string>, ready: RegExp) {
 export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?: string; llm?: boolean; env?: Record<string, string> } = {}) {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
-  const run = boot(llm ? ['--fake-llm', monid] : [monid], env, /engine: (\S+)[\s\S]*human: +(\S+)/);
+  const run = boot([...(llm ? ['--fake-llm'] : []), monid].filter(Boolean), env, /engine: (\S+)[\s\S]*human: +(\S+)/);
   let links: { engine: string; room: string; jwt: string };
   let port = 0;
   let out = () => '';

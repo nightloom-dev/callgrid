@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { act, knocking, members, stand, streamEnd, type Wire } from './stand.ts';
 
 const LIVE_LLM = !!process.env.E2E_LIVE_LLM;
-const live = stand({ llm: !LIVE_LLM });
+const live = stand({ llm: !LIVE_LLM, monid: process.env.E2E_LIVE_MONID ? '' : '--fake-monid' }); // E2E_LIVE_MONID=1 — живой Monid (MONID_API_KEY, тратит до cap сессии)
 const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
 const card = (m: Wire) => m.t === 'tile.upsert' && m.tile.key !== 'switchboard';
 /** Мгновения, когда человек видит, что система жива: статус инструмента, лента Switchboard, плитка, вход/уход бота. */
