@@ -19,6 +19,8 @@ export interface Bot {
   onKicked(cb: (by: string) => void): void;
   /** Remote mute/unmute аудиотрека плитки (не своё). */
   onMuted(cb: (muted: boolean, by: string) => void): void;
+  /** Включить свой аудиотрек обратно (приватное «on», ADR-0008). */
+  unmute?(): Promise<void> | void;
   /** Сообщения чата: публичные и приватные боту. */
   onChat?(cb: (text: string, from: string, priv: boolean) => void): void;
   say?(text: string): void;
@@ -115,9 +117,15 @@ export function startEngine(d: EngineDeps): () => void {
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
     bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); const h = setTimeout(() => { kickLeaves.delete(h); void bot.leave().catch(() => undefined); }, KICK_LEAVE_MS); kickLeaves.add(h); });
-    bot.onMuted((muted, by) => { trigger = performance.now(); if (muted) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted, by }); }); // Mute обрывает речь на полуслове (§6.4)
+    let muted = false; // выключена ли плитка remote Mute
+    bot.onMuted((m, by) => { muted = m; trigger = performance.now(); if (m) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted: m, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
-      if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
+      if (priv && text.trim().toLowerCase() === 'on') { // ADR-0008: «on» — не чат, а unmute плитки
+        if (!muted) return;
+        muted = false; trigger = performance.now();
+        void Promise.resolve(bot.unmute?.()).catch(() => undefined);
+        send({ t: 'tile.muted', ...target, muted: false, by: from });
+      } else if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
       else if (publicChat) {
         // слово варианта при открытом опросе — ответ (запасной план R-10), а не запрос к planner
         const hit = answer(undefined, text);
