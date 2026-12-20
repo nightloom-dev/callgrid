@@ -67,3 +67,14 @@ describe('fake-monid: TTS отдаёт аудио', () => {
     expect(r?.mime).toBe('audio/mpeg');
   });
 });
+
+describe('fake-monid: places (AC-10)', () => {
+  it('каждый кандидат places из discover имеет run-фикстуру с данными', async () => {
+    const m = createFakeMonid();
+    for (const [provider, endpoint] of [['litescrape', '/apple-maps/places'], ['everyinfra', '/tripadvisor/restaurants'], ['parallel', '/place-search']] as const) {
+      const r = await m.run({ provider, endpoint, input: {}, maxCost: 1, idempotencyKey: provider });
+      expect(r.state, provider).toBe('ok');
+      expect(r.output).toBeTruthy();
+    }
+  });
+});
