@@ -32,7 +32,7 @@ export function brainFor(base: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv
     const spend = createSpend(limits, daily);
     let llmTokens = 0; // токены LLM этой сессии (плитка Switchboard)
     const llm = { stream: (r: Parameters<LlmProvider['stream']>[0]) => base.stream({ ...r, onUsage: (n) => { llmTokens += n; r.onUsage?.(n); } }) };
-    const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Не получилось» / сбой запроса в лобби
+    const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Something went wrong» / сбой запроса в лобби
     const v = createVoice({ synth, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
     voices.push(v);
     const session = createSession({

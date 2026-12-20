@@ -137,7 +137,7 @@ export function createSession(d: SessionDeps) {
   async function chatReceived(query: string): Promise<void> {
     if (ended()) return;
     if (busy) { // очередь из одного (§5.1)
-      if (queued === undefined) chat('В очереди: обработаю после текущего запроса');
+      if (queued === undefined) chat('Queued: will handle after the current request');
       queued = query;
       return;
     }
@@ -148,7 +148,7 @@ export function createSession(d: SessionDeps) {
     state = 'planning';
     try {
       const plan = await d.plan(query, [...names.values()]);
-      if (!plan || plan.domain === 'other') return chat('Не понял, переформулируйте');
+      if (!plan || plan.domain === 'other') return chat("Sorry, I didn't get that — please rephrase");
       const patch = plan.mode === 'patch';
       if (!patch) { host.newProgram(); needs.clear(); spoken.clear(); }
       state = 'knocking';
@@ -170,7 +170,7 @@ export function createSession(d: SessionDeps) {
         for await (const c of d.generate({ query, plan, program: host.program, patch })) { if (dead) break; host.push(c); }
       } finally { host.end(); tryBind(); }
     } catch {
-      chat('Не получилось, попробуйте ещё раз');
+      chat('Something went wrong, please try again');
     } finally {
       busy = false;
       if (!ended()) { state = 'live'; board('ready'); }
