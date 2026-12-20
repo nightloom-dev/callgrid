@@ -1,0 +1,68 @@
+{"t":555,"chunk":"{\"mode\":\"new\",\""}
+{"t":623,"chunk":"domain\":\"plan\",\"title"}
+{"t":623,"chunk":"\":\"3 days "}
+{"t":623,"chunk":"in "}
+{"t":627,"chunk":"Lisbon under $12"}
+{"t":645,"chunk":"0"}
+{"t":663,"chunk":"0 with "}
+{"t":684,"chunk":"weath"}
+{"t":706,"chunk":"er\",\"needs\":[{\"capab"}
+{"t":727,"chunk":"ility\":\"weather\",\"ar"}
+{"t":752,"chunk":"gs\":{\"city\":"}
+{"t":774,"chunk":"\"Lisbon\",\"days\":3},"}
+{"t":796,"chunk":"\"discover\":\"live weather "}
+{"t":848,"chunk":"foreca"}
+{"t":848,"chunk":"st daily"}
+{"t":859,"chunk":" city\",\"why\":\"show li"}
+{"t":880,"chunk":"ve weather for "}
+{"t":902,"chunk":"the 3 "}
+{"t":924,"chunk":"trip days\"},{\"capabi"}
+{"t":947,"chunk":"lity\":\"places\",\"args"}
+{"t":969,"chunk":"\":{\"city\":\"Li"}
+{"t":988,"chunk":"sbon\",\"kinds\":[\"foo"}
+{"t":1012,"chunk":"d\",\"museums\",\"nightlif"}
+{"t":1034,"chunk":"e\""}
+{"t":1053,"chunk":",\"viewpoints\""}
+{"t":1075,"chunk":"]},\"discover\":\"pl"}
+{"t":1095,"chunk":"aces po"}
+{"t":1115,"chunk":"ints of interest "}
+{"t":1136,"chunk":"city"}
+{"t":1158,"chunk":" attractions\",\"why\":\"p"}
+{"t":1180,"chunk":"ick ideas f"}
+{"t":1201,"chunk":"or places and a"}
+{"t":1223,"chunk":"ctivities\"},{\"capab"}
+{"t":1241,"chunk":"ility\":\"pr"}
+{"t":1260,"chunk":"ices\",\"a"}
+{"t":1281,"chunk":"rgs\":{\"item"}
+{"t":1302,"chunk":"s\":[\"flig"}
+{"t":1323,"chunk":"ht to Li"}
+{"t":1341,"chunk":"sbon\""}
+{"t":1362,"chunk":",\"hotel "}
+{"t":1386,"chunk":"Lisbon 3 ni"}
+{"t":1409,"chunk":"ghts\","}
+{"t":1436,"chunk":"\"Lisbon day "}
+{"t":1455,"chunk":"tours\"]}, \"d"}
+{"t":1479,"chunk":"iscover\":\"tr"}
+{"t":1502,"chunk":"avel prices flig"}
+{"t":1518,"chunk":"hts hotels tours\""}
+{"t":1540,"chunk":",\"why\":\"stay"}
+{"t":1563,"chunk":" within th"}
+{"t":1584,"chunk":"e $1200 bud"}
+{"t":1604,"chunk":"get\"},{\"capability"}
+{"t":1627,"chunk":"\":\"opinions\",\"ar"}
+{"t":1650,"chunk":"gs\":{\"it"}
+{"t":1670,"chunk":"ems\":[\"Lisbo"}
+{"t":1692,"chunk":"n hotels\",\"Lis"}
+{"t":1714,"chunk":"bon attractions\""}
+{"t":1736,"chunk":"],\"source\""}
+{"t":1759,"chunk":":\"reddit\"},\"di"}
+{"t":1779,"chunk":"scover\":\"reddit searc"}
+{"t":1804,"chunk":"h posts comments"}
+{"t":1824,"chunk":"\",\"why\":\"learn r"}
+{"t":1844,"chunk":"eal traveller"}
+{"t":1867,"chunk":" reviews and tips\"}"}
+{"t":1887,"chunk":"],\"items\":[\""}
+{"t":1909,"chunk":"Lisbon\",\"3"}
+{"t":1932,"chunk":" days\",\"budget $"}
+{"t":1956,"chunk":"1200\",\"weather\",\""}
+{"t":1974,"chunk":"ideas\"]}"}
