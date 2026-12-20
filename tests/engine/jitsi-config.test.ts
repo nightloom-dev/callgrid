@@ -10,6 +10,6 @@ describe('jitsiConfig', () => {
     });
   });
   it('localhost: стенд U1', () => {
-    expect(jitsiConfig('http://localhost:8000', 'r')).toEqual({ domain: 'meet.jitsi', muc: 'muc.meet.jitsi', serviceUrl: 'ws://localhost:8000/xmpp-websocket' });
+    expect(jitsiConfig('http://localhost:8000', 'r')).toEqual({ domain: 'meet.jitsi', muc: 'muc.meet.jitsi', serviceUrl: 'ws://localhost:8000/xmpp-websocket?room=r' });
   });
 });

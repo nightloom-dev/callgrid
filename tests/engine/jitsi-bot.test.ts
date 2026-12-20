@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { wrapConference } from '../../src/modules/engine/jitsi-bot.ts';
 
-const J = { events: { conference: { KICKED: 'k', TRACK_MUTE_CHANGED: 'm', MESSAGE_RECEIVED: 'c', POLL_ANSWER_RECEIVED: 'pa', ENDPOINT_MESSAGE_RECEIVED: 'em', USER_JOINED: 'uj', USER_LEFT: 'ul', PRIVATE_MESSAGE_RECEIVED: 'pc' } } };
+const J = { events: { conference: { KICKED: 'k', TRACK_MUTE_CHANGED: 'm', MESSAGE_RECEIVED: 'c', POLL_ANSWER_RECEIVED: 'pa', POLL_RECEIVED: 'pr', ENDPOINT_MESSAGE_RECEIVED: 'em', USER_JOINED: 'uj', USER_LEFT: 'ul', PRIVATE_MESSAGE_RECEIVED: 'pc' } } };
 const person = (name: string) => ({ getDisplayName: () => name, getId: () => name });
 const track = (type: string, muted: boolean, local = true) => ({ isLocal: () => local, getType: () => type, isMuted: () => muted });
 function fake() {
@@ -66,10 +66,11 @@ it('опрос, реакция, join/left человека', async () => {
   const createPoll = vi.fn();
   Object.assign(conf, { getPolls: () => ({ createPoll }) });
   await bot.createPoll!({ pollKey: 'v', question: 'Q?', options: ['Food', 'Museums'] });
-  expect(createPoll).toHaveBeenCalledWith({ pollId: 'v', question: 'Q?', answers: [{ name: 'Food' }, { name: 'Museums' }] });
+  expect(createPoll).toHaveBeenCalledWith('v', 'Q?', [{ name: 'Food' }, { name: 'Museums' }]);
   const answered = vi.fn(); const react = vi.fn(); const part = vi.fn();
   bot.onPollAnswer!(answered); bot.onReaction!(react); bot.onParticipant!(part);
-  conf.emit('pa', 'v', [{ name: 'Food', checked: false }, { name: 'Museums', checked: true }], person('Alice'));
+  conf.emit('pr', { pollId: 'v', answers: [{ name: 'Food' }, { name: 'Museums' }] });
+  conf.emit('pa', { pollId: 'v', answers: [false, true], senderName: 'Alice' });
   conf.emit('em', person('Alice'), { type: 'reactions', reaction: 'fire' });
   conf.emit('uj', 'h1', { ...person('Alice'), isModerator: () => true });
   conf.emit('ul', 'h1', person('Alice'));
