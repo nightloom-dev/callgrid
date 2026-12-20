@@ -23,13 +23,15 @@ import type { Monid } from './modules/monid/client.ts';
 
 const TTS_EST_USD = 0.001; // запас над фактом (run-tts ≈ 0.0002): TTS идёт через canSpend/hold как любой run (§5.4)
 
-export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv = {}) {
+export function brainFor(base: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv = {}) {
   const limits = limitsFromEnv(env);
   const synth = createSynth(monid);
   const daily = createDaily(); // суточный счётчик общий на процесс
   const voices: ReturnType<typeof createVoice>[] = []; // ponytail: клипы живут до конца процесса (как раньше); чистить по session.end, если память подожмёт
   const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
     const spend = createSpend(limits, daily);
+    let llmTokens = 0; // токены LLM этой сессии (плитка Switchboard)
+    const llm = { stream: (r: Parameters<LlmProvider['stream']>[0]) => base.stream({ ...r, onUsage: (n) => { llmTokens += n; r.onUsage?.(n); } }) };
     const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Не получилось» / сбой запроса в лобби
     const v = createVoice({ synth, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
     voices.push(v);
@@ -44,6 +46,7 @@ export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv 
     maxRequests: limits.maxPrompts,
     setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
     board: spend.board,
+    llmTokens: () => llmTokens,
     plan: (q, names) => { call(); return plan(llm, q, names); },
     // brain о статусе впуска не знает в момент generate — все способности pending
     generate: ({ query, plan: p, program, patch }) => { call(); return generateUi(llm, {
