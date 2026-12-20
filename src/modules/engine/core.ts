@@ -7,7 +7,7 @@ import type { TileSpec } from '../../contracts/tiles.ts';
 import type { Voice } from './audio.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
-const KICK_LEAVE_MS = 300; // leave кикнутого бота тяжёлый и синхронный: после кадра с ответом brain (AC-8), а не перед ним
+const KICK_LEAVE_MS = 2000; // запасной срок: leave кикнутого бота тяжёлый и синхронный, идёт после кадра с ответом brain (AC-8), а не в его окне
 const TRIGGER_TTL_MS = 5000; // Mute/Kick без последовавшего upsert/remove не должен завышать замер следующего touch()
 /** Начало замера «событие → кадр»: trigger, если он свежий, иначе now. */
 export const eventStart = (trigger: number, now: number): number => (trigger && now - trigger <= TRIGGER_TTL_MS ? trigger : now);
@@ -104,7 +104,13 @@ export function startEngine(d: EngineDeps): () => void {
   let ended = false;
   const polls = new Map<string, string[]>(); // открытые опросы: pollKey → варианты
   const kickLeaves = new Set<ReturnType<typeof setTimeout>>(); // отложенные leave кикнутых: чистим на session.end/stop
-  const clearKickLeaves = (): void => { kickLeaves.forEach(clearTimeout); kickLeaves.clear(); };
+  const clearKickLeaves = (): void => { kickLeaves.forEach(clearTimeout); kickLeaves.clear(); afterFrame.length = 0; };
+  const afterFrame: Array<() => void> = []; // leave кикнутых: уходят сразу после кадра, показавшего ответ brain
+  const leaveKicked = (bot: Bot): void => {
+    const go = (): void => { clearTimeout(h); kickLeaves.delete(h); const i = afterFrame.indexOf(go); if (i >= 0) afterFrame.splice(i, 1); void bot.leave().catch(() => undefined); };
+    const h = setTimeout(go, KICK_LEAVE_MS);
+    kickLeaves.add(h); afterFrame.push(go);
+  };
   const ours = new Set<string>(); // имена наших ботов: не люди (SPEC §6.2)
   let frames = 0;
   let frameMs = 0; // самый долгий кадр за секунду
@@ -115,7 +121,7 @@ export function startEngine(d: EngineDeps): () => void {
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
-    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); const h = setTimeout(() => { kickLeaves.delete(h); void bot.leave().catch(() => undefined); }, KICK_LEAVE_MS); kickLeaves.add(h); });
+    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); leaveKicked(bot); });
     let muted = false; // выключена ли плитка remote Mute
     bot.onMuted((m, by) => { muted = m; trigger = performance.now(); if (m) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted: m, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
@@ -359,7 +365,7 @@ export function startEngine(d: EngineDeps): () => void {
       if (t.badge) drawBadge(t.ctx, t.badge);
     }
     if (drawn) { frameMs = Math.max(frameMs, performance.now() - t0); frames++; }
-    if (lastEvent && drawn) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; }
+    if (lastEvent && drawn) { lastEventToFrameMs = performance.now() - lastEvent; lastEvent = 0; for (const go of afterFrame.slice()) setTimeout(go, 0); }
   }, FRAME_MS);
   const metrics = setInterval(() => {
     send({ t: 'metrics', fps: frames, frameMs, ...(lastEventToFrameMs === undefined ? {} : { lastEventToFrameMs }) });

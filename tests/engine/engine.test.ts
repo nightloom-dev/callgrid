@@ -99,7 +99,7 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   expect(await page.evaluate(() => { (window as unknown as { kick(k: string): void }).kick('bose'); return (window as unknown as { log: string[] }).log.includes('leave bose'); })).toBe(false);
   await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
   expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
-  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose')); // выгнанный бот закрывает соединение
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose'), { timeout: 5_000 }); // нет кадра-ответа — leave по запасному сроку
   expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool-плитки рисуются тоже
   expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
   // §5.8: Kick Switchboard — оператор возвращается через ~2 с
@@ -137,7 +137,7 @@ it('tile.remove оператора после Kick Switchboard отменяет 
   await page.close(); await h.close();
 }, 20_000);
 
-it('session.end раньше KICK_LEAVE_MS отменяет отложенный leave кикнутого бота', async (ctx) => {
+it('session.end раньше leave (нет кадра с ответом) отменяет отложенный leave кикнутого бота', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
@@ -147,8 +147,25 @@ it('session.end раньше KICK_LEAVE_MS отменяет отложенный
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   h.send('s1', { t: 'session.end', ts: 1, reason: 'test' });
-  await page.waitForTimeout(600); // KICK_LEAVE_MS = 300: таймер сработал бы здесь
+  await page.waitForTimeout(600); // запасной KICK_LEAVE_MS = 2000 ещё не истёк, кадра-ответа нет
   expect((await logOf(page)).filter((l) => l === 'leave switchboard')).toHaveLength(0); // кикнутого сервер уже выкинул, leave не нужен
+  await page.close(); await h.close();
+}, 20_000);
+
+it('leave кикнутого уходит сразу после кадра с ответом brain, не дожидаясь запасного срока', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
+  const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
+  const reply = fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'bose')!.msg;
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
+  await page.waitForTimeout(300);
+  expect(await logOf(page)).not.toContain('leave switchboard'); // кадра-ответа ещё нет
+  h.send('s1', { ...(reply as object), ts: 1 } as never);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave switchboard'), { timeout: 1_500 }); // < 2000 мс запасного срока
   await page.close(); await h.close();
 }, 20_000);
 
