@@ -104,4 +104,13 @@ describe('mapArgs', () => {
     const prose = JSON.stringify({ t: 0, chunk: 'Схема пустая, поэтому результат:\n\n{"body":{},"queryParams":{}}\nГотово.' });
     expect(await mapArgs(replayProvider(prose), {}, {})).toEqual({ body: {}, queryParams: {} });
   });
+  const schema = { queryParams: { type: 'object', required: ['query'], properties: { query: { type: 'string' } } } };
+  const reply = (o: object) => replayProvider(JSON.stringify({ t: 0, chunk: JSON.stringify(o) }));
+  it('required пусто/отсутствует → null; плейсхолдер → null; заполнено → проходит', async () => {
+    expect(await mapArgs(reply({ queryParams: {} }), {}, schema)).toBeNull();
+    expect(await mapArgs(reply({ body: {} }), {}, schema)).toBeNull();
+    expect(await mapArgs(reply({ queryParams: { query: ' ' } }), {}, schema)).toBeNull();
+    expect(await mapArgs(reply({ queryParams: { query: '<URL или id поста>' } }), {}, schema)).toBeNull();
+    expect(await mapArgs(reply({ queryParams: { query: 'Sony XM5' } }), {}, schema)).toEqual({ queryParams: { query: 'Sony XM5' } });
+  });
 });

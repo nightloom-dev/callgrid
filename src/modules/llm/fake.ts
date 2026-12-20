@@ -33,7 +33,12 @@ export function createFakeLlm(o: { pace?: boolean } = {}): LlmProvider {
           [key, key === 'item' || key === 'name' ? n : key === 'kind' ? KINDS[k % 4]
             : key === 'lat' ? 38.7 + k / 100 : key === 'lng' ? -9.14 + k / 100 // Лиссабон: пины MapView в кадре
             : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
-      } else if (schema || user.startsWith('Аргументы:')) yield '{}'; // mapArgs идёт без schema (A-12): не программа UI
+      } else if (schema || user.startsWith('Аргументы:')) { // mapArgs идёт без schema (A-12): не программа UI
+        // required-поля схемы входа заполняем «x» — иначе mapArgs (проверка required) вернул бы null на любом фейковом инструменте
+        let sch: Record<string, { required?: string[] }> = {};
+        try { sch = JSON.parse(user.slice(user.indexOf('Схема входа: ') + 13)); } catch { /* нет схемы — {} */ }
+        yield JSON.stringify(Object.fromEntries(Object.entries(sch).filter(([, v]) => v?.required?.length).map(([k, v]) => [k, Object.fromEntries(v.required!.map((f) => [f, 'x']))])));
+      }
       else {
         const r = probe[cur]!, text = cur === B ? joined('scenario-b-ui-2.jsonl') : r.text!;
         const gap = o.pace ? (Number(r.total_ms) - Number(r.ttft_ms)) / Math.ceil(text.length / 40) : 0;
