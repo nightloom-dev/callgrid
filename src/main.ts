@@ -57,7 +57,7 @@ export function brainFor(base: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv
       current: patch ? program : undefined,
     }, 4000); },
     makeLobby: (send) => createLobby({
-      monid, mapArgs: (a, sch) => { call(); return mapArgs(llm, a, sch); }, extractRows: (c, o) => { call(); return extractRows(llm, c, o); },
+      monid, mapArgs: (a, sch) => { call(); return mapArgs(llm, a, sch); }, extractRows: (c, o, a) => { call(); return extractRows(llm, c, o, a); },
       emit: send, perRunMaxUsd: limits.perRunMaxUsd,
       canSpend: spend.canSpend, zeroOnly: () => spend.mode() === '$0-only', hold: spend.hold, settle: spend.settle,
     }),

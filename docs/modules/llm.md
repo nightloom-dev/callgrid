@@ -19,7 +19,7 @@
   `ANTHROPIC_API_KEY`.
 - `plan(llm, query, tileNames)` (`planner.ts`): один вызов со structured output, при невалидном ответе один
   повтор, результат — `Plan | null`.
-- `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output)` (`extract.ts`, A-12): mapArgs работает
+- `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output, args?)` (`extract.ts`, A-12): mapArgs работает
   без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`.
 - `warmPlanner(llm)` (`planner.ts`): прогрев соединения и схемы structured output на старте (не с `--fake-llm`).
 - `generateUi(llm, UiRequest, maxTokens?)`/`uiPrompt` (`ui.ts`): стрим программы или патча; системный промпт
