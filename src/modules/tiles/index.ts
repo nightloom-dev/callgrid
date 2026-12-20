@@ -28,7 +28,7 @@ const bar: TileRenderer<'BarChart'> = {
 const card: TileRenderer<'ComparisonCard'> = {
   draw: (ctx, s, now) => {
     const p = fitCardWords(s.props);
-    drawFrame(ctx, s, now, p.name, '', (c, b, n) => cardBody(c, b, n, p, s.key));
+    return drawFrame(ctx, s, now, p.name, '', (c, b, n) => cardBody(c, b, n, p, s.key));
   },
 };
 
@@ -56,5 +56,4 @@ const donut: TileRenderer<'Donut'> = {
   draw: (ctx, s, now) => drawFrame(ctx, s, now, s.props.title, '', (c, b, n) => donutBody(c, b, n, s.props, s.key)),
 };
 
-/** Остальные виды — задачи U11+. */
-export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar, MapView: mapView, Itinerary: itinerary, LineChart: line, Donut: donut } satisfies Partial<TileRendererMap>;
+export const tileRenderers = { Tool: tool, MonidSwitchboard: switchboard, BarChart: bar, ComparisonCard: card, FilterToggle: filterToggle, VerdictBanner: verdict, Radar: radar, MapView: mapView, Itinerary: itinerary, LineChart: line, Donut: donut } satisfies TileRendererMap;

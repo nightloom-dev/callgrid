@@ -12,9 +12,7 @@
 
 ## Публичный API
 
-- `tileRenderers` — `TileRendererMap` (в коде пока `satisfies Partial<…>`): `draw(ctx, spec, now)`, `now` в мс;
-  состояние твинов/входа — по `spec.key`. По ADR-0006 `draw` возвращает `false` для статичного кадра; сейчас все
-  рендереры возвращают `void` (= перерисовка каждый тик): callgrid-0fi.61.
+- `tileRenderers` — `TileRendererMap` (все 11 видов): `draw(ctx, spec, now)` → `true`, пока идёт анимация, `false` для статичного кадра (ADR-0006); `now` в мс; состояние твинов/входа — по `spec.key`.
 - `loadFonts(base?)` — FontFace Inter (latin+cyrillic, 400/700) до первого кадра.
 - `startExit(key, now)` — запустить выход («👋» 600 мс). **Движок обязан вызвать `forget(key)` после выхода**, иначе
   состояние ключа утечёт и повторный вход с тем же ключом не анимируется.

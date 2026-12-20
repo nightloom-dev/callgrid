@@ -6,6 +6,12 @@ export const EXIT_MS = 600;
 
 export const easeOut = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
+let live = false;
+/** Отметить: в этом кадре что-то анимируется (ADR-0006), draw вернёт true. */
+export const animating = (): void => { live = true; };
+/** Прочитать и сбросить отметку: drawFrame зовёт до и после body. */
+export function takeAnimating(): boolean { const v = live; live = false; return v; }
+
 interface Tw { from: number; to: number; t0: number }
 const tweens = new Map<string, Tw>();
 const born = new Map<string, number>();
@@ -17,13 +23,16 @@ export function tween(id: string, target: number, now: number, ms = TWEEN_MS): n
   if (!e) { e = { from: target, to: target, t0: now }; tweens.set(id, e); return target; }
   const cur = (): number => e!.from + (e!.to - e!.from) * easeOut((now - e!.t0) / ms);
   if (e.to !== target) { e.from = cur(); e.to = target; e.t0 = now; }
+  if (now - e.t0 < ms) animating();
   return cur();
 }
 
 /** Прогресс входа 0..1 (первый кадр ключа = старт). */
 export function enterProgress(key: string, now: number): number {
   if (!born.has(key)) born.set(key, now);
-  return Math.min(1, (now - born.get(key)!) / ENTER_MS);
+  const t = Math.min(1, (now - born.get(key)!) / ENTER_MS);
+  if (t < 1) animating();
+  return t;
 }
 
 /** Запустить выход («👋» 600 мс). */
