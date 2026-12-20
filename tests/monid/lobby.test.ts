@@ -22,6 +22,22 @@ describe('lobby', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it('Idempotency-Key уникален между экземплярами lobby (одинаковый toolId), внутри экземпляра стабилен', async () => {
+    const keys: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const run = vi.fn(createFakeMonid().run);
+      const s = setup({ run });
+      const p = s.lobby.need('weather', args, 'weather forecast');
+      await tick();
+      await s.lobby.admit(s.knock0().toolId);
+      await p;
+      keys.push(run.mock.calls[0]![0].idempotencyKey);
+    }
+    expect(keys[0]).toMatch(/-tool-1$/);
+    expect(keys[1]).toMatch(/-tool-1$/);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
   it('Admit → run → строки из extractRows', async () => {
     const s = setup({}, [row]);
     const p = s.lobby.need('weather', args, 'weather forecast');

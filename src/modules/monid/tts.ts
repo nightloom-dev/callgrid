@@ -1,4 +1,5 @@
 // TTS через Monid (SPEC §5.9, решение 0rt): один провайдер stepfun, без автоподбора. Формат сверен вживую (callgrid-kqg.13).
+import { randomUUID } from 'node:crypto';
 import { estimatePrice } from './client.ts';
 import type { Inspect, Monid } from './client.ts';
 
@@ -15,6 +16,7 @@ type Output = { content_type?: string; audio?: { download_link?: string; content
 export function createSynth(m: Monid, f: typeof fetch = fetch) {
   let ins: Promise<Inspect> | undefined;
   let seq = 0;
+  const prefix = randomUUID().slice(0, 8); // Monid помнит ключи между процессами
   return async (text: string, signal?: AbortSignal): Promise<SynthResult | null> => {
     ins ??= m.inspect(PROVIDER, ENDPOINT);
     const c = await ins.catch((e) => { ins = undefined; throw e; });
@@ -24,7 +26,7 @@ export function createSynth(m: Monid, f: typeof fetch = fetch) {
     if (!v) return null; // нет ставки модели — не тратим вслепую
     const estimate = estimatePrice(v, 1, input.length);
     const r = await m.run({ provider: PROVIDER, endpoint: ENDPOINT, input: { body: { model: MODEL, input, voice: VOICE } },
-      maxCost: estimate * 2, idempotencyKey: `tts-${++seq}-${text}` });
+      maxCost: estimate * 2, idempotencyKey: `${prefix}-tts-${++seq}-${text}` });
     const label = `🔊 ${c.providerName ?? c.provider}`;
     if (r.state !== 'ok') return { costUsd: r.costUsd, label }; // пустой run тарифицируется (R-14)
     const out = (r.output ?? {}) as Output;

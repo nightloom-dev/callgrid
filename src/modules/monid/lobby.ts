@@ -1,5 +1,6 @@
 // Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick.
 import type { BrainToBody, Capability, CapabilityArgs } from '../../contracts/index.ts';
+import { randomUUID } from 'node:crypto';
 import { estimatePrice, knockData, pickPlan } from './client.ts';
 import type { ToolState } from '../../contracts/tiles.ts';
 import type { DiscoverItem, Inspect, Monid, RunOutcome } from './client.ts';
@@ -32,6 +33,7 @@ type Active = { k: Knocked; ac?: AbortController; kicked?: boolean; settle(v: Ro
 export function createLobby(d: LobbyDeps) {
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
+  const runPrefix = randomUUID().slice(0, 8); // Monid помнит ключи между сессиями (на API-ключ)
   type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number };
 
   const leave = (a: Active & { need: Need }, state: ToolState, cost: number, ms: number, rows: number, why: string) => {
@@ -84,7 +86,7 @@ export function createLobby(d: LobbyDeps) {
       if (!input) throw new Error('mapArgs failed');
       if (!a.kicked) {
         o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
-          maxCost: est * 1.2, idempotencyKey: k.toolId, signal: a.ac.signal });
+          maxCost: est * 1.2, idempotencyKey: `${runPrefix}-${k.toolId}`, signal: a.ac.signal });
       }
       let rows: Row[] = [];
       if (o?.state === 'ok') {
