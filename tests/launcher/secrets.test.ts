@@ -32,7 +32,6 @@ beforeAll(async () => {
     jitsiUrl: 'https://j.test/',
     engineUrl: () => 'http://localhost:1',
     maxSessions: 2,
-    ttlMs: 600_000,
   });
   stop = l.dispose;
   srv = createServer((req, res) => { if (!l.handle(req, res)) res.writeHead(404).end('not found'); });
