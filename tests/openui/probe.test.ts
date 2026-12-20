@@ -136,4 +136,18 @@ b = BarChart("t", r.item, w.price)`);
     expect(b.props.labels).toEqual(['b', 'a']); // равные score → по цене; c исключён
     expect(b.props.values).toEqual([1, 3]);
   });
+
+  it('@Rank: листинги одного товара склеиваются, цена минимальная', () => {
+    const rt = createRendererRuntime({ library });
+    const root = rt.render(
+      `root = Call([b])
+rows = [{item: "a", price: 9}, {item: "a", price: 4}, {item: "b", price: 7}, {item: "a", price: 6}]
+r = @Rank(rows, [], [])
+b = BarChart("t", r.item, r.price)`,
+      false,
+    ).tree.root;
+    const b = tilesOf(root)[0]!;
+    expect(b.props.labels).toEqual(['a', 'b']);
+    expect(b.props.values).toEqual([4, 7]);
+  });
 });
