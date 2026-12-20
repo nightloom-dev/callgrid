@@ -113,6 +113,12 @@ async function toFilterToggle(env: NodeJS.ProcessEnv, tts = true) {
   return { ...b, ttsRuns: b.tts.mock.calls.filter(([r]) => r.provider === 'stepfun').length, spent };
 }
 
+it('цена TTS учтена в spend: spentUsd на Switchboard растёт после FilterToggle в paid', async () => {
+  const r = await toFilterToggle({});
+  expect(r.ttsRuns).toBeGreaterThan(0);
+  expect(r.spent.at(-1)).toBeGreaterThan(Math.max(...r.spent.slice(0, -1))); // последний шаг — цена TTS поверх run-ов лобби
+});
+
 it('TTS идёт через canSpend: при выбранном cap реплика — субтитр, run TTS не делается', async () => {
   const r = await toFilterToggle({ SESSION_CAP_USD: '0.00125' }, false);
   expect(r.log.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'FilterToggle')).toBe(true);
