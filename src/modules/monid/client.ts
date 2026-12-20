@@ -1,5 +1,9 @@
 // Клиент Monid на fetch (SPEC §2.2, §5.3): discover → inspect → run, баланс. Итоги S7 — docs/modules/monid.md.
+import { createHash } from 'node:crypto';
 import type { Capability } from '../../contracts/index.ts';
+
+// Заголовок HTTP — только Latin-1: не-ASCII или длинный ключ (текст реплики TTS) → sha256 hex, детерминированно.
+const headerKey = (k: string) => (/^[\x20-\x7e]{1,64}$/.test(k) ? k : createHash('sha256').update(k).digest('hex'));
 
 export type Price = {
   type: 'PER_CALL' | 'PER_RESULT' | 'PER_UNIT' | 'PER_UNIT_MATRIX' | 'METERED' | 'TIERED';
@@ -115,7 +119,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       };
       try {
         let r = await call('POST', '/v1/run?output=inline', { provider, endpoint, input, maxCost },
-          { 'Idempotency-Key': idempotencyKey }, ac.signal);
+          { 'Idempotency-Key': headerKey(idempotencyKey) }, ac.signal);
         // 202 → опрос раз в 500 мс до терминального статуса
         while (r.status === 202 || (r.status < 400 && !TERMINAL.has(String(r.j.status)))) {
           runId = String(r.j.runId);
