@@ -81,6 +81,10 @@ prepare_jitsi() {
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf
   cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # первый выпуск: web ещё не поднят с этим файлом, рестарт не нужен
+  # плитки без обрезки, без водяного знака; перезапись целиком — повтор не дублирует строки
+  for f in custom-config.js custom-interface_config.js; do
+    cmp -s "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f" || { [ -f "$JDIR/config/web/$f" ] && WEB_RESTART=1; cp "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f"; }
+  done
   # свой модуль Prosody (ADR-0004): без него модератор по JWT висит в лобби
   mkdir -p "$JDIR/config/prosody/prosody-plugins-custom"
   cp "$REPO"/deploy/jitsi/prosody-plugins-custom/*.lua "$JDIR/config/prosody/prosody-plugins-custom/"
