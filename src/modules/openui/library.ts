@@ -19,7 +19,13 @@ const rank = defineFunction({
   params: z.object({ prices: Arr, opinionSets: z.array(Arr), excluded: Strs }),
   fn: ({ prices, opinionSets, excluded }) => {
     const ops = (opinionSets as Row[][]).flat();
-    return (prices as Row[])
+    // одна строка на товар: минимальная цена (Litescrape отдаёт несколько листингов одного товара)
+    const byItem = new Map<string, Row>();
+    for (const p of prices as Row[]) {
+      const cur = byItem.get(p.item);
+      if (!cur || (p.price !== undefined && (cur.price === undefined || p.price < cur.price))) byItem.set(p.item, p);
+    }
+    return [...byItem.values()]
       .filter((p) => !excluded.includes(p.item))
       .map((p) => {
         const mine = ops.filter((o) => o.item === p.item);
