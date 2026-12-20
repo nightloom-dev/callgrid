@@ -1,0 +1,17 @@
+# The app next to Jitsi. Keys come from /opt/callgrid/app.env and never go into the image.
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/vm/Dockerfile
+    env_file: ${APP_ENV:-/opt/callgrid/app.env}
+    networks:
+      meet.jitsi:
+        aliases: [callgrid-app]
+    restart: unless-stopped
+    shm_size: 1gb # Chromium crashes with a 64 MB /dev/shm
+
+networks:
+  meet.jitsi:
+    external: true
+    name: jitsi_meet.jitsi # Jitsi compose network: project = directory /opt/callgrid/jitsi
