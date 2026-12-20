@@ -238,3 +238,42 @@ describe('lobby', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('lobby prices по нескольким товарам', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const items = ['Sony', 'AirPods', 'Bose'];
+  const go = async (fail?: string) => {
+    const inputs: string[] = [];
+    const keys: string[] = [];
+    const run = vi.fn(async (r: { input: object; idempotencyKey: string }) => {
+      const q = (r.input as { q: string }).q;
+      inputs.push(q); keys.push(r.idempotencyKey);
+      return (q === fail ? { state: 'failed', costUsd: 0, ms: 5 } : { state: 'ok', costUsd: 0.001, ms: q === 'Bose' ? 30 : 10, output: q }) as RunOutcome;
+    });
+    const sent: M[] = [];
+    const lobby = createLobby({ monid: { ...createFakeMonid(), run: run as unknown as Monid['run'] },
+      mapArgs: async (a) => ({ q: (a as { items: string[] }).items.join(',') }),
+      extractRows: async (_c, o) => [{ item: o, evidence: 'x' }] as Row[],
+      emit: (m) => sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01 });
+    const p = lobby.need('prices', { items }, 'product prices comparison');
+    await tick();
+    await lobby.admit(sent.find((m) => m.t === 'tool.knock')!.toolId);
+    return { rows: await p, inputs, keys, sent };
+  };
+
+  it('3 товара → 3 run с разным q, строки всех, costUsd сумма, ms максимум', async () => {
+    const r = await go();
+    expect(r.inputs.sort()).toEqual(['AirPods', 'Bose', 'Sony']);
+    expect(new Set(r.keys).size).toBe(3);
+    expect(r.rows?.map((x) => x.item).sort()).toEqual(['AirPods', 'Bose', 'Sony']);
+    const done = r.sent.find((m) => m.t === 'tool.status' && m.state === 'done') as unknown as { costUsd: number; ms: number };
+    expect(done.costUsd).toBeCloseTo(0.003);
+    expect(done.ms).toBe(30);
+  });
+
+  it('один run failed → строки двух других', async () => {
+    const r = await go('AirPods');
+    expect(r.rows?.map((x) => x.item).sort()).toEqual(['Bose', 'Sony']);
+  });
+});

@@ -77,39 +77,45 @@ export function createLobby(d: LobbyDeps) {
       return failover(a);
     }
     a.ac = new AbortController();
-    d.hold?.(est);
     d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: 0 });
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
-    let o: RunOutcome | undefined;
-    try {
-      const input = await d.mapArgs(need.args, k.ins.input ?? {});
-      if (!input) throw new Error('mapArgs failed');
-      if (!a.kicked) {
-        o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
-          maxCost: est * 1.2, idempotencyKey: `${runPrefix}-${k.toolId}`, signal: a.ac.signal });
-      }
+    // Litescrape на «A, B, C» отдаёт листинги одного товара: prices по нескольким товарам — run на каждый (дёшево, параллельно)
+    const items = need.cap === 'prices' ? (need.args as CapabilityArgs['prices']).items : [];
+    const parts = items.length > 1 ? items.map((i) => ({ ...need.args, items: [i] })) : [need.args];
+    const one = async (args: object, key: string, first: boolean) => {
+      let o: RunOutcome | undefined;
       let rows: Row[] = [];
-      if (o?.state === 'ok') {
-        rows = await d.extractRows(need.cap, o.output, need.args);
+      let failed = false;
+      if (!first && (!d.canSpend(est) || a.kicked)) return { o, rows, failed: true };
+      d.hold?.(est);
+      try {
+        const input = await d.mapArgs(args, k.ins.input ?? {});
+        if (!input) throw new Error('mapArgs failed');
+        if (!a.kicked) {
+          o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
+            maxCost: est * 1.2, idempotencyKey: key, signal: a.ac!.signal });
+        }
+        if (o?.state === 'ok') rows = await d.extractRows(need.cap, o.output, args);
+      } catch {
+        failed = true;
+      } finally {
+        d.settle?.(est, o?.costUsd ?? 0);
       }
-      clearInterval(tick);
-      const cost = o?.costUsd ?? 0, ms = o?.ms ?? 0;
-      if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // run мог быть уже оплачен — фактическая цена
-      else if (rows.length) {
-        need.settled = true;
-        a.settle(rows);
-        return leave(a, 'done', cost, ms, rows.length, 'done');
-      } else {
-        const why = o?.state === 'timeout' ? 'timed out' : o?.state === 'failed' || o?.state === 'stopped' ? o.state : 'empty';
-        leave(a, why === 'empty' ? 'empty' : why === 'stopped' ? 'stopped' : 'failed', cost, ms, 0, why);
-      }
-    } catch {
-      clearInterval(tick);
-      if (!tools.has(k.toolId)) return;
-      leave(a, a.kicked ? 'stopped' : 'failed', o?.costUsd ?? 0, o?.ms ?? 0, 0, a.kicked ? 'kicked' : 'failed');
-    } finally {
-      clearInterval(tick);
-      d.settle?.(est, o?.costUsd ?? 0);
+      return { o, rows, failed };
+    };
+    const res = await Promise.all(parts.map((args, i) => one(args, `${runPrefix}-${k.toolId}${parts.length > 1 ? `-${i}` : ''}`, i === 0)));
+    clearInterval(tick);
+    const rows = res.flatMap((r) => r.rows);
+    const cost = res.reduce((x, r) => x + (r.o?.costUsd ?? 0), 0), ms = Math.max(0, ...res.map((r) => r.o?.ms ?? 0));
+    if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // run мог быть уже оплачен — фактическая цена
+    else if (rows.length) {
+      need.settled = true;
+      a.settle(rows);
+      return leave(a, 'done', cost, ms, rows.length, 'done');
+    } else {
+      const o = res.find((r) => r.o && r.o.state !== 'ok')?.o ?? res[0]!.o;
+      const why = res.some((r) => r.failed) ? 'failed' : o?.state === 'timeout' ? 'timed out' : o?.state === 'failed' || o?.state === 'stopped' ? o.state : 'empty';
+      leave(a, why === 'empty' ? 'empty' : why === 'stopped' ? 'stopped' : 'failed', cost, ms, 0, why);
     }
     await failover(a);
   }
