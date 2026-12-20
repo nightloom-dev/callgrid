@@ -224,7 +224,7 @@ export function createSession(d: SessionDeps) {
           break;
         case 'tile.kicked':
           if (e.toolId) await lobby.kick(e.toolId);
-          else if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
+          if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
           else if (e.key) local(() => host.kick(e.key!));
           break;
         case 'poll.answered': local(() => host.answerPoll(e.pollKey, e.option)); break;

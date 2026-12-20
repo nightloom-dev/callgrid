@@ -65,6 +65,12 @@ describe('сессия на записях', () => {
     await settle();
     const removed = b.log.slice(m).filter((x) => x.t === 'tile.remove');
     expect(removed).toMatchObject([{ key: card.key, reason: 'kicked' }]);
+    // привязанный инструмент: kicked несёт key и toolId — плитка уходит из программы, не только из лобби
+    const card2 = b.tiles().find((t) => t.kind === 'ComparisonCard' && t.key !== card.key)!;
+    const m2 = b.log.length;
+    void b.send({ t: 'tile.kicked', key: card2.key, toolId: 'done-tool', by: 'human' });
+    await settle();
+    expect(b.log.slice(m2).filter((x) => x.t === 'tile.remove')).toMatchObject([{ key: card2.key, reason: 'kicked' }]);
   });
 
   it('Mute Switchboard → $0-only: стучатся только бесплатные', async () => {

@@ -59,7 +59,7 @@ export interface EngineDeps {
 }
 
 /** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
-interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean; badge?: string }
+interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean; target: { key?: string; toolId: string }; badge?: string }
 interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; dirty: boolean; exiting?: boolean; bot?: Promise<Bot | undefined>; voice?: Voice; talking?: boolean }
 
 const FRAME_MS = 1000 / 15;
@@ -252,7 +252,7 @@ export function startEngine(d: EngineDeps): () => void {
     ours.add(m.displayName);
     const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
     canvas.width = 640; canvas.height = 360;
-    const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false };
+    const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false, target: { toolId: m.toolId } };
     drawPrice(rec.ctx, m.displayName); // кадр есть уже при публикации камеры
     // лобби включает оператор: до его входа не стучимся
     const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
@@ -267,7 +267,7 @@ export function startEngine(d: EngineDeps): () => void {
         tools.set(m.toolId, { ...rec, bot });
         send({ t: 'lobby.admitted', toolId: m.toolId });
         send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
-        wire(bot, { toolId: m.toolId }, false, () => tools.delete(m.toolId));
+        wire(bot, tools.get(m.toolId)!.target, false, () => tools.delete(m.toolId));
       }, (err) => { knocking.delete(m.toolId); send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) }); }); // без by — сбой (ADR-0004)
   }
 
@@ -275,14 +275,22 @@ export function startEngine(d: EngineDeps): () => void {
     const t = tools.get(m.toolId);
     if (!t) return;
     t.key = m.key; t.bound = true;
+    t.target.key = m.key; // события привязанного бота несут и key, и toolId (wire читает target при отправке)
     rename(t);
     // участник ключа один (R-13): view-бот хост-плитки уступает место привязанному инструменту
     const e = entries.get(m.key);
     const view = e?.bot;
     if (e && view) {
-      e.bot = undefined; e.voice = undefined;
+      e.bot = undefined; e.voice = t.bot.voice; // голос и волна плитки — теперь у бота инструмента
       void view.then(async (bot) => { if (!bot) return; await bot.leave(); send({ t: 'bot.left', key: m.key, participantId: bot.participantId }); }).catch(() => undefined);
     }
+  }
+
+  // голос ключа: view-бот плитки, а у привязанной (view-бот ушёл) — бот инструмента
+  function voiceOf(key: string): Promise<Voice | undefined> | undefined {
+    const view = entries.get(key)?.bot;
+    if (view) return view.then((b) => b?.voice);
+    for (const t of tools.values()) if (t.bound && t.key === key) return Promise.resolve(t.bot.voice);
   }
 
   // имя участника = displayName плитки, к которой привязан бот; плитка может прийти позже bind
@@ -313,8 +321,8 @@ export function startEngine(d: EngineDeps): () => void {
     } else if (m.t === 'tool.bind') bind(m);
     else if (m.t === 'tool.status') toolStatus(m);
     else if (m.t === 'tool.leave') leaveTool(m.toolId, m.badge);
-    else if (m.t === 'speak') void entries.get(m.key)?.bot?.then((b) => b?.voice?.speak(m.audioUrl)).catch((err) => console.error('speak failed', m.key, err));
-    else if (m.t === 'speak.stop') void entries.get(m.key)?.bot?.then((b) => b?.voice?.stop());
+    else if (m.t === 'speak') void voiceOf(m.key)?.then((v) => v?.speak(m.audioUrl)).catch((err) => console.error('speak failed', m.key, err));
+    else if (m.t === 'speak.stop') void voiceOf(m.key)?.then((v) => v?.stop());
     else if (m.t === 'tile.upsert') upsert(m.tile);
     else if (m.t === 'tile.remove') remove(m.key);
     else if (m.t === 'tool.knock') knock(m);
