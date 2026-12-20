@@ -102,6 +102,8 @@ export function startEngine(d: EngineDeps): () => void {
   const getInit = (): Promise<Init> | undefined => prepared?.then(() => latest!);
   let ended = false;
   const polls = new Map<string, string[]>(); // открытые опросы: pollKey → варианты
+  const kickLeaves = new Set<ReturnType<typeof setTimeout>>(); // отложенные leave кикнутых: чистим на session.end/stop
+  const clearKickLeaves = (): void => { kickLeaves.forEach(clearTimeout); kickLeaves.clear(); };
   const ours = new Set<string>(); // имена наших ботов: не люди (SPEC §6.2)
   let frames = 0;
   let frameMs = 0; // самый долгий кадр за секунду
@@ -112,7 +114,7 @@ export function startEngine(d: EngineDeps): () => void {
 
   // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
-    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); setTimeout(() => void bot.leave().catch(() => undefined), KICK_LEAVE_MS); });
+    bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); const h = setTimeout(() => { kickLeaves.delete(h); void bot.leave().catch(() => undefined); }, KICK_LEAVE_MS); kickLeaves.add(h); });
     bot.onMuted((muted, by) => { trigger = performance.now(); if (muted) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted, by }); }); // Mute обрывает речь на полуслове (§6.4)
     bot.onChat?.((text, from, priv) => {
       if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
@@ -301,6 +303,7 @@ export function startEngine(d: EngineDeps): () => void {
     else if (m.t === 'chat.send') { for (const e of entries.values()) if (e.spec.role === 'operator') void e.bot?.then((b) => b?.say?.(m.text)); }
     else if (m.t === 'session.end') {
       ended = true;
+      clearKickLeaves();
       for (const k of [...entries.keys()]) remove(k);
       for (const t of tools.values()) void t.bot.leave();
       tools.clear();
@@ -349,5 +352,5 @@ export function startEngine(d: EngineDeps): () => void {
     frames = 0; frameMs = 0; lastEventToFrameMs = undefined;
   }, 1000);
 
-  return () => { stopped = true; clearTimeout(reconnect); clearInterval(frame); clearInterval(metrics); ws.close(); d.release?.(); };
+  return () => { stopped = true; clearTimeout(reconnect); clearInterval(frame); clearInterval(metrics); ws.close(); clearKickLeaves(); d.release?.(); };
 }
