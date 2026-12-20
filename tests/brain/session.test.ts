@@ -296,3 +296,28 @@ describe('привязанный и транзитные инструменты 
     expect(b.out.filter((m) => m.t === 'tool.leave')).toMatchObject([{ toolId: 't2' }]);
   });
 });
+
+describe('llmTokensLastAction на Switchboard', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('после запроса > 0 (usage провайдера), после Mute/Kick — 0', async () => {
+    const log: BrainToBody[] = [];
+    const fake = createFakeLlm();
+    const llm: typeof fake = { stream: (r) => { r.onUsage?.(100); return fake.stream(r); } }; // фейк провайдера отдаёт usage
+    const monid = createFakeMonid();
+    const s = brainFor(llm, monid).create((m) => log.push(m));
+    const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
+    const tokens = () => (log.filter((m) => m.t === 'tile.upsert' && m.tile.key === 'switchboard').at(-1) as
+      { tile: { props: { llmTokensLastAction: number } } }).tile.props.llmTokensLastAction;
+    void send({ t: 'chat.received', text: QUERY, from: 'human' });
+    await settle();
+    for (const k of log.filter((m) => m.t === 'tool.knock')) void send({ t: 'lobby.admitted', toolId: (k as { toolId: string }).toolId });
+    await settle();
+    expect(tokens()).toBeGreaterThan(0);
+    const toggle = log.find((m) => m.t === 'tile.upsert' && m.tile.kind === 'FilterToggle') as { tile: { key: string } };
+    void send({ t: 'tile.muted', key: toggle.tile.key, muted: true, by: 'human' });
+    await settle();
+    expect(tokens()).toBe(0);
+  });
+});

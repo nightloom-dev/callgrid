@@ -37,6 +37,8 @@ export interface SessionDeps {
   setZeroOnly?(on: boolean): void;
   /** Режим и траты для плитки Switchboard (monid/spend.board). */
   board?(): { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number };
+  /** Накопленные токены LLM сессии (plan, generate, лобби); «последнее действие» — разность от начала запроса. */
+  llmTokens?(): number;
   humanGoneMs?: number; // человек ушёл > 60 с
   maxRequests?: number; // 8
 }
@@ -85,11 +87,13 @@ export function createSession(d: SessionDeps) {
   const rows = new Map<string, BoardRow>();
   let ticker: string[] = [];
   let status = 'ready';
+  let tokensBase = 0; // llmTokens() на начало последнего действия; локальное действие (Mute/Kick/Poll) сдвигает его → 0
+  const local = (fn: () => void) => { fn(); tokensBase = d.llmTokens?.() ?? 0; board(); };
   const board = (next?: string) => {
     if (next !== undefined) status = next;
     send({ t: 'tile.upsert', tile: { key: SWITCHBOARD, kind: 'MonidSwitchboard', partial: false, order: 0,
       displayName: 'Monid Switchboard', role: 'operator',
-      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [...rows.values()], ticker, llmTokensLastAction: 0, status } } });
+      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [...rows.values()], ticker, llmTokensLastAction: (d.llmTokens?.() ?? 0) - tokensBase, status } } });
   };
   let ttsRows = 0;
   const trackTool = (m: Out) => {
@@ -137,6 +141,7 @@ export function createSession(d: SessionDeps) {
     }
     if (requests >= (d.maxRequests ?? 8)) return end('limit');
     requests++;
+    tokensBase = d.llmTokens?.() ?? 0;
     busy = true;
     state = 'planning';
     try {
@@ -215,14 +220,14 @@ export function createSession(d: SessionDeps) {
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'tile.muted':
           if (e.key === SWITCHBOARD) d.setZeroOnly?.(e.muted);
-          else if (e.key) { host.mute(e.key, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key }); }
+          else if (e.key) local(() => { host.mute(e.key!, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key! }); });
           break;
         case 'tile.kicked':
           if (e.toolId) await lobby.kick(e.toolId);
           else if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
-          else if (e.key) host.kick(e.key);
+          else if (e.key) local(() => host.kick(e.key!));
           break;
-        case 'poll.answered': host.answerPoll(e.pollKey, e.option); break;
+        case 'poll.answered': local(() => host.answerPoll(e.pollKey, e.option)); break;
       }
     },
   };

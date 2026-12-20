@@ -9,6 +9,8 @@ interface LlmRequest {
   /** JSON Schema для structured outputs (`output_config.format`) */
   schema?: object;
   maxTokens?: number;
+  /** Токены запроса (вход+выход) по завершении стрима; фейки не зовут. */
+  onUsage?(tokens: number): void;
 }
 
 export interface LlmProvider {
@@ -24,7 +26,7 @@ const thinkingFor = (model: string) => (model.includes('sonnet') ? { type: 'betw
 export function anthropicProvider(apiKey: string): LlmProvider {
   const client = new Anthropic({ apiKey });
   return {
-    async *stream({ system, user, model = MODEL_FAST, schema, maxTokens = 1000 }) {
+    async *stream({ system, user, model = MODEL_FAST, schema, maxTokens = 1000, onUsage }) {
       const params = {
         model,
         max_tokens: maxTokens,
@@ -38,6 +40,7 @@ export function anthropicProvider(apiKey: string): LlmProvider {
       for await (const ev of events) {
         if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') yield ev.delta.text;
       }
+      if (onUsage) { const u = (await events.finalMessage()).usage; onUsage(u.input_tokens + u.output_tokens); }
     },
   };
 }
