@@ -137,7 +137,7 @@ describe('жизненный цикл', () => {
     await settle();
     void b.send({ t: 'lobby.admitted', toolId: b.of('tool.knock')[0]!.toolId });
     void b.send(chatEv('Сравни Sony XM4 и Bose 700'));
-    expect(b.of('chat.send').some((m) => m.text.startsWith('В очереди'))).toBe(true);
+    expect(b.of('chat.send').some((m) => m.text.startsWith('Queued'))).toBe(true);
     const n = b.of('tool.knock').length;
     await vi.advanceTimersByTimeAsync(20_000);
     expect(b.of('tool.knock').length).toBeGreaterThan(n); // второй запрос дошёл до стуков

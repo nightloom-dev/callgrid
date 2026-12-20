@@ -56,11 +56,11 @@ it('MAX_PROMPTS_PER_SESSION из env: лишний запрос → session.end 
   expect(b.log.some((m) => m.t === 'session.end' && m.reason === 'limit')).toBe(true);
 });
 
-it('MAX_LLM_CALLS_PER_SESSION=0: вызов LLM не делается, чат «Не получилось»', async () => {
+it('MAX_LLM_CALLS_PER_SESSION=0: вызов LLM не делается, чат «Something went wrong»', async () => {
   const b = body({ MAX_LLM_CALLS_PER_SESSION: '0' });
   void b.send(chat(QUERY));
   await vi.advanceTimersByTimeAsync(500);
-  expect(b.log.some((m) => m.t === 'chat.send' && m.text.includes('Не получилось'))).toBe(true);
+  expect(b.log.some((m) => m.t === 'chat.send' && m.text.includes('Something went wrong'))).toBe(true);
   expect(b.log.some((m) => m.t === 'tool.knock')).toBe(false);
 });
 
