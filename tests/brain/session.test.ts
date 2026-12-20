@@ -34,7 +34,9 @@ describe('сессия на записях', () => {
     const knock = b.of('tool.knock');
     expect(knock.length).toBeGreaterThan(0);
     expect(knock[0]!.priceUsd).toBeGreaterThanOrEqual(0);
-    expect(b.tiles()).toHaveLength(0); // стрим ждёт Admit
+    expect(b.tiles().filter((t) => t.key !== 'switchboard')).toHaveLength(0); // стрим ждёт Admit
+    const status = () => (b.tiles().filter((t) => t.key === 'switchboard').at(-1)!.props as { status: string }).status;
+    expect(status()).toMatch(/tools waiting in the lobby/);
 
     for (const k of knock) void b.send({ t: 'lobby.admitted', toolId: k.toolId }); // впускаем всех: opinions-наборы нужны Mute
     await settle();
@@ -44,6 +46,8 @@ describe('сессия на записях', () => {
 
     expect(b.of('tool.bind').length).toBeGreaterThan(0); // хост-плитка Query впустила инструмент
     const board = b.tiles().filter((t) => t.key === 'switchboard');
+    expect(status()).toBe('ready'); // конец запроса
+    expect(board.some((t) => (t.props as { status: string }).status === 'streaming UI…')).toBe(true);
     expect(board.length).toBeGreaterThan(0); // onTicker → props Switchboard
     expect((board.at(-1)!.props as { ticker: string[] }).ticker.length).toBeLessThanOrEqual(3);
 

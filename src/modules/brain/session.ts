@@ -81,10 +81,16 @@ export function createSession(d: SessionDeps) {
   const tryBind = () => {
     for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) unbound.delete(id);
   };
-  const host = d.makeHost({
-    onTicker: (lines) => send({ t: 'tile.upsert', tile: { key: SWITCHBOARD, kind: 'MonidSwitchboard', partial: false, order: 0,
+  let ticker: string[] = [];
+  let status = 'ready';
+  const board = (next?: string) => {
+    if (next !== undefined) status = next;
+    send({ t: 'tile.upsert', tile: { key: SWITCHBOARD, kind: 'MonidSwitchboard', partial: false, order: 0,
       displayName: 'Monid Switchboard', role: 'operator',
-      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [], ticker: lines.slice(-3), llmTokensLastAction: 0, status: 'ready' } } }),
+      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [], ticker, llmTokensLastAction: 0, status } } });
+  };
+  const host = d.makeHost({
+    onTicker: (lines) => { ticker = lines.slice(-3); board(); },
     emit(m) {
       emit(m);
       if (m.t === 'tile.remove') names.delete(m.key);
@@ -123,6 +129,7 @@ export function createSession(d: SessionDeps) {
       const patch = plan.mode === 'patch';
       if (!patch) { host.newProgram(); needs.clear(); spoken.clear(); }
       state = 'knocking';
+      board(`${plan.needs.length} tools waiting in the lobby`);
       const first = new Promise<void>((r) => { admitted = r; });
       const settled = plan.needs.map((n) => {
         const p = lobby.need(n.capability, n.args, n.discover).catch(() => null);
@@ -134,6 +141,7 @@ export function createSession(d: SessionDeps) {
       clearTimeout(timer);
       if (ended()) return;
       state = 'generating';
+      board('streaming UI…');
       if (patch) host.beginPatch();
       try {
         for await (const c of d.generate({ query, plan, program: host.program, patch })) { if (dead) break; host.push(c); }
@@ -142,7 +150,7 @@ export function createSession(d: SessionDeps) {
       chat('Не получилось, попробуйте ещё раз');
     } finally {
       busy = false;
-      if (!ended()) state = 'live';
+      if (!ended()) { state = 'live'; board('ready'); }
       const q = queued;
       queued = undefined;
       if (q) void chatReceived(q);
