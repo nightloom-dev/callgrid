@@ -9,7 +9,6 @@ export type Synth = (text: string, signal?: AbortSignal) =>
 
 export type Speak = { type: 'speak'; key: string; audioUrl: string; text: string; durationMs: number };
 export type Subtitle = { type: 'subtitle'; key: string; text: string };
-export type Stop = { type: 'speak.stop'; key: string };
 type Clip = { bytes: Buffer; mime: string; durationMs: number };
 
 const MAX_TEXT = 60, SHORT_TEXT = 50, MAX_MS = 3500;
@@ -20,7 +19,7 @@ export function durationMs(b: Buffer): number {
   return Math.round((b.length * 8) / 128); // ponytail: 128 kbps вместо разбора кадров mp3
 }
 
-export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { label: string; costUsd: number }) => void }) {
+export function createVoice(o: { synth: Synth; onCost?: (c: { label: string; costUsd: number }) => void }) {
   const clips = new Map<string, Clip>(); // id → аудио (раздаёт /api/audio/<id>)
   const byText = new Map<string, string>(); // текст → id (кэш повторов)
 
@@ -41,10 +40,9 @@ export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { lab
   };
 
   return {
-    /** `$0-only` или сбой TTS → субтитр без звука. Слишком длинное аудио → 50 символов и один повтор. */
+    /** Сбой TTS → субтитр без звука. Слишком длинное аудио → 50 символов и один повтор. */
     async speak(key: string, speech: string): Promise<Speak | Subtitle> {
       const sub: Subtitle = { type: 'subtitle', key, text: speech };
-      if (!o.paid) return sub;
       let text = speech.slice(0, MAX_TEXT);
       try {
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -61,8 +59,6 @@ export function createVoice(o: { synth: Synth; paid: boolean; onCost?: (c: { lab
       } catch { /* TTS не критичен: субтитр */ }
       return sub;
     },
-    /** Mute / speak.stop: движок делает source.stop(); сервер шлёт сообщение. */
-    stop: (key: string): Stop => ({ type: 'speak.stop', key }),
     /** GET /api/audio/:id */
     audio: (id: string) => clips.get(id),
   };

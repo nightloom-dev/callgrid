@@ -30,7 +30,7 @@ export function createDaily(now: () => number = Date.now) {
 export type Daily = ReturnType<typeof createDaily>;
 
 export function createSpend(limits: Limits, daily: Daily) {
-  let spent = 0, held = 0, muted = false, prompts = 0, llm = 0;
+  let spent = 0, held = 0, muted = false, llm = 0;
   const dailyHit = () => daily.usd() + daily.held() >= limits.globalDailyCapUsd;
   const mode = (): 'paid' | '$0-only' => (muted || dailyHit() ? '$0-only' : 'paid');
   return {
@@ -46,8 +46,6 @@ export function createSpend(limits: Limits, daily: Daily) {
     hold(est: number) { held += est; daily.hold(est); },
     /** После run: снять холд, учесть фактический cost.value. */
     settle(est: number, cost: number) { const r = Math.min(est, held); held -= r; daily.release(r); spent += cost; daily.addUsd(cost); },
-    /** Новая подсказка в чате; false → «session limit». */
-    prompt: () => prompts < limits.maxPrompts && (prompts++, true),
     /** Перед вызовом LLM; false → вызов не делаем. */
     llmCall(): boolean {
       if (llm >= limits.maxLlmCalls || daily.llm() >= limits.globalDailyLlmCalls) return false;
