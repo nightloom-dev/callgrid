@@ -2,8 +2,8 @@
 // robot-модератор (robot.html), журнал WS движка. Нужны: `npm run jitsi:dev` (секрет JWT — .jitsi-dev/.env или
 // $JWT_APP_SECRET), `npm run build`, $JITSI_URL.
 /* eslint-disable @typescript-eslint/no-explicit-any -- window.robot живёт в странице robot.html (как в robot.ts) */
-import { expect, test, type Browser, type Page } from '@playwright/test';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 
@@ -24,39 +24,51 @@ const freePort = () => new Promise<number>((ok) => {
   const s = createServer().listen(0, () => { const { port } = s.address() as { port: number }; s.close(() => ok(port)); });
 });
 
+/** Сервер `src/main.ts` на свободном порту (от ОС: не сталкиваются воркеры и параллельные прогоны); ждёт строку `ready` в stdout. */
+function boot(args: string[], env: Record<string, string>, ready: RegExp) {
+  let server: ChildProcess | undefined;
+  return {
+    async start() {
+      const port = await freePort();
+      let out = '';
+      server = spawn(process.execPath, ['src/main.ts', ...args], {
+        env: { ...process.env, ...env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      const match = await new Promise<RegExpExecArray>((ok, fail) => {
+        const t = setTimeout(() => fail(new Error(`сервер не напечатал ссылки: ${out}`)), 15_000);
+        server!.stdout!.on('data', (b: Buffer) => {
+          out += b.toString();
+          const m = ready.exec(out);
+          if (m) { clearTimeout(t); ok(m); }
+        });
+      });
+      return { port, match, out: () => out, pid: server.pid! };
+    },
+    // ждём выхода: следующий describe того же файла берёт тот же порт
+    async stop(sig: NodeJS.Signals = 'SIGTERM') { if (server?.kill(sig)) await new Promise((r) => server!.once('exit', r)); },
+  };
+}
+
 /** `monid` — флаг фейка Monid (`--fake-monid=<сценарий>`); `llm: false` — живой LLM; `env` — доп. переменные сервера (лимиты §5.4). */
 export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?: string; llm?: boolean; env?: Record<string, string> } = {}) {
   test.describe.configure({ mode: 'serial' });
   test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
-  let port = 0; // свободный порт от ОС: не сталкиваются ни воркеры Playwright, ни параллельные прогоны
-  let server: ChildProcess | undefined;
-  let out = ''; // stdout сервера: ссылки и строки «fake-llm: stream» (по одной на вызов LLM)
+  const run = boot(llm ? ['--fake-llm', monid] : [monid], env, /engine: (\S+)[\s\S]*human: +(\S+)/);
   let links: { engine: string; room: string; jwt: string };
-
+  let port = 0;
+  let out = () => '';
   test.beforeAll(async () => {
-    port = await freePort();
-    server = spawn(process.execPath, ['src/main.ts', ...(llm ? ['--fake-llm'] : []), monid], {
-      env: { ...process.env, ...env, PORT: String(port), JITSI_URL: JITSI, JWT_APP_SECRET: secret() },
-      stdio: ['ignore', 'pipe', 'inherit'],
-    });
-    links = await new Promise((ok, fail) => {
-      const t = setTimeout(() => fail(new Error(`сервер не напечатал ссылки: ${out}`)), 15_000);
-      server!.stdout!.on('data', (b: Buffer) => {
-        out += b.toString();
-        const engine = /engine: (\S+)/.exec(out)?.[1];
-        const human = /human: +(\S+)/.exec(out)?.[1];
-        if (!engine || !human) return;
-        clearTimeout(t);
-        const u = new URL(human);
-        ok({ engine, room: u.pathname.slice(1), jwt: u.searchParams.get('jwt') ?? '' });
-      });
-    });
+    const b = await run.start();
+    port = b.port; out = b.out;
+    const [, engine, human] = b.match;
+    const u = new URL(human!);
+    links = { engine: engine!, room: u.pathname.slice(1), jwt: u.searchParams.get('jwt') ?? '' };
   });
-  // ждём выхода: следующий describe того же файла берёт тот же порт
-  test.afterAll(async () => { if (server?.kill()) await new Promise((r) => server!.once('exit', r)); });
+  test.afterAll(() => run.stop());
 
   return {
-    llmCalls: () => out.split('fake-llm: stream').length - 1,
+    llmCalls: () => out().split('fake-llm: stream').length - 1,
     /** Движок вошёл оператором, robot — модератором в той же комнате; `wire` пополняется до конца теста. */
     async open(browser: Browser, robotInit?: () => void): Promise<{ engine: Page; robot: Page; wire: Wire[] }> {
       const debug = !!process.env.E2E_DEBUG;
@@ -109,3 +121,54 @@ export const streamEnd = (m: Wire) => ticker(m)?.length === 1 && /^verdict = /.t
 /** Кадры плиток движка: key → dataURL canvas. */
 export const frames = (p: Page) => p.evaluate(() =>
   Object.fromEntries([...document.querySelectorAll('canvas')].map((c) => [(c as HTMLCanvasElement).dataset.key, (c as HTMLCanvasElement).toDataURL()])));
+
+/** Лаунчер (ENGINE_MODE=chromium, SPEC §6.5): движок поднимает сам сервер. Сигнатура — как у stand(); `env` — MAX_SESSIONS, SESSION_TTL_S… */
+export function launcherStand(env: Record<string, string> = {}) {
+  test.describe.configure({ mode: 'serial' });
+  test.skip(!JITSI, 'нет $JITSI_URL (локальный Jitsi: npm run jitsi:dev)');
+  const run = boot(['--fake-llm', '--fake-monid'], { ...env, ENGINE_MODE: 'chromium' }, /launcher: (\S+)/);
+  let b!: Awaited<ReturnType<typeof run.start>>;
+  let humans!: Browser; // «чистый браузер» судьи; фича LNA (Chrome ≥ 14x) режет ws://localhost со страницы, отданной через route.fulfill
+  test.beforeAll(async () => {
+    b = await run.start();
+    humans = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] });
+  });
+  /** Chromium движка — прямой потомок сервера (для «падения движка»). */
+  const enginePids = () => execFileSync('ps', ['-o', 'pid=,args=', '--ppid', String(b.pid)], { encoding: 'utf8' }).split('\n')
+    .filter((l) => /chrom/i.test(l) && !l.includes('--type=')).map((l) => Number(l.trim().split(/\s+/)[0]));
+  // Playwright в сервере ловит SIGTERM и зависает с открытыми контекстами: Chromium и сервер добиваем SIGKILL
+  test.afterAll(async () => { await humans.close(); for (const p of enginePids()) try { process.kill(p, 'SIGKILL'); } catch { /* уже нет */ } await run.stop('SIGKILL'); });
+  return {
+    url: () => b.match[1]!,
+    enginePids,
+    /** Чистый контекст → `/` → клик «Start my call»; `t0` — момент клика, `url` — ссылка Jitsi (комната и jwt). */
+    async click(): Promise<{ page: Page; t0: number; url: Promise<string> }> {
+      const ctx = await humans.newContext({ serviceWorkers: 'block' });
+      // локальный стенд: PUBLIC_URL=http://localhost:8000 даёт конфиг в HTML комнаты `wss://http://…` — чиним схему, на VM (https) правка не нужна
+      await ctx.route((u) => u.pathname.startsWith('/cg-'), async (r) => {
+        const res = await r.fetch();
+        await r.fulfill({ response: res, body: (await res.text()).replace('wss://http://', 'ws://').replace('https://http://', 'http://') });
+      });
+      const page = await ctx.newPage();
+      await page.goto(b.match[1]!);
+      // Jitsi вырезает jwt из адреса сразу после загрузки: ссылку берём из запроса страницы комнаты
+      const url = page.waitForRequest((r) => new URL(r.url()).pathname.startsWith('/cg-')).then((r) => r.url());
+      const t0 = Date.now();
+      await page.getByRole('button', { name: 'Start my call' }).click();
+      return { page, t0, url };
+    },
+    /** robot-модератор в комнате человека (JWT и комната — из ссылки человека). */
+    async robot(browser: Browser, humanUrl: string): Promise<Page> {
+      const u = new URL(humanUrl);
+      const robot = await (await browser.newContext()).newPage();
+      await robot.goto(`http://localhost:${b.port}/robot.html`);
+      await robot.waitForFunction(() => (window as any).robot);
+      await robot.evaluate((a) => (window as any).robot.start(a),
+        { libUrl: `${JITSI}/libs/lib-jitsi-meet.min.js`, room: u.pathname.slice(1), jwt: u.searchParams.get('jwt') ?? '', name: 'Human' });
+      return robot;
+    },
+  };
+}
+
+/** Человек уже в конференции Jitsi (страница `/<room>`): без prejoin, `APP.conference` присоединён. */
+export const inRoom = (p: Page) => p.evaluate(() => !!(window as any).APP?.conference?.isJoined?.()).catch(() => false);
