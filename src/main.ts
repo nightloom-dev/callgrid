@@ -78,7 +78,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   const { create, audio } = brainFor(llm, monidFromEnv(argv, env), env);
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
-  const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
+  const auth = createJitsiAuth({ appId: env.JWT_APP_ID || 'callgrid', secret: env.JWT_APP_SECRET || 'change-me', domain });
   const maxSessions = Number(env.MAX_SESSIONS || 2);
   const sessions = createSessions({
     makeBrain: (emit) => create(emit), send: (id, m) => hub().send(id, m),
