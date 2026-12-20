@@ -48,8 +48,12 @@ Env для bd (`BEADS_ACTOR`, пользователь Dolt) ставит `longh
    протухшие claim возвращаются в очередь). Что осталось в «Сейчас» — разобрать до новой работы.
 3. **Задачи только в bd.** Брать только `bd update <id> --claim`, только с меткой `machine:<своя>`.
    Ветка — всегда от свежего `origin/main`.
-4. **Done** = verify зелёный на этот коммит + approve ревьюера. `verify = "ci"` (по умолчанию): воркер
-   гоняет `verify --fast` и пушит, полный verify — CI на SHA; `"local"` — полный локально (CI не стартует).
+4. **Done** = verify зелёный на этот коммит + approve ревьюера. `verify = "ci"` (по умолчанию): вне CI
+   `scripts/verify` на любой ветке — набор `--fast`, полный — CI на SHA (push, `scripts/hydrate ci`); e2e
+   (Playwright) и `verify --local` агенту запрещает хук (`[heavy]`). `"local"` — полный локально (CI не стартует).
+   Живые e2e (`e2e/live`) — workflow `live`: `gh workflow run live -f ref=<ветка> -f spec=e2e/live/<файл>`
+   (ветка запушена), через ~10 с `gh run watch "$(gh run list -w live -L 1 --json databaseId -q '.[0].databaseId')"
+   --exit-status` (фоном, Bash `run_in_background`); упавшее — `gh run view <id> --log-failed`.
    Мержит и закрывает `scripts/land <id>`. Слово агента «готово» ничего не закрывает.
 5. **Архитектура только через ADR.** Воркер решений не принимает: создаёт задачу `decision` и стоп.
    Новая зависимость, смена контракта, новый инвариант = ADR.

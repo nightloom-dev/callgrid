@@ -71,6 +71,15 @@ verify = "ci"         # ci: воркер — verify --fast и push, полный
 neighbor_timeout = 4  # ч: сосед молчит дольше — вопрос уходит людям (to:human)
 contracts = ["src/contracts/"]  # правка — только с peer_approve соседа (scripts/land)
 
+# Тяжёлое — только в CI (при verify = "ci"): хук guard отказывает Bash-командам Claude вне CI ($CI пуст), если
+# команда или тело npm-скрипта, который она запускает (`npm test`, `npm run e2e`), совпала с шаблоном из `deny`
+# (регэксп Python; текст в кавычках не считается). `scripts/verify --local` Claude запрещён всегда. Человек в
+# своём терминале запускает что угодно.
+[heavy]
+deny = ['playwright\s+(--\s+)?test\b']  # `npx playwright test`, `npm run e2e`, `npm run e2e:live`
+# Живые e2e — workflow live (.github/workflows/live.yml); serial = 'e2e/live' вернёт их сюда с `--workers=1`.
+hint = "gh workflow run live -f ref=<ветка> -f spec=e2e/live/<файл>"
+
 # Лимиты доков в символах сверх встроенных (AGENTS.md 12000, модули 8000, ADR 4000, ...).
 # Красный — только если ветка раздувает файл сверх лимита.
 [limits]

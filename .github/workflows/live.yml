@@ -1,0 +1,68 @@
+name: live
+# Живые e2e (e2e/live): стенд Jitsi в docker (deploy/jitsi-dev.sh), сервер, Chromium — здесь, а не на машине
+# лида. Только руками (workflow_dispatch, без pull_request): секреты не уходят в PR из форков.
+# Лид: `gh workflow run live -f ref=<ветка> -f spec=e2e/live/<файл>` (ветка запушена), затем
+# `gh run watch <id> --exit-status`; лог упавших — `gh run view <id> --log-failed`.
+# По умолчанию --fake-llm --fake-monid, ключи не нужны. live_llm / live_monid — живые API на секретах репо
+# ANTHROPIC_API_KEY / MONID_API_KEY (Settings → Secrets and variables → Actions); Monid тратит до cap сессии.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ветка или SHA
+        default: main
+      spec:
+        description: Файлы e2e/live через пробел (пусто — все)
+        default: e2e/live
+      live_llm:
+        description: Живой LLM (E2E_LIVE_LLM, секрет ANTHROPIC_API_KEY)
+        type: boolean
+        default: false
+      live_monid:
+        description: Живой Monid (E2E_LIVE_MONID, секрет MONID_API_KEY; тратит деньги)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Одна живая сессия за раз (общие ключи и бюджет API); идущий прогон не отменяется.
+concurrency: live
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DO_NOT_TRACK: '1' # телеметрия lang-core (CONFLICTS R-25)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Jitsi (docker-jitsi-meet, секрет JWT генерирует скрипт)
+        run: |
+          npm run -s jitsi:dev
+          timeout 300 bash -c 'until curl -sf -o /dev/null http://localhost:8000; do sleep 5; done'
+      - run: npm run -s build
+      - name: e2e/live
+        # spec — через env, не подстановкой в скрипт
+        run: npx playwright test ${SPEC:-e2e/live} --workers=1 --reporter=line
+        env:
+          SPEC: ${{ inputs.spec }}
+          JITSI_URL: http://localhost:8000
+          E2E_LIVE_LLM: ${{ inputs.live_llm && '1' || '' }}
+          E2E_LIVE_MONID: ${{ inputs.live_monid && '1' || '' }}
+          ANTHROPIC_API_KEY: ${{ inputs.live_llm && secrets.ANTHROPIC_API_KEY || '' }}
+          MONID_API_KEY: ${{ inputs.live_monid && secrets.MONID_API_KEY || '' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live
+          path: test-results/
+          if-no-files-found: ignore
