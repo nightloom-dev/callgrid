@@ -64,8 +64,7 @@ ADR-0008: приватное «on» плитке в `wire` → `bot.unmute?.()` 
 Kick: leave кикнутого бота идёт сразу после кадра с ответом brain (`afterFrame`), запасной срок `KICK_LEAVE_MS` = 2 с
 (AC-8); `session.end`/`stop` снимают отложенные leave.
 Хост-плитка: `newEntry` заводит view-бота на любую плитку role≠tool; на `tool.bind` view-бот ключа уходит, плитку
-рисует tool-бот (участник на ключ один, kqg.55; «транзитных ≤ 1» держит brain). Но `speak`/`speak.stop` ищут бота в
-`entries` по ключу (ушедший view-бот), а события tool-бота несут только `toolId`: голос, Mute, Kick и «on» привязанной
-плитки теряются — callgrid-hzf.26 (P1).
+рисует tool-бот (участник на ключ один, kqg.55; «транзитных ≤ 1» держит brain). Tool-бот несёт `key` и `toolId`:
+`speak`/`speak.stop`, Mute, Kick и «on» привязанной плитки идут ему (hzf.26).
 ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false` (tiles — с 0fi.61). Фолбэка `generic.ts` нет:
 без рендерера плитка не рисуется (callgrid-kqg.53).

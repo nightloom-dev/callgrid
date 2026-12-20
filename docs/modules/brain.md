@@ -35,8 +35,7 @@
 ## Заметки для воркера
 
 - TTL и конец сессии ведёт `server/sessions.ts` (0fi.64); `onEnd` убран.
-- Привязанный инструмент шлёт события с `toolId` без `key`: Mute/Kick хост-плитки и голос после bind теряются
-  (callgrid-hzf.26).
+- Привязанный инструмент шлёт события с `key` и `toolId` (hzf.26): Mute/Kick хост-плитки и голос после bind работают.
 - Плитку оператора Switchboard (строки из `tool.*` лобби, ticker, `status` по состоянию запроса) шлёт brain:
   начальную — на `connected()` (сразу после session.init; от неё движок шлёт engine.ready), повторно на `engine.ready`. `session.init` — server/bootstrap. `llmTokensLastAction` — `SessionDeps.llmTokens`
   (разность от начала запроса, Mute/Kick/Poll → 0). Строка TTS в ledger — `session.ledger` из `onCost` (kqg.57).
