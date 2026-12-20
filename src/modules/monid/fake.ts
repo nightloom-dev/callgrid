@@ -75,5 +75,6 @@ export function monidFromEnv(argv: string[], env: Record<string, string | undefi
     return createFakeMonid(sc as FakeScenario | undefined);
   }
   if (!env.MONID_API_KEY) throw new Error('MONID_API_KEY не задан');
-  return createMonid({ apiKey: env.MONID_API_KEY });
+  const t = Number(env.RUN_TIMEOUT_MS);
+  return createMonid({ apiKey: env.MONID_API_KEY, runTimeoutMs: Number.isInteger(t) && t > 0 ? t : undefined }); // SPEC §9: по умолчанию 8 с
 }

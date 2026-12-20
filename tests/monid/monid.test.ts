@@ -152,4 +152,24 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
     expect(await p).toMatchObject({ state: 'timeout', costUsd: 0 });
     expect(f.mock.calls.some(([u]) => String(u).endsWith('/runs/r2/stop'))).toBe(true);
   });
+  it('RUN_TIMEOUT_MS из env: 12000 — run 10 с не timeout; без env — timeout на 8 с', async () => {
+    let t0 = Date.now();
+    const f = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return res(202, { runId: 'r3', status: 'RUNNING' });
+      return Date.now() - t0 >= 10_000 ? res(200, fx('run-reddit-search')) : res(200, { runId: 'r3', status: 'RUNNING' });
+    });
+    vi.stubGlobal('fetch', f);
+    try {
+      t0 = Date.now();
+      const withEnv = monidFromEnv([], { MONID_API_KEY: 'k', RUN_TIMEOUT_MS: '12000' }).run(runArgs);
+      await vi.advanceTimersByTimeAsync(10_500);
+      expect(await withEnv).toMatchObject({ state: 'ok' });
+      for (const bad of [undefined, '', 'abc', '-5']) {
+        t0 = Date.now();
+        const p = monidFromEnv([], { MONID_API_KEY: 'k', RUN_TIMEOUT_MS: bad }).run(runArgs);
+        await vi.advanceTimersByTimeAsync(8_100);
+        expect(await p).toMatchObject({ state: 'timeout' });
+      }
+    } finally { vi.unstubAllGlobals(); }
+  });
 });
