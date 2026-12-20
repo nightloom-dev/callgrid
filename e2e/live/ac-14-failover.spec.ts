@@ -69,7 +69,7 @@ test('AC-14: инструмент уходит с бейджем фактиче�
 
 
 test.describe('empty', () => {
-const live = stand('--fake-monid=empty');
+const live = stand({ monid: '--fake-monid=empty' });
 
 test('AC-14: пустой ответ — «$0.00 · empty», альтернатива стучится ≤ 2 с, после Admit хост-плитка с данными', async ({ browser }) => {
   test.setTimeout(120_000);
@@ -93,7 +93,7 @@ test('AC-14: пустой ответ — «$0.00 · empty», альтернат�
 });
 
 test.describe('slow', () => {
-const live = stand('--fake-monid=slow');
+const live = stand({ monid: '--fake-monid=slow' });
 
 test('AC-14: Kick работающего инструмента — «$0.00 · kicked» (stop не тарифицируется), альтернатива стучится', async ({ browser }) => {
   test.setTimeout(120_000);
@@ -110,7 +110,7 @@ test('AC-14: Kick работающего инструмента — «$0.00 · k
 });
 
 test.describe('timeout', () => {
-const live = stand('--fake-monid=timeout');
+const live = stand({ monid: '--fake-monid=timeout' });
 
 test('AC-14: таймаут — «$0.00 · timed out», альтернатива стучится ≤ 2 с', async ({ browser }) => {
   test.setTimeout(120_000);
