@@ -1,18 +1,18 @@
-// Архитектурные границы. Имена правил — это check: depcruise:<имя> в INVARIANTS.md.
-// Новое правило = ADR + строка в INVARIANTS.md.
+// Architecture boundaries. Rule names are the check: depcruise:<name> entries in INVARIANTS.md.
+// A new rule = an ADR + a line in INVARIANTS.md.
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
     {
       name: 'no-cross-module',
-      comment: 'Модуль импортирует другие модули только через src/contracts',
+      comment: 'A module imports other modules only through src/contracts',
       severity: 'error',
       from: { path: '^src/modules/([^/]+)/' },
       to: { path: '^src/modules/', pathNot: '^src/modules/$1/' },
     },
     {
       name: 'contracts-are-leaves',
-      comment: 'Контракты не зависят от модулей',
+      comment: 'Contracts do not depend on modules',
       severity: 'error',
       from: { path: '^src/contracts/' },
       to: { path: '^src/modules/' },
@@ -25,7 +25,7 @@ module.exports = {
     },
     {
       name: 'no-test-imports-in-src',
-      comment: 'Прод-код не импортирует тесты',
+      comment: 'Production code does not import tests',
       severity: 'error',
       from: { path: '^src/' },
       to: { path: '^(tests|e2e)/' },
@@ -41,7 +41,7 @@ module.exports = {
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
-    // package.json "exports" (subpaths вроде @openuidev/lang-core/runtime)
+    // package.json "exports" (subpaths such as @openuidev/lang-core/runtime)
     enhancedResolveOptions: {
       exportsFields: ['exports'],
       conditionNames: ['import', 'require', 'node', 'default', 'types'],

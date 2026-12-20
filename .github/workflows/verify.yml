@@ -1,8 +1,8 @@
 name: verify
-# Полный verify — здесь, на каждый push любой ветки: воркер пушит ветку после `verify --fast`,
-# ревьюер и scripts/land берут результат по SHA (`scripts/hydrate ci`). Проверка "verify" нужна для main.
-# merge_group: очередь мержа GitHub гоняет verify на main + PR из очереди (ветки gh-readonly-queue/…; push их
-# не гоняет второй раз). Группы очереди не отменяются: отмена = красная проверка = PR выпадает из очереди.
+# Full verify runs here, on every push of any branch: the worker pushes the branch after `verify --fast`,
+# the reviewer and scripts/land read the result by SHA (`scripts/hydrate ci`). The "verify" check is required for main.
+# merge_group: the GitHub merge queue runs verify on main + the queued PR (gh-readonly-queue/… branches; push does not
+# run them a second time). Queue groups are not cancelled: a cancel = a red check = the PR drops out of the queue.
 on:
   push:
     branches-ignore: ['gh-readonly-queue/**']
@@ -15,7 +15,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     env:
-      DO_NOT_TRACK: '1' # телеметрия lang-core (CONFLICTS R-25)
+      DO_NOT_TRACK: '1' # lang-core telemetry (CONFLICTS R-25)
       LONGHAUL_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
@@ -26,10 +26,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: gitleaks (секреты в коммитах ветки)
+      - name: gitleaks (secrets in the branch commits)
         run: |
           mkdir -p ~/.local/bin && echo ~/.local/bin >> "$GITHUB_PATH"
-          # версия и sha256 закреплены: архив сверяется с хэшем из релиза v8.30.1
+          # version and sha256 are pinned: the archive is checked against the hash from release v8.30.1
           curl -sSfL -o /tmp/gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tgz' | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C ~/.local/bin gitleaks

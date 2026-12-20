@@ -1,4 +1,4 @@
-# Приложение рядом с Jitsi. Ключи — из /opt/callgrid/app.env, в образ не попадают.
+# The app next to Jitsi. Keys come from /opt/callgrid/app.env and never go into the image.
 services:
   app:
     build:
@@ -9,9 +9,9 @@ services:
       meet.jitsi:
         aliases: [callgrid-app]
     restart: unless-stopped
-    shm_size: 1gb # Chromium падает на 64 МБ /dev/shm
+    shm_size: 1gb # Chromium crashes with a 64 MB /dev/shm
 
 networks:
   meet.jitsi:
     external: true
-    name: jitsi_meet.jitsi # сеть compose Jitsi: проект = каталог /opt/callgrid/jitsi
+    name: jitsi_meet.jitsi # Jitsi compose network: project = directory /opt/callgrid/jitsi

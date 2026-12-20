@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Прод на новой Ubuntu 22.04/24.04 VM (запускает человек, от root). Идемпотентен: повторный запуск ничего не ломает.
+# Production on a fresh Ubuntu 22.04/24.04 VM (run by a human, as root). Idempotent: a rerun breaks nothing.
 #   sudo DOMAIN=cg.example.com LE_EMAIL=me@example.com bash deploy/vm/setup.sh [up|smoke|down]
-# Что делает: docker, стоковый docker-jitsi-meet (JWT, гости, лобби, Let's Encrypt), приложение (Node 24 + Chromium), smoke.
-# Нужны: DNS A-запись DOMAIN -> IP этой VM, открытые 80/tcp (выпуск сертификата), 443/tcp, 10000/udp.
+# What it does: docker, stock docker-jitsi-meet (JWT, guests, lobby, Let's Encrypt), the app (Node 24 + Chromium), smoke test.
+# Needs: a DNS A record DOMAIN -> this VM's IP, open 80/tcp (certificate issuance), 443/tcp, 10000/udp.
 set -euo pipefail
 
-JITSI_TAG=stable-11509-2 # синхронно с deploy/jitsi/.env.example и deploy/jitsi-dev.sh
+JITSI_TAG=stable-11509-2 # keep in sync with deploy/jitsi/.env.example and deploy/jitsi-dev.sh
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 BASE=${BASE:-/opt/callgrid}
 JDIR=$BASE/jitsi
 APPENV=$BASE/app.env
 
 log() { printf '[setup] %s\n' "$*"; }
-die() { printf '[setup] ОШИБКА: %s\n' "$*" >&2; exit 1; }
+die() { printf '[setup] ERROR: %s\n' "$*" >&2; exit 1; }
 
-# Заменить/добавить KEY=VAL в файле (значения без перевода строки).
+# Replace/add KEY=VAL in a file (values without newlines).
 setkv() { # file key val
   sed -i "/^#\? *$2=/d" "$1"
   printf '%s=%s\n' "$2" "$3" >>"$1"
@@ -22,29 +22,29 @@ setkv() { # file key val
 getkv() { sed -n "s/^$2=//p" "$1" | tail -1; }
 
 check() {
-  [ "$(id -u)" = 0 ] || die "нужен root (sudo)"
-  [ -n "${DOMAIN:-}" ] || die "задайте DOMAIN=<домен>"
-  [ -n "${LE_EMAIL:-}" ] || die "задайте LE_EMAIL=<почта для Let's Encrypt>"
-  [[ $DOMAIN =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN выглядит неверно: $DOMAIN"
+  [ "$(id -u)" = 0 ] || die "root required (sudo)"
+  [ -n "${DOMAIN:-}" ] || die "set DOMAIN=<domain>"
+  [ -n "${LE_EMAIL:-}" ] || die "set LE_EMAIL=<email for Let's Encrypt>"
+  [[ $DOMAIN =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN looks invalid: $DOMAIN"
   local ip dns
   ip=$(curl -fsS4 https://api.ipify.org || true)
   dns=$(getent ahostsv4 "$DOMAIN" | awk 'NR==1{print $1}' || true)
-  [ -n "$dns" ] || die "у $DOMAIN нет A-записи: создайте её на публичный IP VM и подождите DNS"
-  [ -n "$ip" ] || die "не удалось узнать публичный IP VM (api.ipify.org недоступен)"
-  [ "$ip" = "$dns" ] || die "$DOMAIN -> $dns, а IP этой VM $ip: поправьте DNS"
+  [ -n "$dns" ] || die "$DOMAIN has no A record: create one pointing to the VM public IP and wait for DNS"
+  [ -n "$ip" ] || die "could not get the VM public IP (api.ipify.org unreachable)"
+  [ "$ip" = "$dns" ] || die "$DOMAIN -> $dns, but this VM's IP is $ip: fix DNS"
   PUBLIC_IP=$ip
 }
 
 install_docker() {
   command -v docker >/dev/null && docker compose version >/dev/null 2>&1 && return
-  log "ставлю docker"
+  log "installing docker"
   curl -fsSL https://get.docker.com | sh
 }
 
 prepare_jitsi() {
   mkdir -p "$JDIR/config"
   if [ ! -f "$JDIR/env.example" ]; then
-    log "качаю docker-jitsi-meet $JITSI_TAG"
+    log "downloading docker-jitsi-meet $JITSI_TAG"
     curl -fsSL "https://github.com/jitsi/docker-jitsi-meet/archive/refs/tags/$JITSI_TAG.tar.gz" |
       tar -xz -C "$JDIR" --strip-components=1
   fi
@@ -53,7 +53,7 @@ prepare_jitsi() {
     cp "$JDIR/env.example" "$envf"
     fresh=1
   fi
-  # накладываем общий шаблон, потом прод-значения; секрет и пароли не перетираем при повторном запуске
+  # apply the shared template, then production values; a rerun does not overwrite the secret and passwords
   local secret
   secret=$(getkv "$envf" JWT_APP_SECRET)
   while IFS='=' read -r k v; do
@@ -72,25 +72,25 @@ prepare_jitsi() {
   setkv "$envf" LETSENCRYPT_DOMAIN "$DOMAIN"
   setkv "$envf" LETSENCRYPT_EMAIL "$LE_EMAIL"
   if [ "$fresh" = 1 ]; then bash "$JDIR/gen-passwords.sh"; fi
-  rm -f "$JDIR/.env.bak" # gen-passwords оставляет копию с секретами
-  setkv "$envf" LETSENCRYPT_ACME_SERVER letsencrypt # по умолчанию в релизе ZeroSSL
+  rm -f "$JDIR/.env.bak" # gen-passwords leaves a copy with secrets
+  setkv "$envf" LETSENCRYPT_ACME_SERVER letsencrypt # the release defaults to ZeroSSL
   setkv "$envf" JVB_ADVERTISE_IPS "$PUBLIC_IP"
-  # плитки шлют мало кадров (статика — 1 кадр/с): по оценке полосы JVB гасит видео «to save bandwidth»
+  # tiles send few frames (static ones 1 fps): based on its bandwidth estimate JVB turns video off "to save bandwidth"
   setkv "$envf" JVB_CC_TRUST_BWE false
-  # лаунчер на том же домене: nginx web проксирует /callgrid/ на контейнер приложения (R-3, kqg.10)
+  # launcher on the same domain: the web nginx proxies /callgrid/ to the app container (R-3, kqg.10)
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf
-  cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # первый выпуск: web ещё не поднят с этим файлом, рестарт не нужен
-  # плитки без обрезки, без водяного знака; перезапись целиком — повтор не дублирует строки.
-  # web дописывает их в config.js только при старте: новый или изменённый файл — рестарт web (на первом выпуске лишний, безвреден)
+  cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # first release: web is not up with this file yet, no restart needed
+  # tiles without clipping, no watermark; whole-file overwrite, so a rerun does not duplicate lines.
+  # web appends them to config.js only at start: a new or changed file means a web restart (redundant but harmless on the first release)
   for f in custom-config.js custom-interface_config.js; do
     cmp -s "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f" || { WEB_RESTART=1; cp "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f"; }
   done
-  # свой модуль Prosody (ADR-0004): без него модератор по JWT висит в лобби
+  # our own Prosody module (ADR-0004): without it a JWT moderator hangs in the lobby
   mkdir -p "$JDIR/config/prosody/prosody-plugins-custom"
   cp "$REPO"/deploy/jitsi/prosody-plugins-custom/*.lua "$JDIR/config/prosody/prosody-plugins-custom/"
   chmod 600 "$envf"
-  # каталоги томов заранее и владельцем uid 1000: созданные демоном (root) web и prosody писать не могут ("/storage is not writable")
+  # create volume dirs up front, owned by uid 1000: web and prosody cannot write to dirs created by the daemon (root) ("/storage is not writable")
   grep -oE '\$\{CONFIG\}[^:]+' "$JDIR/docker-compose.yml" | sed "s#\${CONFIG}#$JDIR/config#" | xargs mkdir -p
   chown -R 1000:1000 "$JDIR/config"
 }
@@ -107,7 +107,7 @@ prepare_app() {
   setkv "$APPENV" JWT_APP_SECRET "$(getkv "$JDIR/.env" JWT_APP_SECRET)"
   chmod 600 "$APPENV"
   for k in ANTHROPIC_API_KEY MONID_API_KEY; do
-    [ -n "$(getkv "$APPENV" $k)" ] || log "ВНИМАНИЕ: заполните $k в $APPENV и выполните: $0 up"
+    [ -n "$(getkv "$APPENV" $k)" ] || log "WARNING: fill in $k in $APPENV and run: $0 up"
   done
 }
 
@@ -120,30 +120,30 @@ smoke() {
   local fail=0 url=https://$DOMAIN
   ok() { log "OK   $1"; }
   bad() { log "FAIL $1"; fail=1; }
-  # TLS валиден (curl без -k) и Jitsi отдаёт страницу
+  # TLS is valid (curl without -k) and Jitsi serves the page
   curl -fsS -o /dev/null --max-time 20 "$url/" && ok "TLS+web $url" || bad "TLS+web $url"
-  # config.js: включены auth+гости (anonymousdomain) и верный PUBLIC_URL (wss://<домен>/)
+  # config.js: auth+guests enabled (anonymousdomain) and the correct PUBLIC_URL (wss://<domain>/)
   local cfg
   cfg=$(curl -fsS --max-time 20 "$url/config.js" || true)
   [[ $cfg == *anonymousdomain* && $cfg == *"wss://$DOMAIN/"* ]] && ok "config.js" || bad "config.js"
-  # лаунчер: 200 с маркером прокси (его ставит callgrid.nginx.conf только на ответ приложения, не на страницу Jitsi)
+  # launcher: 200 with the proxy marker (callgrid.nginx.conf sets it only on app responses, not on the Jitsi page)
   local hdr
   hdr=$(curl -s -o /dev/null -D - --max-time 20 "$url/callgrid/" || true)
   grep -qi '^x-callgrid-app: 1' <<<"$hdr" && ok "launcher /callgrid/" || bad "launcher /callgrid/"
-  # XMPP websocket (нужен клиенту и роботу)
+  # XMPP websocket (needed by the client and the robot)
   [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
     "$url/xmpp-websocket")" != 404 ] && ok "xmpp-websocket" || bad "xmpp-websocket"
-  # свой модуль Prosody на месте и не ругнулся в логе (ADR-0004)
-  [ -f "$JDIR/config/prosody/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua" ] || bad "prosody: нет mod_callgrid_lobby_bypass.lua"
+  # our Prosody module is in place and logged no errors (ADR-0004)
+  [ -f "$JDIR/config/prosody/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua" ] || bad "prosody: mod_callgrid_lobby_bypass.lua missing"
   if (cd "$JDIR" && docker compose logs prosody 2>&1) | grep -qiE 'callgrid_lobby_bypass.*(not found|error)|(not found|error).*callgrid_lobby_bypass'; then
-    bad "prosody: callgrid_lobby_bypass не загружен"
+    bad "prosody: callgrid_lobby_bypass not loaded"
   else ok "prosody module callgrid_lobby_bypass"; fi
-  # контейнеры Jitsi и приложение запущены
+  # Jitsi containers and the app are running
   [ -z "$(cd "$JDIR" && docker compose ps --status exited --status restarting -q)" ] && ok "jitsi containers" || bad "jitsi containers"
   [ -n "$(cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose ps --status running -q)" ] && ok "app container" || bad "app container"
-  # JVB: UDP 10000 проверить снаружи нельзя; слушает ли он — можно
-  ss -lun | grep -q ':10000 ' && ok "udp 10000 слушается" || bad "udp 10000 не слушается"
-  [ "$fail" = 0 ] && log "smoke: всё зелёное. Откройте $url/test?jwt=<mint> (см. docs/modules/jitsi.md)" || die "smoke красный"
+  # JVB: UDP 10000 cannot be checked from outside; whether it listens can
+  ss -lun | grep -q ':10000 ' && ok "udp 10000 is listening" || bad "udp 10000 is not listening"
+  [ "$fail" = 0 ] && log "smoke: all green. Open $url/test?jwt=<mint> (see docs/modules/jitsi.md)" || die "smoke is red"
 }
 
 case ${1:-up} in
@@ -154,14 +154,14 @@ case ${1:-up} in
     prepare_app
     firewall
     (cd "$JDIR" && docker compose up -d)
-    # конфиг nginx копируется в web при старте контейнера
+    # the nginx config is copied into web when the container starts
     if [ "${WEB_RESTART:-0}" = 1 ]; then (cd "$JDIR" && docker compose restart web); fi
     (cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose up -d --build)
-    log "жду выпуск сертификата и старт сервисов"
+    log "waiting for the certificate and services to start"
     for _ in $(seq 30); do curl -fsS -o /dev/null --max-time 5 "https://$DOMAIN/callgrid/" && break; sleep 10; done
     smoke
     ;;
-  smoke) [ -n "${DOMAIN:-}" ] || die "задайте DOMAIN"; smoke ;;
+  smoke) [ -n "${DOMAIN:-}" ] || die "set DOMAIN"; smoke ;;
   down)
     (cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose down)
     (cd "$JDIR" && docker compose down)

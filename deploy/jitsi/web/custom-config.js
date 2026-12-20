@@ -1,10 +1,10 @@
 /* global config */
-// Дописывается web-образом в config.js (deploy/jitsi-dev.sh и deploy/vm/setup.sh копируют в config/web/).
-// Плитки без обрезки краёв текста: без responsive tiles и увеличения плиток.
+// Appended to config.js by the web image (deploy/jitsi-dev.sh and deploy/vm/setup.sh copy it to config/web/).
+// Tiles without clipped text edges: no responsive tiles and no tile enlargement.
 config.disableResponsiveTiles = true;
 config.disableTileEnlargement = true;
-// Значки качества связи закрывают начало заголовков плиток; тулбар прячется, не закрывая нижний ряд.
+// Connection quality icons cover the start of tile titles; the toolbar hides without covering the bottom row.
 config.connectionIndicators = { disabled: true };
 config.toolbarConfig = { alwaysVisible: false, initialTimeout: 2000, timeout: 2000 };
-// тосты «X joined / left the meeting» поверх плиток мешают демо; стук в лобби (Admit/Deny) остаётся
+// "X joined / left the meeting" toasts over the tiles get in the way of the demo; the lobby knock (Admit/Deny) stays
 config.disabledNotifications = ['notify.connectedOneMember', 'notify.connectedTwoMembers', 'notify.connectedThreePlusMembers', 'notify.leftOneMember', 'notify.leftTwoMembers', 'notify.leftThreePlusMembers'];

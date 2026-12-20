@@ -1,36 +1,36 @@
-# Модуль server
+# Module server
 
-- Владелец: naezo (см. OWNERS)
-- Пути: src/modules/server/, tests/server/
-- Контракты: `protocol.ts` (WS), `ports.ts` (`Sessions`, `SessionHandle`)
-- Связанные ADR: ADR-0003, ADR-0005 (`ws`)
+- Owner: naezo (see OWNERS)
+- Paths: src/modules/server/, tests/server/
+- Contracts: `protocol.ts` (WS), `ports.ts` (`Sessions`, `SessionHandle`)
+- Related ADRs: ADR-0003, ADR-0005 (`ws`)
 
-## Назначение
+## Purpose
 
-HTTP-статика движка и шрифтов, WS-хаб «одно соединение на сессию», replay фикстур, журнал событий, реестр
-сессий (SPEC §4.2, §5.1, §6.5).
+HTTP static files for the engine and fonts, a WS hub with "one connection per session", fixture replay, an event journal, a session
+registry (SPEC §4.2, §5.1, §6.5).
 
-## Публичный API
+## Public API
 
-- `startServer(ServerOpts): Promise<Hub>` (`server.ts`). Отдаёт `dist/`, `/assets/`, `GET /api/audio/:id`
-  (`opts.audio`); `opts.handle` (лаунчер) забирает `GET /` и `POST /api/sessions`. WS `/ws?session=&token=`
-  проверяет `opts.auth`. Без `auth` пускает только в режиме replay. Подключение движка → `opts.onConnect`.
-  Вход проверяет `parseBodyToBrain`, пишет `journal` и вызывает `onEvent`. `Hub.send(session, msg)`
-  возвращает `false`, если движок не подключён.
-- `parseReplay(text)`: строки `{at, msg}`, каждая проверена `parseBrainToBody`.
-- `run(argv, brain?)` (`cli.ts`): `PORT`, `JOURNAL_PATH` (по умолчанию `logs/events.jsonl`),
-  `--replay <сценарий>` (при `NODE_ENV=production` — ошибка). `brain(hub)` возвращает `auth`/`onEvent`/`onConnect`/`audio`/`handle` и `onStart(hub)`,
-  связывание — в `src/main.ts`.
-- `createSessions(SessionsOpts)` (`sessions.ts`): порт `Sessions` (`create`/`get`/`end`) плюс `auth`,
-  `onEvent` и `connect(id)` для `ServerOpts`. Лимит `max`, TTL `ttlMs` (единственный таймер TTL, 0fi.64),
-  `session.end` от brain завершает сессию, `end` вызывает `brain.dispose`. `connect` зовёт `brain.connected?.()`.
-- `bootstrap(handle, auth, {domain, jitsiUrl})` (`bootstrap.ts`): первое сообщение движку на `onConnect` —
-  `session.init` (JWT operator/view/tool, `libUrl`). Следом `main.ts` зовёт `sessions.connect`, и brain шлёт
-  плитку Switchboard (kqg.59). `engine.ready` движок шлёт, когда вошёл её бот-оператор.
+- `startServer(ServerOpts): Promise<Hub>` (`server.ts`). Serves `dist/`, `/assets/`, `GET /api/audio/:id`
+  (`opts.audio`); `opts.handle` (launcher) takes `GET /` and `POST /api/sessions`. WS `/ws?session=&token=`
+  is checked by `opts.auth`. Without `auth` it lets clients in only in replay mode. Engine connection → `opts.onConnect`.
+  Input is checked by `parseBodyToBrain`, written to `journal`, and `onEvent` is called. `Hub.send(session, msg)`
+  returns `false` if the engine is not connected.
+- `parseReplay(text)`: lines `{at, msg}`, each checked by `parseBrainToBody`.
+- `run(argv, brain?)` (`cli.ts`): `PORT`, `JOURNAL_PATH` (default `logs/events.jsonl`),
+  `--replay <scenario>` (an error with `NODE_ENV=production`). `brain(hub)` returns `auth`/`onEvent`/`onConnect`/`audio`/`handle` and `onStart(hub)`,
+  the wiring is in `src/main.ts`.
+- `createSessions(SessionsOpts)` (`sessions.ts`): the `Sessions` port (`create`/`get`/`end`) plus `auth`,
+  `onEvent` and `connect(id)` for `ServerOpts`. Limit `max`, TTL `ttlMs` (the only TTL timer, 0fi.64),
+  `session.end` from brain ends the session, `end` calls `brain.dispose`. `connect` calls `brain.connected?.()`.
+- `bootstrap(handle, auth, {domain, jitsiUrl})` (`bootstrap.ts`): the first message to the engine on `onConnect` is
+  `session.init` (operator/view/tool JWTs, `libUrl`). Then `main.ts` calls `sessions.connect`, and brain sends
+  the Switchboard tile (kqg.59). The engine sends `engine.ready` when its operator bot has joined.
 
-## Зависит от
+## Depends on
 
-`ws`, `node:http`, `src/contracts`. Brain подключается структурно (`SessionsOpts.makeBrain`).
+`ws`, `node:http`, `src/contracts`. Brain is wired structurally (`SessionsOpts.makeBrain`).
 
-## Заметки для воркера
+## Notes for the worker
 

@@ -1,55 +1,55 @@
-# ADR-0004: Схема ботов Jitsi — realm, лобби, Mute/Kick, опрос
+# ADR-0004: Jitsi bot scheme — realm, lobby, Mute/Kick, poll
 
-- Статус: accepted (S1–S3 вживую на локальном стенде 2026-12-19 18:33Z, e2e-live AC-1; S4 — запасной план в силе)
-- Дата: 2026-12-19
-- Машина/автор: naezo
-- Задача: callgrid-7ab (M0, спайки S1–S4, S8; PHASE0 §3, CONFLICTS R-8, R-10)
+- Status: accepted (S1–S3 live on the local stand 2026-12-19 18:33Z, e2e-live AC-1; S4 fallback stands)
+- Date: 2026-12-19
+- Machine/author: naezo
+- Task: callgrid-7ab (M0, spikes S1–S4, S8; PHASE0 §3, CONFLICTS R-8, R-10)
 
-## Контекст
+## Context
 
-Плитка — участник Jitsi с canvas-камерой. Нужны: N ботов от одного движка, вход инструментов через лобби
-с ценой в имени, Mute/Kick человеком, опрос. Loopback (engine.md): 8 ботов за 60 с — 15 к/с у всех, 0,49 ядра, 756 МБ.
-Живой стенд — docker-jitsi-meet stable-11509-2 (`npm run jitsi:dev`).
+A tile is a Jitsi participant with a canvas camera. We need: N bots from one engine, tools entering via the lobby
+with the price in the name, Mute/Kick by the human, a poll. Loopback (engine.md): 8 bots, 60 s: 15 fps each, 0.49 cores, 756 MB.
+Live stand: docker-jitsi-meet stable-11509-2 (`npm run jitsi:dev`).
 
-## Варианты
+## Options
 
-1. **Realm**: одна страница движка в headless Chromium; на бота своё `JitsiConnection` и `JitsiConference`, canvas
+1. **Realm**: one engine page in headless Chromium; each bot has its own `JitsiConnection` and `JitsiConference`, canvas
    640×360 → `captureStream(15)` → `createLocalTracksFromMediaStreams`.
-2. iframe на бота (отдельный realm lib-jitsi-meet). Стоит дороже по памяти, зато изолирует глобальное состояние библиотеки.
-3. Страница Playwright на бота; если не хватит ресурсов — 10 к/с, 480×270, ≤ 6 плиток.
+2. An iframe per bot (a separate lib-jitsi-meet realm). More memory, but isolates the library's global state.
+3. A Playwright page per bot; if short on resources, 10 fps, 480×270, ≤ 6 tiles.
 
-## Решение
+## Decision
 
-- **Схема ботов — 1 (realm).** Если живой Jitsi покажет конфликт глобального состояния lib-jitsi-meet
-  (один participant id на всех, падение второго join), берём 2, при нехватке ресурсов — 3. Остальной код это не задевает:
-  меняется только способ, которым `src/modules/engine` поднимает бота.
-- **Роли по JWT** (`JitsiAuth.mint`, контракт не меняется): оператор и view-боты — `operator`/`view` (модератор, входят без лобби);
-  инструменты — `tool` (аутентифицированы, не модераторы, стучатся). Имя стука — «Reddit · $0.0010 · ~1.2s».
-- **Лобби**: оператор включает его до первого стука. Admit → бот входит сам по приглашению. Deny и таймаут — исход $0.
-  Технический сбой входа (CONNECTION_FAILED, CONFERENCE_FAILED, сбой joinLobby, повторный MEMBERS_ONLY) — `lobby.denied`
-  без `by`: brain считает инструмент `failed` и стучит альтернативу (§5.3). Настоящий Deny всегда с `by`.
-  Обходы для view-ботов идут по порядку R-8: JWT модератора (если человек может Mute/Kick модератора) → пароль комнаты →
-  whitelist → view-боты входят до включения лобби.
-- **Запасной вариант «Kick = Deny»** — если лобби не управляется: кандидат входит камерой-ценником, Kick за 6 с —
-  отказ ($0), иначе впущен.
-- **Mute**: у каждого бота тихий аудиотрек (шум −60 dB), чтобы в меню плитки был Mute; реакция на `TRACK_MUTE_CHANGED`.
-  Включение обратно — приватное сообщение «on» (R-9); его обрабатывает движок (ADR-0008).
-- **Опрос** (R-10): оператор вызывает `getPolls().createPoll`. Если не вышло — человек создаёт опрос по подсказке в чате, совсем нет —
-  слова в чате (`food`/`museums`/`nightlife`).
-- **Ресурсы** (S8, callgrid-7ab.8: 8 анимированных ботов, 600 с, loopback): 0 замёрзших плиток, 0,80 ядра и 906 МБ на сессию.
-  `MAX_SESSIONS=4` на VM 8 vCPU / 16 ГБ рядом с Jitsi (упор в CPU). SFU и приём зрителем не замерялись.
+- **Bot scheme: 1 (realm).** If live Jitsi shows a lib-jitsi-meet global state conflict
+  (one participant id for all, the second join fails), we take 2; if short on resources, 3. Other code is unaffected:
+  only how `src/modules/engine` starts a bot changes.
+- **Roles via JWT** (`JitsiAuth.mint`, contract unchanged): operator and view bots: `operator`/`view` (moderators, skip the lobby);
+  tools: `tool` (authenticated, not moderators, knock). Knock name: "Reddit · $0.0010 · ~1.2s".
+- **Lobby**: the operator enables it before the first knock. Admit → the bot joins by invitation itself. Deny and timeout: outcome $0.
+  A technical join failure (CONNECTION_FAILED, CONFERENCE_FAILED, joinLobby failure, repeated MEMBERS_ONLY) is `lobby.denied`
+  without `by`: brain marks the tool `failed` and knocks an alternative (§5.3). A real Deny always has `by`.
+  View-bot workarounds, in R-8 order: moderator JWT (if the human can Mute/Kick a moderator) → room password →
+  whitelist → view bots enter before the lobby is enabled.
+- **Fallback "Kick = Deny"**, if the lobby is not controllable: the candidate enters with a price-tag camera; Kick within 6 s is
+  a refusal ($0), otherwise admitted.
+- **Mute**: each bot has a quiet audio track (noise −60 dB) so the tile menu has Mute; reacts to `TRACK_MUTE_CHANGED`.
+  Unmute: private message "on" (R-9), handled by the engine (ADR-0008).
+- **Poll** (R-10): the operator calls `getPolls().createPoll`. Else the human creates a poll from a chat hint; failing that,
+  words in chat (`food`/`museums`/`nightlife`).
+- **Resources** (S8, callgrid-7ab.8: 8 animated bots, 600 s, loopback): 0 frozen tiles, 0.80 cores and 906 MB per session.
+  `MAX_SESSIONS=4` on an 8 vCPU / 16 GB VM next to Jitsi (CPU-bound). SFU and viewer-side receiving not measured.
 
-**Проверено вживую** (e2e/live/ac-1-end-to-end.spec.ts, 3/3): оператор и 6 view-ботов в одном realm, стук с ценой,
-Admit двух инструментов, Mute FilterToggle и Kick карточки-модератора человеком-модератором. Что выяснилось:
-- роль moderator Jicofo выдаёт после CONFERENCE_JOINED: `enableLobby` — только после USER_ROLE_CHANGED (`moderator()`
-  в jitsi-join.ts), иначе «user is not moderator»;
-- стоковый Prosody не пускает модератора по JWT мимо лобби (нет `mod_token_lobby_bypass`). Свой модуль `callgrid_lobby_bypass` (deploy/jitsi/prosody-plugins-custom,
-  `XMPP_MUC_MODULES`): owner и роль moderator в `muc-occupant-pre-join`, приоритет −3. Без роли вход висит. R-8 — вариант 1.
-Опрос (S4) вживую не прогнан; на нём — запасной план выше.
+**Verified live** (e2e/live/ac-1-end-to-end.spec.ts, 3/3): operator and 6 view bots in one realm, a priced knock,
+Admit of two tools, Mute of FilterToggle and Kick of a moderator card by a human moderator. Findings:
+- Jicofo grants the moderator role after CONFERENCE_JOINED: `enableLobby` only after USER_ROLE_CHANGED (`moderator()`
+  in jitsi-join.ts), otherwise "user is not moderator";
+- stock Prosody does not let a moderator past the lobby via JWT (no `mod_token_lobby_bypass`). Our module `callgrid_lobby_bypass` (deploy/jitsi/prosody-plugins-custom,
+  `XMPP_MUC_MODULES`): owner and moderator role in `muc-occupant-pre-join`, priority −3. Without the role the join hangs. R-8: option 1.
+Poll (S4) not run live; the fallback above applies.
 
-## Последствия
+## Consequences
 
-- Инварианты: новых нет; правило без `check:` в INVARIANTS.md не попадает.
-- Зависимости: нет. lib-jitsi-meet грузится с Jitsi-хоста (`/libs/lib-jitsi-meet.min.js`), не из npm.
-- Модули: engine (realm, роли, лобби, тихий аудиотрек, опрос), launcher (роли JWT уже есть в `ports.ts`),
-  jitsi (лобби, polls и модуль Prosody в стенде; на VM — тот же deploy/jitsi). Контракты не меняются.
+- Invariants: none new; a rule without `check:` stays out of INVARIANTS.md.
+- Dependencies: none. lib-jitsi-meet loads from the Jitsi host (`/libs/lib-jitsi-meet.min.js`), not from npm.
+- Modules: engine (realm, roles, lobby, quiet audio track, poll), launcher (JWT roles already in `ports.ts`),
+  jitsi (lobby, polls and the Prosody module on the stand; on the VM the same deploy/jitsi). Contracts do not change.

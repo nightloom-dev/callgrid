@@ -1,85 +1,84 @@
-# Модуль engine: протоколы спайков (из docs/modules/engine.md)
+# engine module: spike protocols (from docs/modules/engine.md)
 
-## Спайки S3–S4 (callgrid-7ab.7)
+## Spikes S3–S4 (callgrid-7ab.7)
 
-Статус: **живой прогон не выполнен** — у агента нет доступа к docker (`docker ps`: permission denied), стенда U1 нет.
-Написан и проверен только компиляцией (tsc, eslint) прогон `tests/engine/probe/s3s4.ts`; все выводы ниже — из
-`research/jitsi.md` (по исходникам lib-jitsi-meet), а не из замеров.
+Status: **live run not done**: the agent has no docker access (`docker ps`: permission denied), and there is no U1 stand.
+Only the run `tests/engine/probe/s3s4.ts` is written, and it is checked by compilation only (tsc, eslint); all the conclusions below come from
+`research/jitsi.md` (based on the lib-jitsi-meet sources), not from measurements.
 
-### Как прогнать (человеку/агенту с docker)
+### How to run (for a human/agent with docker)
 
 ```bash
 npm run jitsi:dev && set -a && . .jitsi-dev/.env && set +a
 JITSI_HOST=localhost:8000 CHROMIUM_PATH=<chrome-headless-shell> node tests/engine/probe/s3s4.ts
 ```
 
-Скрипт (Playwright headless): человек = веб-UI по JWT модератора; оператор-робот и боты = lib-jitsi-meet с
-`/libs/lib-jitsi-meet.min.js` (домен `meet.jitsi`, muc `muc.meet.jitsi`, `ws://…/xmpp-websocket`). Печатает JSON-отчёт
-и пишет скриншоты `s3-four-knocks.png`, `s4-poll-human.png` в `.longhaul/tmp/` (`OUT=`). Лежит в `tests/`, не в `src/`,
-потому что берёт `JitsiAuth.mint` из launcher (INV-6).
+The script (Playwright headless): the human = web UI with a moderator JWT; the robot operator and the bots = lib-jitsi-meet from
+`/libs/lib-jitsi-meet.min.js` (domain `meet.jitsi`, muc `muc.meet.jitsi`, `ws://…/xmpp-websocket`). It prints a JSON report
+and writes the screenshots `s3-four-knocks.png`, `s4-poll-human.png` to `.longhaul/tmp/` (`OUT=`). It lives in `tests/`, not in `src/`,
+because it takes `JitsiAuth.mint` from launcher (INV-6).
 
-Что замеряет: 4 стука лесенкой по 400 мс именами вида «Reddit · $0.0010 · ~1.2s» (LOBBY_USER_JOINED у оператора);
-Admit → `CONFERENCE_JOINED` (мс); Deny → исход у стучавшегося; view-бот (JWT модератора, тихий аудиотрек) входит без
-стука; Mute модератором → `TRACK_MUTE_CHANGED` с актором; Kick модератора модератором → `KICKED`; `getPolls()`,
+What it measures: 4 knocks staggered by 400 ms with names like "Reddit · $0.0010 · ~1.2s" (LOBBY_USER_JOINED at the operator);
+Admit → `CONFERENCE_JOINED` (ms); Deny → the outcome for the knocker; a view bot (moderator JWT, quiet audio track) enters without
+knocking; Mute by a moderator → `TRACK_MUTE_CHANGED` with the actor; Kick of a moderator by a moderator → `KICKED`; `getPolls()`,
 `createPoll` → `POLL_RECEIVED`, `answerPoll` → `POLL_ANSWER_RECEIVED`.
 
-### Не проверено (весь список)
+### Not verified (full list)
 
-- Работает ли обход лобби по JWT модератора для view-ботов (ключевое для ADR-0004).
-- Может ли модератор (оператор или человек в UI) Mute/Kick другого модератора (view-бот).
-- Пароль комнаты и `muc_lobby_whitelist` как запасные обходы — не пробовались.
-- Имя «Reddit · $0.0010 · ~1.2s» целиком в уведомлениях и панели участников; группировка при 4 стуках; Tile View.
-- Admit → `CONFERENCE_JOINED` ≤ 1 с (по Lobby.js бот сам входит по приглашению, действий не нужно); Deny → `CONFERENCE_FAILED`
-  с `MEMBERS_ONLY_ERROR`/`CONFERENCE_ACCESS_DENIED` (какой именно — по прогону).
-- Mute/Kick со стороны человека в UI (скрипт проверяет только робота); кнопка Mute в меню плитки бота с тихим аудио.
-- Есть ли в стоковом docker-jitsi-meet компонент polls; человек видит опрос в панели и отвечает.
-- `enableLobby()` у модераторского JWT; точные сигнатуры `createPoll/answerPoll` (по памяти, см. Polls.ts).
-- Не проверялось, что JWT роли `tool` (аутентифицирован, не модератор) стучится, а не входит как гость.
+- Whether the lobby bypass via moderator JWT works for view bots (key for ADR-0004).
+- Whether a moderator (the operator or a human in the UI) can Mute/Kick another moderator (a view bot).
+- Room password and `muc_lobby_whitelist` as fallback bypasses: not tried.
+- The full name "Reddit · $0.0010 · ~1.2s" in notifications and the participants panel; grouping with 4 knocks; Tile View.
+- Admit → `CONFERENCE_JOINED` ≤ 1 s (per Lobby.js the bot enters on its own by invitation, no action needed); Deny → `CONFERENCE_FAILED`
+  with `MEMBERS_ONLY_ERROR`/`CONFERENCE_ACCESS_DENIED` (which one, to be seen from a run).
+- Mute/Kick by a human in the UI (the script checks only the robot); the Mute button in the tile menu of a bot with quiet audio.
+- Whether stock docker-jitsi-meet has the polls component; the human sees the poll in the panel and answers.
+- `enableLobby()` with a moderator JWT; exact signatures of `createPoll/answerPoll` (from memory, see Polls.ts).
+- Not checked that a JWT with the `tool` role (authenticated, not a moderator) knocks rather than entering as a guest.
 
-### Запасные планы (из PHASE0 §3, R-8, R-10)
+### Fallback plans (from PHASE0 §3, R-8, R-10)
 
-- Лобби не управляется → «Kick = Deny»: кандидат входит камерой-ценником, Kick за 6 с — отказ ($0).
-- Обход не вышел: пароль комнаты → whitelist → view-боты входят до включения лобби (лобби включается перед
-  первым стуком).
-- Нет Mute → аудиотрек всегда с шумом −60 dB / TTS. Нет опроса от бота → человек создаёт опрос по подсказке в чате;
-  совсем нет — слова в чате (`food`/`museums`/`nightlife`).
+- The lobby cannot be controlled → "Kick = Deny": the candidate enters with a price-tag camera; Kick within 6 s is a refusal ($0).
+- The bypass did not work: room password → whitelist → view bots enter before the lobby is enabled (the lobby is enabled before
+  the first knock).
+- No Mute → the audio track always carries −60 dB noise / TTS. No poll from the bot → the human creates a poll from a chat hint;
+  failing that, words in chat (`food`/`museums`/`nightlife`).
 
-## Живой раннер S1–S2 против внешнего Jitsi (meet.jit.si / VM)
+## Live S1–S2 runner against an external Jitsi (meet.jit.si / VM)
 
-Запуск: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts --jitsi https://<host> --room <имя> [ботов=8] [секунд=60]`.
-Страница отдаётся с origin хоста, `lib-jitsi-meet.min.js` грузится с `https://<host>/libs/`; конфиг: `muc conference.<host>`,
-`wss://<host>/xmpp-websocket?room=<имя>` (`localhost` — стенд U1). Отчёт JSON: `perBot` (joined/error, participantId, fps по
-`outbound-rtp.framesSent`), `joined`/`failed`, `cpuCores`, `peakRssMb`. Вход бота ждёт `CONFERENCE_JOINED` до 20 с.
+Run: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts --jitsi https://<host> --room <name> [bots=8] [seconds=60]`.
+The page is served from the host's origin, `lib-jitsi-meet.min.js` is loaded from `https://<host>/libs/`; config: `muc conference.<host>`,
+`wss://<host>/xmpp-websocket?room=<name>` (`localhost` is the U1 stand). JSON report: `perBot` (joined/error, participantId, fps from
+`outbound-rtp.framesSent`), `joined`/`failed`, `cpuCores`, `peakRssMb`. A bot join waits for `CONFERENCE_JOINED` for up to 20 s.
 
-Пробный заход 2026-12-19 (1 бот, meet.jit.si, без модератора): `joined:false`, ошибка `connection.passwordRequired` — публичный
-meet.jit.si не пускает гостя, пока модератор не залогинен (до комнаты дело не дошло). Больше живых заходов без человека не делали.
+Trial run 2026-12-19 (1 bot, meet.jit.si, no moderator): `joined:false`, error `connection.passwordRequired`: public
+meet.jit.si does not let a guest in until a moderator has logged in (it never got to the room). No more live runs without a human were done.
 
-Инструкция человеку (S1/S2, ~15 мин):
-1. Придумай комнату (например `callgrid-s2-<число>`), открой `https://meet.jit.si/<комната>` в обычном браузере и **войди первым**,
-   залогинившись (Google/GitHub): ты модератор, комната создана.
-2. Включи Tile View. Сообщи комнату тому, кто запускает раннер; он стартует `run.ts ... --room <комната> 8 60`.
-3. Проверь глазами в Tile View: появились 8 разных плиток `bot-0…bot-7`, счётчик на каждой идёт ≥10 к/с (на глаз: число
-   меняется плавно) все 60 с, плитки не замирают, когда вкладка раннера не в фокусе. Лобби на комнате должно быть выключено.
-4. Результат (плитки, к/с, замирания) — комментарием в задачу; JSON-отчёт раннера приложить.
+Instructions for the human (S1/S2, ~15 min):
+1. Pick a room (for example `callgrid-s2-<number>`), open `https://meet.jit.si/<room>` in a regular browser and **join first**,
+   logged in (Google/GitHub): you are the moderator, the room is created.
+2. Turn on Tile View. Tell the room name to whoever runs the runner; they start `run.ts ... --room <room> 8 60`.
+3. Check by eye in Tile View: 8 different tiles `bot-0…bot-7` appeared, the counter on each runs at ≥10 fps (by eye: the number
+   changes smoothly) for all 60 s, the tiles do not freeze when the runner tab is not in focus. The lobby on the room must be off.
+4. The result (tiles, fps, freezes) goes as a comment on the task; attach the runner's JSON report.
 
-## Спайк S8: нагрузка headless (AC-0.10)
+## Spike S8: headless load (AC-0.10)
 
-Запуск: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts 8 600 anim` (Linux, chrome-headless-shell 1259). `anim` = плитки как у реального рендера: на каждом из 8 canvas 640×360@15 сетка 3×2 (градиент, тень, текст, 3 бара
-с easeInOut-твинами каждые ~2 с, бегущий маркер), дальше тот же loopback
-`captureStream(15)` → VP8 → приёмник. «Замёрзшая плитка» = <5 декодированных кадров за окно 5 с (норма 75).
+Run: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts 8 600 anim` (Linux, chrome-headless-shell 1259). `anim` = tiles like a real render: on each of the 8 canvases 640×360@15 a 3×2 grid (gradient, shadow, text, 3 bars
+with easeInOut tweens every ~2 s, a moving marker), then the same loopback
+`captureStream(15)` → VP8 → receiver. "Frozen tile" = <5 decoded frames in a 5 s window (normal is 75).
 
-| Бот(ов) | Время | к/с у каждого | Замёрзших окон | CPU Chromium (дерево) | RSS |
+| Bots | Time | fps for each | Frozen windows | Chromium CPU (tree) | RSS |
 | --- | --- | --- | --- | --- | --- |
-| 8, anim | 600 с | 15 у всех 8 | 0 из 120 (мин. 75 кадров/окно) | 0,80 ядра в среднем, 0,76–0,85 по 30 с, без дрейфа | 800 МБ на 30 с → 900 МБ с 90 с, пик 906 МБ, дальше плоско |
+| 8, anim | 600 s | 15 for all 8 | 0 of 120 (min. 75 frames/window) | 0.80 cores on average, 0.76–0.85 per 30 s, no drift | 800 MB at 30 s → 900 MB from 90 s, peak 906 MB, flat after that |
 
-Вывод: 10 мин без замёрзших плиток, запасной план (10 к/с, 480×270, Xvfb) не нужен. На сессию (8 ботов, один Chromium): **≈0,8 ядра, ≈0,9 ГБ**
-(≈0,1 ядра и ≈110 МБ на бота). Утечки нет.
+Conclusion: 10 min without frozen tiles; the fallback plan (10 fps, 480×270, Xvfb) is not needed. Per session (8 bots, one Chromium): **≈0.8 cores, ≈0.9 GB**
+(≈0.1 cores and ≈110 MB per bot). No leak.
 
-**MAX_SESSIONS для VM 8 vCPU / 16 ГБ: 4** (потолок 5). Расчёт: на VM ещё Jitsi (prosody, jicofo, JVB), Node-сервер и ОС — резерв 3 vCPU и 4 ГБ;
-остаётся 5 vCPU / 12 ГБ; CPU — узкое место (ОЗУ хватило бы на 13): 5 × 0,7 (запас 30 % на пики, кодек на ключевых кадрах) / 0,8 ≈ 4,4. При 4 сессиях: ≈3,2 ядра и ≈3,6 ГБ
-у Chromium. Если Jitsi на другой VM — 6–7 сессий; пересчёт по живому стенду.
+**MAX_SESSIONS for a VM with 8 vCPU / 16 GB: 4** (ceiling 5). Calculation: the VM also runs Jitsi (prosody, jicofo, JVB), the Node server and the OS, reserve 3 vCPU and 4 GB;
+that leaves 5 vCPU / 12 GB; CPU is the bottleneck (RAM would be enough for 13): 5 × 0.7 (30 % headroom for peaks, codec on key frames) / 0.8 ≈ 4.4. With 4 sessions: ≈3.2 cores and ≈3.6 GB
+for Chromium. If Jitsi is on another VM, 6–7 sessions; recalculate on the live stand.
 
-Не проверено: SFU/Jitsi (docker недоступен) — нет отправки по сети, нагрузки JVB/prosody и самой lib-jitsi-meet (её WS/XMPP и сигналинг добавят, но немного);
-приём плиток зрителем; несколько Chromium параллельно (замер — один, на VM число сессий масштабируется линейно по предположению); Xvfb/headful;
-реальная перерисовка по событиям движка (здесь анимация идёт непрерывно — худший случай). Первый прогон оборвался из-за остановки процесса инструментом; цифры из второго, чистого.
-
+Not verified: SFU/Jitsi (docker unavailable): no network sending, no JVB/prosody load and no load from lib-jitsi-meet itself (its WS/XMPP and signalling will add some, but not much);
+viewer-side receiving of tiles; several Chromium instances in parallel (one was measured; on the VM the session count is assumed to scale linearly); Xvfb/headful;
+real redraws driven by engine events (here the animation runs continuously, the worst case). The first run broke off because the tool stopped the process; the numbers are from the second, clean run.

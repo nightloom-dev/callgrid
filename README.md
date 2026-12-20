@@ -1,35 +1,42 @@
 # callgrid
 
-Видеозвонок вместо окна чата. Человек один заходит в настоящую комнату Jitsi Meet и пишет в чат звонка запрос.
-Модель отвечает на OpenUI Lang, и каждый компонент ответа подключается к звонку отдельным участником-плиткой:
-его «вебкамера» — нарисованный график, карточка или карта. Данные приносят инструменты Monid: они стучатся
-в Зал ожидания (Lobby) с ценником, человек жмёт `Admit` или `Deny`. Управление — только штатными кнопками Jitsi
-(`Mute`, `Kick`, Poll, реакции, чат). Людей на встрече нет: звонок и есть интерфейс.
+A video call instead of a chat window. One person joins a real Jitsi Meet room and types a request in the
+call chat. The model answers in OpenUI Lang, and each component of the answer joins the call as its own
+participant tile: its "webcam" is a drawn chart, card or map. Data comes from Monid tools: they knock on the
+Lobby (waiting room) with a price tag, and the person presses `Admit` or `Deny`. All control goes through the
+standard Jitsi buttons (`Mute`, `Kick`, Poll, reactions, chat). No other people take part: the call itself
+is the interface.
 
-Проект хакатона Burn The Chat (трек Wildcard, Best Use of Monid).
+**Live demo:** https://193-7-203-168.sslip.io/callgrid/
 
-## Запуск
+Hackathon project for Burn The Chat (Wildcard track, Best Use of Monid).
+
+## Run locally
+
+Requires Node 24 and Docker (for the local Jitsi).
 
 ```bash
 npm ci
-cp .env.example .env     # ключи и адреса — только в локальном .env (он в .gitignore)
-npm run jitsi:dev        # локальный Jitsi
-npm run dev -- --fake-llm --fake-monid   # без ключей: сессия на записях
-npm run dev              # живьём: нужны ANTHROPIC_API_KEY и MONID_API_KEY в .env
+cp .env.example .env     # keys and URLs go only in the local .env (it is in .gitignore)
+npm run jitsi:dev        # local Jitsi
+npm run dev -- --fake-llm --fake-monid   # no keys needed: the session runs on recordings
+npm run dev              # live: needs ANTHROPIC_API_KEY and MONID_API_KEY in .env
 ```
 
-Лаунчер слушает `PORT`; кнопка «Start my call» создаёт сессию и открывает комнату Jitsi.
-Проверки: `npm test`, `npm run e2e`, `npm run build`.
+The launcher listens on `PORT`; the "Start my call" button creates a session and opens the Jitsi room.
+Checks: `npm test`, `npm run e2e`, `npm run build`.
 
-## Демо
+## Demo
 
-- **Сценарий А.** Запрос в чат звонка — на звонок приходят плитки-компоненты; инструмент Monid стучится
-  в Lobby с ценником, `Admit` запускает реальный run, `Deny` стоит `$0.00`. `Mute` на плитке фильтра
-  пересчитывает соседние графики без LLM, `Kick` на плитке инструмента включает альтернативу (failover).
-- **Сценарий Б.** Уточнение в чате или Poll меняют `$state`: карта и маршрут перестраиваются; `Mute` на
-  `MonidSwitchboard` включает режим `$0-only`. Ссылка второму человеку — он стучится в Lobby.
+- **Scenario A.** A request in the call chat brings component tiles into the call; a Monid tool knocks on
+  the Lobby with a price tag, `Admit` starts a real run, `Deny` costs `$0.00`. `Mute` on a filter tile
+  recalculates the neighbouring charts without the LLM, `Kick` on a tool tile switches to an alternative
+  (failover).
+- **Scenario B.** A follow-up in the chat or a Poll changes `$state`: the map and the route are rebuilt;
+  `Mute` on `MonidSwitchboard` turns on `$0-only` mode. Share the link with a second person: they knock on
+  the Lobby.
 
-## Стек и архитектура
+## Stack and architecture
 
-TypeScript на Node, Jitsi Meet, OpenUI Lang, Anthropic SDK, Monid. Модули, границы и потоки —
+TypeScript on Node, Jitsi Meet, OpenUI Lang, Anthropic SDK, Monid. Modules, boundaries and flows:
 [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).

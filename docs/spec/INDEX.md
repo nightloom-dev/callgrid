@@ -1,84 +1,84 @@
-# INDEX: карта SPEC и sources
+# INDEX: map of SPEC and sources
 
-> Ссылка в карточке: `read: docs/spec/SPEC.md#5.7` (подраздел) или `#5.` (раздел целиком, с точкой). Модули — по
+> Link in a card: `read: docs/spec/SPEC.md#5.7` (subsection) or `#5.` (whole section, with a dot). Modules follow
 > `OWNERS` (PHASE0 §1): naezo — root, contract, server, brain, openui, llm, monid; unwinned — engine, tiles,
-> launcher, jitsi. «все» — читают все модули. Противоречия — `CONFLICTS.md#R-<n>`, сценарии — `ACCEPTANCE.md#AC-<n>`.
+> launcher, jitsi. "all" means every module reads it. Conflicts — `CONFLICTS.md#R-<n>`, scenarios — `ACCEPTANCE.md#AC-<n>`.
 
-## Разделы SPEC
+## SPEC sections
 
-| § | Тема | Модули |
+| § | Topic | Modules |
 | --- | --- | --- |
-| 1.1 | продукт, таблица действий Jitsi | все |
-| 1.2 | хакатон, подача, конкуренты | все; root (README) |
-| 1.3 | сроки UTC | все |
-| 1.4 | критерии K1–K12 | все |
-| 1.5 | P0/P1/P2, не делаем | все |
-| 1.6 | термины | все |
-| 2.1 | Jitsi: где живёт, API lib-jitsi-meet | engine, launcher, jitsi |
-| 2.2 | Monid: API, цены, тарификация | monid, brain |
-| 2.3 | OpenUI Lang и lang-core | openui, brain |
+| 1.1 | product, table of Jitsi actions | all |
+| 1.2 | hackathon, submission, competitors | all; root (README) |
+| 1.3 | deadlines in UTC | all |
+| 1.4 | criteria K1–K12 | all |
+| 1.5 | P0/P1/P2, what we do not do | all |
+| 1.6 | terms | all |
+| 2.1 | Jitsi: where it lives, lib-jitsi-meet API | engine, launcher, jitsi |
+| 2.2 | Monid: API, prices, billing | monid, brain |
+| 2.3 | OpenUI Lang and lang-core | openui, brain |
 | 2.4 | LLM, TTS, STT | llm, brain |
-| 3.1 | процессы, где движок, режимы | все |
-| 3.2 | поток данных сценария А | все |
-| 3.3 | ключевые решения | все |
-| 3.4 | стек и зависимости | root, лиды |
-| 3.5 | раскладка репо | все |
+| 3.1 | processes, where the engine runs, modes | all |
+| 3.2 | data flow of scenario A | all |
+| 3.3 | key decisions | all |
+| 3.4 | stack and dependencies | root, leads |
+| 3.5 | repo layout | all |
 | 4.1 | `TileSpec`, `TileProps` | contract, openui, tiles, engine |
-| 4.2 | протокол WS | contract, server, brain, engine |
-| 4.3 | порты | contract, server, launcher, tiles, engine |
-| 4.4 | фикстуры, фейки, robot | все |
-| 5.1 | сессия, состояния, TTL | brain, server |
+| 4.2 | WS protocol | contract, server, brain, engine |
+| 4.3 | ports | contract, server, launcher, tiles, engine |
+| 4.4 | fixtures, fakes, robot | all |
+| 5.1 | session, states, TTL | brain, server |
 | 5.2 | planner | llm, brain |
-| 5.3 | кандидаты, стук, run, failover, ledger | monid, brain |
-| 5.4 | spend cap, лимиты, `$0-only` | monid, brain, launcher |
-| 5.5 | библиотека, функции, способности | openui, llm |
-| 5.6 | промпт UI-генерации | openui, llm |
-| 5.7 | runtime-хост, аллокатор, хост-плитки | openui, brain |
-| 5.8 | события Jitsi → программа | brain, engine |
-| 5.9 | голос: TTS, STT | brain, monid, engine |
-| 6.1 | движок, боты, кадр, mirror, robot | engine |
-| 6.2 | оператор / Switchboard | engine |
-| 6.3 | плитки: стиль, анимации | tiles |
-| 6.4 | аудио | engine |
-| 6.5 | лаунчер, JWT, EngineHost | launcher |
-| 6.6 | Jitsi dev и прод | jitsi |
-| 7. | каталог плиток | tiles, openui |
-| 8. | сценарии А и Б по шагам | все |
-| 9. | бюджеты задержек | все |
-| 10. | ключи, публичный репо | все |
-| 11. | тесты | все |
-| 12. | спайки (→ PHASE0 §3) | лиды |
-| 13. | видео, подача | лиды |
-| 14. | вне скоупа | все |
-| 15. | риски (→ CONFLICTS) | лиды |
+| 5.3 | candidates, knock, run, failover, ledger | monid, brain |
+| 5.4 | spend cap, limits, `$0-only` | monid, brain, launcher |
+| 5.5 | library, functions, capabilities | openui, llm |
+| 5.6 | UI generation prompt | openui, llm |
+| 5.7 | runtime host, allocator, host tiles | openui, brain |
+| 5.8 | Jitsi events → program | brain, engine |
+| 5.9 | voice: TTS, STT | brain, monid, engine |
+| 6.1 | engine, bots, frame, mirror, robot | engine |
+| 6.2 | operator / Switchboard | engine |
+| 6.3 | tiles: style, animations | tiles |
+| 6.4 | audio | engine |
+| 6.5 | launcher, JWT, EngineHost | launcher |
+| 6.6 | Jitsi dev and prod | jitsi |
+| 7. | tile catalogue | tiles, openui |
+| 8. | scenarios A and B step by step | all |
+| 9. | latency budgets | all |
+| 10. | keys, public repo | all |
+| 11. | tests | all |
+| 12. | spikes (→ PHASE0 §3) | leads |
+| 13. | video, submission | leads |
+| 14. | out of scope | all |
+| 15. | risks (→ CONFLICTS) | leads |
 
 ## Research (`docs/spec/research/`)
 
-| Файл | Что там | Модули |
+| File | What is there | Modules |
 | --- | --- | --- |
-| `jitsi.md` | canvas как камера, лобби, mute/kick, опросы, чат, headless, где взять Jitsi | engine, launcher, jitsi |
-| `monid.md` | эндпоинты, ответы, цены, «$0», кредиты, план S7 | monid, brain |
-| `openui.md` | фичи спеки, API lang-core, библиотека без React, скорость | openui, llm |
-| `llm-voice-hosting.md` | модели, STT/TTS, хостинг | llm, brain, launcher, jitsi |
-| `competition.md` | конкуренты Wildcard/Monid, позиционирование | лиды, root (README) |
+| `jitsi.md` | canvas as a camera, Lobby, mute/kick, polls, chat, headless, where to get Jitsi | engine, launcher, jitsi |
+| `monid.md` | endpoints, responses, prices, "$0", credits, S7 plan | monid, brain |
+| `openui.md` | spec features, lang-core API, library without React, speed | openui, llm |
+| `llm-voice-hosting.md` | models, STT/TTS, hosting | llm, brain, launcher, jitsi |
+| `competition.md` | Wildcard/Monid competitors, positioning | leads, root (README) |
 
 ## Sources (`docs/spec/sources/`)
 
-| Файл | Что там | Модули |
+| File | What is there | Modules |
 | --- | --- | --- |
-| `IDEA.md` | идея, таблица действий, сетка 3×3, сценарии, раскадровка видео | лиды, tiles, openui |
-| `DOD.md` | критерии готовности и стоп-флаги — основа K1–K12 и AC | лиды |
-| `sources/research/README.md` | правила, призы, судьи, партнёры (Monid, Nebius) | лиды |
-| `sources/research/openui/language.md` | спека 1.0: §2 модель, §4 стриминг, §5 state, §6 Query/Mutation/@ToAssistant, §7 патчи | openui, brain |
+| `IDEA.md` | idea, table of actions, 3×3 grid, scenarios, video storyboard | leads, tiles, openui |
+| `DOD.md` | definition of done and stop flags — basis for K1–K12 and AC | leads |
+| `sources/research/README.md` | rules, prizes, judges, partners (Monid, Nebius) | leads |
+| `sources/research/openui/language.md` | spec 1.0: §2 model, §4 streaming, §5 state, §6 Query/Mutation/@ToAssistant, §7 patches | openui, brain |
 | `sources/research/openui/prompt.md` | LibrarySpec, `generateSystemPrompt`, §6.4 edit mode | openui, llm |
-| `sources/research/openui/overview.md` | обзор фич 1.0 | по нужде |
-| `sources/research/openui/openui-docs-full.txt` | все доки, 1,1 МБ — только `rg`: `createRendererRuntime`, `toolProvider`, `mergeStatements`, `defineComponent` | openui, llm |
+| `sources/research/openui/overview.md` | overview of 1.0 features | as needed |
+| `sources/research/openui/openui-docs-full.txt` | all docs, 1.1 MB — `rg` only: `createRendererRuntime`, `toolProvider`, `mergeStatements`, `defineComponent` | openui, llm |
 
-Агентам не нужны: `sources/research/leaderboard.{md,json}`, `sources/research/ideator-vocab.md` (выжимка — `research/competition.md`).
+Agents do not need: `sources/research/leaderboard.{md,json}`, `sources/research/ideator-vocab.md` (summary — `research/competition.md`).
 
-## По модулям
+## By module
 
-| Модуль | Читать первым |
+| Module | Read first |
 | --- | --- |
 | root | 3.4, 3.5, 1.3, 10., 11. |
 | contract | 4., 3.2, 7. |

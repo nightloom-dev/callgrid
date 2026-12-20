@@ -1,195 +1,195 @@
-# CONFLICTS: противоречия, риски, открытые вопросы
+# CONFLICTS: contradictions, risks, open questions
 
-> Ссылки — `файл:строка` в `sources/` или раздел `research/*.md`. Решение по умолчанию уже внесено в `SPEC.md`
-> (метка `⚠ R-<n>`). **Агенты не ждут ответа людей**: работают по решению по умолчанию, пока человек не поменял
-> его правкой SPEC. Лиды по R-пунктам не спорят — пишут `to:human`. Правило: в продукте побеждает `DOD.md`, в
-> механике — `IDEA.md`, в языке — `sources/research/openui/language.md`.
+> References — `file:line` in `sources/` or a section of `research/*.md`. The default decision is already in `SPEC.md`
+> (marked `⚠ R-<n>`). **Agents do not wait for people to answer**: they work by the default decision until a person
+> changes it by editing SPEC. Leads do not argue over R-items — they write `to:human`. Rule: in product `DOD.md` wins, in
+> mechanics — `IDEA.md`, in the language — `sources/research/openui/language.md`.
 
-## Открытые вопросы людям (ответ желателен до 2026-12-19 14:00Z)
+## Open questions for people (answer wanted before 2026-12-19 14:00Z)
 
-### R-1 Роли людей, team lead, ручная нагрузка
-- sources/research/README.md §2: подаёт team lead, приз получает он, тиммейт — в описании и посте. Машины Longhaul — `naezo`
-  и `unwinned`; в прошлом проекте team lead — naezo.
-- **Решение:** team lead — `naezo` (форма, пост, ключи LLM/Monid, живые проверки, монтаж и голос видео); `unwinned` —
-  VM и Jitsi, ручные проверки UI, запись экрана. Ручная нагрузка ≈ 8 ч у каждого (PHASE0 §7). Поменять — только
-  таблицу PHASE0 §7.
+### R-1 People's roles, team lead, manual workload
+- sources/research/README.md §2: the team lead submits and gets the prize, the teammate is in the description and the post. Longhaul machines are `naezo`
+  and `unwinned`; in the previous project the team lead was naezo.
+- **Decision:** team lead — `naezo` (form, post, LLM/Monid keys, live checks, video editing and voice); `unwinned` —
+  VM and Jitsi, manual UI checks, screen recording. Manual workload ≈ 8 h each (PHASE0 §7). To change — only
+  the table in PHASE0 §7.
 
-### R-2 Где живёт Jitsi
-- IDEA.md:5, DOD.md:9 — «настоящий немодифицированный Jitsi Meet». `research/jitsi.md` §8: meet.jit.si требует входа
-  модератора через Google/GitHub и не обещает ничего ботам со стороннего origin; JaaS — 25 MAU бесплатно, каждый
-  браузерный контекст бота — отдельный MAU; self-hosted — нужна VM с UDP 10000 и доменом.
-- Варианты: (а) meet.jit.si; (б) JaaS; (в) self-hosted docker-jitsi-meet со стоковыми образами.
-- **Решение:** (в): dev — локальный docker на машинах (H4), прод — VM (R-3). «Немодифицированный» = стоковые образы,
-  меняем только `.env`/конфиг. (б) — запасной при провале VM (с риском MAU, R-26). (а) — только ручной спайк S1.
+### R-2 Where Jitsi lives
+- IDEA.md:5, DOD.md:9 — "real unmodified Jitsi Meet". `research/jitsi.md` §8: meet.jit.si requires the moderator to sign in
+  via Google/GitHub and promises nothing to bots from a third-party origin; JaaS — 25 MAU free, each
+  bot browser context is a separate MAU; self-hosted — needs a VM with UDP 10000 and a domain.
+- Options: (a) meet.jit.si; (b) JaaS; (c) self-hosted docker-jitsi-meet with stock images.
+- **Decision:** (c): dev — local docker on the machines (H4), prod — a VM (R-3). "Unmodified" = stock images,
+  we change only `.env`/config. (b) — fallback if the VM fails (with MAU risk, R-26). (a) — only the manual spike S1.
 
-### R-3 VM, домен и деньги
-- Агентам и мне нельзя создавать VM, тратить деньги и трогать командный VPS (на нём живая инфраструктура). Для (в)
-  из R-2 и для headless-движка нужна машина с публичным IP, 443/TCP и 10000/UDP.
-- **Решение:** люди (H5, unwinned) создают **отдельную почасовую VM 8 vCPU/16 ГБ** (Hetzner или DigitalOcean) на
-  2026-12-20 06:00Z … 2026-12-22 08:00Z (≈ $5–10), домен — поддомен своего домена или DuckDNS; запускают
-  `deploy/vm/setup.sh`. Командный VPS не используем. Если VM нет к 2026-12-20 12:00Z — запасной путь: JaaS + сервер на
-  Fly.io/Render + движок в браузере судьи (R-4); если нет и его — видео снимаем с машины разработчика, в описании —
-  инструкция запуска (стоп-флаг 6 тогда не закрыт — люди решают).
+### R-3 VM, domain and money
+- Agents and I may not create VMs, spend money or touch the team VPS (live infrastructure runs on it). Option (c)
+  from R-2 and the headless engine need a machine with a public IP, 443/TCP and 10000/UDP.
+- **Decision:** people (H5, unwinned) create a **separate hourly VM 8 vCPU/16 GB** (Hetzner or DigitalOcean) for
+  2026-12-20 06:00Z … 2026-12-22 08:00Z (≈ $5–10), domain — a subdomain of their own domain or DuckDNS; they run
+  `deploy/vm/setup.sh`. The team VPS is not used. If there is no VM by 2026-12-20 12:00Z — fallback: JaaS + server on
+  Fly.io/Render + engine in the judge's browser (R-4); if that fails too — we record the video from a developer machine, the description has
+  run instructions (stop flag 6 is then not closed — people decide).
 
-### R-4 Где крутятся боты-плитки
-- IDEA.md:111–115: судья по ссылке в своей комнате. `research/jitsi.md` §9: в фоновой вкладке canvas-поток замирает;
-  на сервере headless-страница считается видимой.
-- Варианты: (а) headless Chromium на сервере, судья открывает только Jitsi; (б) движок в браузере судьи —
-  страница-лаунчер встраивает Jitsi через IFrame API во весь экран; (в) видимое окно разработчика (для видео).
-- **Решение:** (а) по умолчанию (ссылка ведёт прямо на домен Jitsi — сильнее «настоящий Jitsi», работает с телефона);
-  (б) — запасной при провале S1/S8 или без VM; (в) — dev и запасной для съёмки. Код движка один и тот же.
+### R-4 Where the tile bots run
+- IDEA.md:111–115: the judge follows a link into their own room. `research/jitsi.md` §9: in a background tab the canvas stream freezes;
+  on a server a headless page counts as visible.
+- Options: (a) headless Chromium on the server, the judge opens only Jitsi; (b) engine in the judge's browser —
+  a launcher page embeds Jitsi full screen via the IFrame API; (c) a visible developer window (for the video).
+- **Decision:** (a) by default (the link goes straight to the Jitsi domain — a stronger "real Jitsi", works from a phone);
+  (b) — fallback if S1/S8 fail or there is no VM; (c) — dev and fallback for filming. The engine code is the same.
 
-### R-5 «$0-on-empty / REFUNDED» не подтверждено документацией Monid
-- IDEA.md:85, :101, DOD.md:31 — бейдж `$0.00 REFUNDED` на пустом/кикнутом. `research/monid.md` §3: бесплатны не-2xx,
-  `FAILED`, `STOPPED`, `TIMED_OUT`; про пустой успешный ответ — ничего, поля refunded нет. Patchbay уже обещает
-  «$0-on-empty refunds».
-- **Решение:** показываем фактический `cost.value` из run с причиной: «$0.00 · empty», «$0.00 · stopped», «$0.0010 ·
-  kicked». Слово «refunded» — только если Monid явно вернул нулевую стоимость после списания (S7 проверит). Kick
-  работающего инструмента — `POST /runs/{id}/stop` до завершения (STOPPED не тарифицируется). Сила демо — Lobby как
-  ценник до списания (бесплатный inspect + Deny), а не обещание рефанда.
+### R-5 "$0-on-empty / REFUNDED" is not confirmed by Monid documentation
+- IDEA.md:85, :101, DOD.md:31 — badge `$0.00 REFUNDED` on an empty/kicked one. `research/monid.md` §3: free are non-2xx,
+  `FAILED`, `STOPPED`, `TIMED_OUT`; nothing about an empty successful answer, there is no refunded field. Patchbay already promises
+  "$0-on-empty refunds".
+- **Decision:** we show the actual `cost.value` from the run with a reason: "$0.00 · empty", "$0.00 · stopped", "$0.0010 ·
+  kicked". The word "refunded" — only if Monid explicitly returned zero cost after a charge (S7 will check). Kick
+  of a running tool — `POST /runs/{id}/stop` before it finishes (STOPPED is not billed). The strength of the demo is the Lobby as a
+  price tag before the charge (free inspect + Deny), not a promise of a refund.
 
-### R-6 Кредиты Monid
-- sources/research/README.md §6: $10 новым аккаунтам по форме, один на билдера, до 2027-01-10, сгорают через 30 дней;
-  monid.ai: «$1 free credit». В API есть промокоды.
-- **Решение:** оба человека регистрируются (2 × кредиты): ключ naezo — dev/спайки, ключ unwinned — прод/судьи; на
-  каждом workspace — budget control ~$5/сутки. Нет кредитов к 15:00Z — `--fake-monid`, `to:human`. Пополнение
-  деньгами — только решение людей.
+### R-6 Monid credits
+- sources/research/README.md §6: $10 to new accounts via a form, one per builder, until 2027-01-10, they expire after 30 days;
+  monid.ai: "$1 free credit". The API has promo codes.
+- **Decision:** both people register (2 × credits): naezo's key — dev/spikes, unwinned's key — prod/judges; on
+  each workspace — budget control ~$5/day. No credits by 15:00Z — `--fake-monid`, `to:human`. Topping up
+  with money — only a decision of the people.
 
-## Противоречия в ТЗ
+## Contradictions in the spec
 
-### R-7 `Mutation` для run (IDEA) против Query (спека)
-- IDEA.md:27 — «Admit запускает реальный run (OpenUI `Mutation`)». language.md §6.2: Mutation бежит только через
-  `@Run` из действия компонента; в звонке нет кнопок-компонентов. §6.1: Query бежит после стрима и по смене `$var`.
-- **Решение:** данные — `Query` по способностям; run стартует на Admit (раньше конца стрима), `toolProvider` отдаёт
-  его результат, когда runtime запускает Query. Mutation не используем. Если S5 покажет, что Query неудобен, —
-  данные в store (`$prices`), отклонение в ASSUMPTIONS.
+### R-7 `Mutation` for run (IDEA) vs Query (spec)
+- IDEA.md:27 — "Admit starts a real run (OpenUI `Mutation`)". language.md §6.2: a Mutation runs only via
+  `@Run` from a component action; there are no component buttons in the call. §6.1: a Query runs after the stream and on a `$var` change.
+- **Decision:** data — `Query` by capabilities; the run starts on Admit (before the stream ends), `toolProvider` returns
+  its result when the runtime starts the Query. Mutation is not used. If S5 shows that Query is awkward —
+  data in the store (`$prices`), deviation in ASSUMPTIONS.
 
-### R-8 Как плитки-боты обходят Lobby
-- Лобби включено → любой не-модератор стучится. `research/jitsi.md` §3–4: модератор по JWT входит без стука, но может
-  ли человек кикнуть/замьютить модератора — неизвестно; пароль комнаты и `muc_lobby_whitelist` — не проверены.
-- **Решение:** S3 проверяет по порядку: JWT модератора (если Mute/Kick по ним работают) → пароль комнаты → whitelist
-  домена ботов (только self-hosted). Не вышло ничего → view-боты входят до включения лобби (оператор включает его
-  перед первым стуком и выключает на время входа новых плиток), записать в ADR-0004.
+### R-8 How tile bots bypass the Lobby
+- Lobby on → any non-moderator knocks. `research/jitsi.md` §3–4: a moderator with a JWT enters without knocking, but whether
+  a person can kick/mute a moderator is unknown; room password and `muc_lobby_whitelist` are not checked.
+- **Decision:** S3 checks in order: moderator JWT (if Mute/Kick work on them) → room password → whitelist
+  of the bots' domain (self-hosted only). If nothing works → view bots join before the Lobby is turned on (the operator turns it on
+  before the first knock and turns it off while new tiles join), record in ADR-0004.
 
-### R-9 «Ask to Unmute» у ботов
-- IDEA.md:28 — `Mute / Ask to Unmute`. `research/jitsi.md` §4: без AV moderation события «ask to unmute» не нашли.
-- **Решение:** включение фильтра обратно — приватное сообщение плитке «on» (P1) или если S4 найдёт событие — по нему.
-  Для видео не нужно (показываем только Mute).
+### R-9 "Ask to Unmute" for bots
+- IDEA.md:28 — `Mute / Ask to Unmute`. `research/jitsi.md` §4: without AV moderation no "ask to unmute" event was found.
+- **Decision:** turning the filter back on — a private message "on" to the tile (P1), or by the event if S4 finds one.
+  Not needed for the video (we show only Mute).
 
-### R-10 Нативный Poll из бота
-- IDEA.md:30, :106; DOD.md:9. Опросы идут через Prosody-компонент polls, есть ли он в нашей сборке — неизвестно.
-- **Решение:** оператор создаёт опрос `getPolls().createPoll`; не поддерживается — человек создаёт опрос сам по
-  подсказке оператора в чате (тоже нативно), оператор слушает ответы; совсем нет — слова в чате. Выбор — ADR-0004.
+### R-10 Native Poll from a bot
+- IDEA.md:30, :106; DOD.md:9. Polls go through the Prosody polls component; whether our build has it is unknown.
+- **Decision:** the operator creates a poll via `getPolls().createPoll`; if not supported — the person creates the poll themselves following
+  the operator's hint in chat (also native), the operator listens to the answers; if not at all — words in chat. Choice — ADR-0004.
 
-### R-11 Как выглядит Lobby при 4–5 стуках и включение Tile View
-- IDEA.md:96, :122 — «4 инструмента стучатся». UI может сгруппировать уведомления («4 people want to join»). Tile View
-  может не включиться сам.
-- **Решение:** стуки лесенкой по 400 мс; в видео — панель участников со списком стучащихся; Tile View включаем
-  конфигом, если есть опция, иначе человек жмёт кнопку (в инструкции лаунчера одна строка). Итог S3 — скриншот в
-  заметке.
+### R-11 What the Lobby looks like with 4–5 knocks, and turning on Tile View
+- IDEA.md:96, :122 — "4 tools knock". The UI may group the notifications ("4 people want to join"). Tile View
+  may not turn on by itself.
+- **Decision:** knocks staggered by 400 ms; in the video — the participants panel with the list of knockers; Tile View is turned on
+  by config if there is an option, otherwise the person presses the button (one line in the launcher instructions). S3 result — a screenshot in
+  a note.
 
-### R-12 Число плиток: 3×3 против состава сценария А
-- IDEA.md:39–55: сетка 3×3 = человек + 8 плиток. IDEA.md:97: BarChart, 3 ComparisonCard, Radar, Price Timeline,
-  FilterToggle, VerdictBanner, Switchboard = 9 плиток (10 участников).
-- **Решение:** ≤ 7 плиток программы + Switchboard; в А: BarChart, 3 карточки, FilterToggle, Radar или вторая
-  FilterToggle, VerdictBanner (Price Timeline выпадает, LineChart показываем в Б погодой). Второй человек делает
-  сетку 4×3 — это нормально.
+### R-12 Number of tiles: 3×3 vs the cast of scenario A
+- IDEA.md:39–55: a 3×3 grid = the person + 8 tiles. IDEA.md:97: BarChart, 3 ComparisonCard, Radar, Price Timeline,
+  FilterToggle, VerdictBanner, Switchboard = 9 tiles (10 participants).
+- **Decision:** ≤ 7 program tiles + Switchboard; in A: BarChart, 3 cards, FilterToggle, Radar or a second
+  FilterToggle, VerdictBanner (Price Timeline drops out, LineChart is shown in B with weather). A second person makes
+  a 4×3 grid — that is fine.
 
-### R-13 Стук инструментов против стоп-флага «Monid-логи ≤ 1–2 слотов»
-- DOD.md:55; IDEA.md:27 — инструмент «заходит в звонок» после Admit. Если каждый впущенный — отдельная плитка, 3–4
-  плитки-логи на экране.
-- **Решение:** впущенный инструмент становится своей хост-плиткой (график/тумблер, которые читают его данные), без
-  хоста — уходит после доставки с бейджем; одновременно ≤ 1 транзитной. Постоянная Monid-плитка — только Switchboard
+### R-13 Tool knocks vs the stop flag "Monid logs ≤ 1–2 slots"
+- DOD.md:55; IDEA.md:27 — a tool "joins the call" after Admit. If each admitted one is a separate tile, 3–4
+  log tiles on screen.
+- **Decision:** an admitted tool becomes its own host tile (a chart/toggle that reads its data); without
+  a host it leaves after delivery with a badge; ≤ 1 transit one at a time. The only permanent Monid tile is Switchboard
   (SPEC §5.7, AC-21).
 
-### R-14 TTS тоже платный — стучится ли он в Lobby?
-- DOD.md:34 — голос эксперта; IDEA.md:27 — каждый платный инструмент одобряется в Lobby.
-- **Решение:** TTS не стучится (иначе Lobby захламлён), выбирается discover'ом раз на сессию, видна отдельной строкой
-  в ledger, укладывается в cap; в `$0-only` выключен. Хотят «голос тоже через Lobby» — одна правка в brain.
+### R-14 TTS is paid too — does it knock in the Lobby?
+- DOD.md:34 — the expert's voice; IDEA.md:27 — every paid tool is approved in the Lobby.
+- **Decision:** TTS does not knock (otherwise the Lobby is cluttered), it is chosen by discover once per session, shown as a separate row
+  in the ledger, fits in the cap; off in `$0-only`. If they want "voice also through the Lobby" — one change in brain.
 
-### R-15 Голосовой ввод и камера
-- IDEA.md:95, :104, :121 — запрос голосом или предметом в камеру; DOD требует только голос эксперта (DOD.md:34) и
-  чистый голос ведущего в видео (DOD.md:46).
-- `research/llm-voice-hosting.md` §2: в Chromium из Playwright, вероятно, нет ключей Google Speech.
-- **Решение:** чат — P0; голос (STT через Monid по фразам) — P1; камера и Share Screen — P2. В видео допустимо
-  печатать запрос в чат (ведущий говорит его вслух за кадром одновременно).
+### R-15 Voice input and camera
+- IDEA.md:95, :104, :121 — a request by voice or by an object in the camera; DOD requires only the expert's voice (DOD.md:34) and
+  a clean presenter voice in the video (DOD.md:46).
+- `research/llm-voice-hosting.md` §2: Chromium from Playwright probably has no Google Speech keys.
+- **Decision:** chat — P0; voice (STT via Monid by phrases) — P1; camera and Share Screen — P2. In the video it is fine to
+  type the request in chat (the presenter says it aloud off screen at the same time).
 
-### R-16 «Сейчас» и длина работ
-- ~43 ч до дедлайна, включая сон людей; оценка агентской работы 33 + 34 ач, ручной — 8 + 8 ч.
-- **Решение:** вертикальные срезы M0–M3 (PHASE0 §6), freeze 2026-12-20 16:00Z, P1 только после P0 вехи, P2 — только
-  при закрытом M3 до 14:00Z. При отставании режем по порядку: P2 → P1 → MapView-тайлы → Radar → LineChart в А →
-  премиальный кандидат.
+### R-16 "Now" and the length of the work
+- ~43 h to the deadline, including people's sleep; estimate of agent work 33 + 34 agent-hours, manual — 8 + 8 h.
+- **Decision:** vertical slices M0–M3 (PHASE0 §6), freeze 2026-12-20 16:00Z, P1 only after the milestone's P0, P2 — only
+  with M3 closed before 14:00Z. If behind, we cut in order: P2 → P1 → MapView tiles → Radar → LineChart in A →
+  premium candidate.
 
-### R-17 LLM: провайдер, модель, скорость
-- sources/research/README.md §6: Nebius $50, OpenUI Gateway 100 вызовов/день; ключ Anthropic у команды есть (openui-rive
-  ADR-0010). Замер openui-rive: Sonnet 5.5 с большим промптом — TTFT 0,9–12,9 с.
-- **Решение:** Anthropic; `claude-haiku-5-5` (мышление выключено) на planner, маппинг, извлечение и UI; если S6 даст
-  < 4/5 валидных — UI на `claude-sonnet-5-5` (`thinking: between_tools`). Маленький промпт, prompt caching,
-  UI-генерация стартует на первом Admit. Nebius (OpenAI-совместимый) — только если Anthropic недоступен; второй
-  провайдер заранее не пишем.
+### R-17 LLM: provider, model, speed
+- sources/research/README.md §6: Nebius $50, OpenUI Gateway 100 calls/day; the team has an Anthropic key (openui-rive
+  ADR-0010). openui-rive measurement: Sonnet 5.5 with a large prompt — TTFT 0.9–12.9 s.
+- **Decision:** Anthropic; `claude-haiku-5-5` (thinking off) for planner, mapping, extraction and UI; if S6 gives
+  < 4/5 valid — UI on `claude-sonnet-5-5` (`thinking: between_tools`). Small prompt, prompt caching,
+  UI generation starts on the first Admit. Nebius (OpenAI-compatible) — only if Anthropic is unavailable; we do not write a second
+  provider in advance.
 
-### R-18 Слова «assistant» в коде OpenUI
-- DOD.md:10 — ни разу «meeting copilot/assistant». Действие спеки называется `@ToAssistant`.
-- **Решение:** `@ToAssistant` — только в программе и коде; в текстах для людей (README, лаунчер, оператор, плитки,
-  видео) этих слов нет (AC-3).
+### R-18 The word "assistant" in OpenUI code
+- DOD.md:10 — never "meeting copilot/assistant". The spec action is called `@ToAssistant`.
+- **Decision:** `@ToAssistant` — only in the program and code; texts for people (README, launcher, operator, tiles,
+  video) do not have these words (AC-3).
 
-### R-19 «Без мокапов» против записей и фейков
-- DOD.md:15 — «нет заготовленных картинок». Фикстуры нужны для CI и параллельной работы.
-- **Решение:** `--replay`, `--fake-llm`, `--fake-monid` — только dev/CI; при `NODE_ENV=production` сервер с ними не
-  стартует (AC-6). Публичная ссылка и видео — только живые LLM и Monid.
+### R-19 "No mockups" vs recordings and fakes
+- DOD.md:15 — "no prepared pictures". Fixtures are needed for CI and parallel work.
+- **Decision:** `--replay`, `--fake-llm`, `--fake-monid` — dev/CI only; with `NODE_ENV=production` the server does not
+  start with them (AC-6). The public link and the video — only live LLM and Monid.
 
-### R-20 Читаемость против полосы
-- DOD.md:40 — 720p 3×3. Плитка 640×360@15 без simulcast ≈ 300–600 кбит/с; JVB может отдать человеку слой меньше.
-- **Решение:** 640×360, без simulcast, шрифт ≥ 24 px, числа ≥ 72 px; S8 решает, можно ли 960×540. Проверка на 720p —
-  ручная (AC-18).
+### R-20 Readability vs bandwidth
+- DOD.md:40 — 720p 3×3. A 640×360@15 tile without simulcast ≈ 300–600 kbit/s; JVB may send the person a smaller layer.
+- **Decision:** 640×360, no simulcast, font ≥ 24 px, numbers ≥ 72 px; S8 decides whether 960×540 is possible. The 720p check is
+  manual (AC-18).
 
-### R-21 «≤ 300 мс» на экране против задержки видео
-- DOD.md:20, :44. Путь клик → XMPP → бот → сервер → кадр → кодек → JVB → декодер человека содержит ~150–250 мс видео.
-- **Решение:** автоматически меряем событие → кадр в движке (≤ 150 мс) и событие → upsert в brain (≤ 50 мс); экран
-  человека — ручная проверка на VM по записи экрана. Сервер и движок на одной машине с JVB.
+### R-21 "≤ 300 ms" on screen vs video latency
+- DOD.md:20, :44. The path click → XMPP → bot → server → frame → codec → JVB → person's decoder contains ~150–250 ms of video.
+- **Decision:** we automatically measure event → frame in the engine (≤ 150 ms) and event → upsert in brain (≤ 50 ms); the person's
+  screen — a manual check on the VM from a screen recording. Server and engine on the same machine as JVB.
 
-## Риски и допущения
+## Risks and assumptions
 
-### R-22 Часовые пояса людей
-- Неизвестны. **Решение:** считаем, что люди доступны 06:00–21:00Z; видео 2026-12-20 16:00–21:00Z, запасное окно
-  2026-12-21 04:00–06:00Z. Поменять — PHASE0 §6–7.
+### R-22 People's time zones
+- Unknown. **Decision:** we assume people are available 06:00–21:00Z; video 2026-12-20 16:00–21:00Z, fallback window
+  2026-12-21 04:00–06:00Z. To change — PHASE0 §6–7.
 
-### R-23 Конкуренты и формулировки
-- `research/competition.md`: Flock (компонент = окно ОС), PyroCam/Cue/Snowball (помощники на встрече), Patchbay и
-  Unsubscribe (Monid: discovery, failover, «$0-on-empty»), CalmOS on Kindle (Monid, 187 голосов). Wildcard вырос до 41.
-- **Решение:** питч «видеозвонок вместо чата: участники = компоненты, модерация = контролы»; Monid — «Lobby = ценник до
-  списания, Kick = failover, Mute = $0-only, честный чек». Не пишем «refund», если его нет (R-5).
+### R-23 Competitors and wording
+- `research/competition.md`: Flock (component = OS window), PyroCam/Cue/Snowball (meeting helpers), Patchbay and
+  Unsubscribe (Monid: discovery, failover, "$0-on-empty"), CalmOS on Kindle (Monid, 187 votes). Wildcard grew to 41.
+- **Decision:** pitch "a video call instead of a chat: participants = components, moderation = controls"; Monid — "Lobby = price tag before
+  the charge, Kick = failover, Mute = $0-only, an honest receipt". We do not write "refund" if there is none (R-5).
 
-### R-24 lib-jitsi-meet без npm
-- Пакет на npm устарел/нестабилен; официальные примеры грузят `/libs/lib-jitsi-meet.min.js` с сервера.
-- **Решение:** грузим с нашего Jitsi (версия = сервер), свои минимальные `.d.ts` в модуле engine; в `deps.allow` не
-  добавляем.
+### R-24 lib-jitsi-meet without npm
+- The npm package is outdated/unstable; official examples load `/libs/lib-jitsi-meet.min.js` from the server.
+- **Decision:** we load it from our Jitsi (version = server), our own minimal `.d.ts` in the engine module; we do not add it
+  to `deps.allow`.
 
-### R-25 Телеметрия lang-core
-- openui-rive `lang-core.md`: postinstall шлёт пинг в PostHog (хэш remote URL, версии, ОС).
-- **Решение:** `DO_NOT_TRACK=1` в CI и `.env.example`, `OPENUI_TELEMETRY_DISABLED=1` в Docker-образе приложения.
+### R-25 lang-core telemetry
+- openui-rive `lang-core.md`: postinstall sends a ping to PostHog (hash of the remote URL, versions, OS).
+- **Decision:** `DO_NOT_TRACK=1` in CI and `.env.example`, `OPENUI_TELEMETRY_DISABLED=1` in the app Docker image.
 
-### R-26 MAU в JaaS (если сработает запасной путь)
-- `research/jitsi.md` §8: MAU — по localStorage устройства; 8 ботов в разных контекстах — 8 MAU; бесплатно 25.
-- **Решение:** в режиме JaaS все боты сессии — в одном браузерном контексте (меньше MAU, если JaaS их склеит —
-  проверить); при превышении — люди решают про оплату $0.99/MAU.
+### R-26 MAU in JaaS (if the fallback is used)
+- `research/jitsi.md` §8: MAU is counted by device localStorage; 8 bots in different contexts — 8 MAU; 25 free.
+- **Decision:** in JaaS mode all bots of a session are in one browser context (fewer MAU if JaaS merges them —
+  to check); if exceeded — people decide on paying $0.99/MAU.
 
-### R-27 Второй человек
-- IDEA.md:33 — второй человек мьютит и кикает наравне. Гость не модератор.
-- **Решение:** второй стучится в Lobby, первый впускает и даёт «Grant moderator» штатно; кода не нужно, только
-  различать людей и ботов (AC-22).
+### R-27 Second person
+- IDEA.md:33 — the second person mutes and kicks on equal terms. A guest is not a moderator.
+- **Decision:** the second person knocks in the Lobby, the first admits them and gives "Grant moderator" the standard way; no code needed, only
+  telling people from bots (AC-22).
 
-### R-28 Качество данных
-- Сентимент и цены извлекает LLM из сырого ответа инструмента — риск выдумки.
-- **Решение:** схема способности требует `evidence` (цитата/фрагмент) на строку, строки без неё отбрасываются; 0
-  строк — `empty` и failover. Цены в программе не выдумываются (правило промпта §5.6).
+### R-28 Data quality
+- Sentiment and prices are extracted by the LLM from the raw tool answer — risk of making things up.
+- **Decision:** the capability schema requires `evidence` (a quote/fragment) per row, rows without it are dropped; 0
+  rows — `empty` and failover. Prices are not made up in the program (prompt rule §5.6).
 
-### R-29 «Инструменты не захардкожены» при фиксированных способностях
-- DOD.md:30, :57 (стоп-флаг 5).
-- **Решение:** способности (`prices`, `opinions`, `weather`, `places`, `search`) — наши схемы данных; инструменты под
-  них находит discover по фразе planner на каждый запрос; в `src/` нет литералов provider/endpoint (AC-12).
+### R-29 "Tools are not hard-coded" with fixed capabilities
+- DOD.md:30, :57 (stop flag 5).
+- **Decision:** capabilities (`prices`, `opinions`, `weather`, `places`, `search`) are our data schemas; tools for
+  them are found by discover from the planner's phrase on each request; `src/` has no provider/endpoint literals (AC-12).
 
-### R-30 Цена встречи
-- DOD.md:33 — уровень $0.003–0.006. Реальные цены инструментов и TTS неизвестны до S7.
-- **Решение:** цель ≤ $0.01 (K8): самые дешёвые кандидаты по умолчанию, TTS самый дешёвый, ≤ 2 реплики на сценарий;
-  показываем реальную сумму, не подгоняем.
+### R-30 Cost of a meeting
+- DOD.md:33 — level $0.003–0.006. Real prices of tools and TTS are unknown until S7.
+- **Decision:** target ≤ $0.01 (K8): the cheapest candidates by default, the cheapest TTS, ≤ 2 lines per scenario;
+  we show the real amount, we do not tune it.
