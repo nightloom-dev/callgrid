@@ -1,13 +1,13 @@
-// Браузерная часть спайков S3–S4: хелпер на странице Jitsi (same-origin, lib-jitsi-meet с самого сервера).
-// Функция сериализуется в page.evaluate — внешних ссылок внутри нет.
+// Browser side of spikes S3–S4: helper on the Jitsi page (same-origin, lib-jitsi-meet from the server itself).
+// The function is serialized into page.evaluate, so it has no outer references.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface BotOpts {
-  name: string; // ключ бота в отчёте
+  name: string; // bot key in the report
   room: string;
   jwt: string;
   displayName: string;
   host: string; // localhost:8000
-  silentAudio?: boolean; // тихий аудиотрек (S4: у бота должна быть кнопка Mute)
+  silentAudio?: boolean; // quiet audio track (S4: the bot must have a Mute button)
 }
 export interface LogRow { t: number; ev: string; a: unknown }
 
@@ -41,7 +41,7 @@ export function installBotHelper(): void {
       });
       const bot: any = (w.bots[o.name] = { conn });
       const finish = (state: string) => resolve({ id: bot.conf?.myUserId?.(), state });
-      setTimeout(() => finish('timeout'), 15000); // повторный resolve игнорируется
+      setTimeout(() => finish('timeout'), 15000); // a repeated resolve is ignored
       conn.addEventListener(J.events.connection.CONNECTION_FAILED, (...a: any[]) => { push('CONNECTION_FAILED', ser(a)); finish('connection-failed'); });
       conn.addEventListener(J.events.connection.CONNECTION_ESTABLISHED, async () => {
         const conf = (bot.conf = conn.initJitsiConference(o.room, { p2p: { enabled: false } }));
@@ -51,7 +51,7 @@ export function installBotHelper(): void {
           const ac = new AudioContext();
           const osc = ac.createOscillator();
           const gain = ac.createGain();
-          gain.gain.value = 0.0003; // ~ -70 dB: не нулевой сигнал, но тишина
+          gain.gain.value = 0.0003; // ~ -70 dB: a non-zero signal, but silence
           const dest = ac.createMediaStreamDestination();
           osc.connect(gain).connect(dest);
           osc.start();
@@ -59,7 +59,7 @@ export function installBotHelper(): void {
           await conf.addTrack(track);
         }
         conf.on(E.CONFERENCE_JOINED, () => finish('joined'));
-        // закрытая комната и Deny приходят как CONFERENCE_FAILED (MEMBERS_ONLY_ERROR / CONFERENCE_ACCESS_DENIED)
+        // a closed room and Deny arrive as CONFERENCE_FAILED (MEMBERS_ONLY_ERROR / CONFERENCE_ACCESS_DENIED)
         conf.on(E.CONFERENCE_FAILED, (e: string) => {
           if (e === ERR.MEMBERS_ONLY_ERROR && !bot.knocked) {
             bot.knocked = true;

@@ -4,12 +4,12 @@ import { C, MIN_PX, font } from './tokens.ts';
 import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
 
-const LABELS = 4; // подписи только у первых пинов: ≥24 px текст на 592×232 иначе налезает
+const LABELS = 4; // labels only on the first pins: otherwise ≥24 px text overlaps on 592×232
 const PAD = 28;
 type Rect = { x: number; y: number; w: number; h: number };
 const hit = (a: Rect, c: Rect): boolean => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h;
 
-/** Подпись справа/слева/над/под пином: первая позиция, где она в теле и не задевает пины и уже поставленные подписи; иначе без подписи. */
+/** Label right/left/above/below a pin: the first position inside the body that does not touch pins or already placed labels; otherwise no label. */
 function placeLabels(ctx: CanvasRenderingContext2D, b: Box, pts: { x: number; y: number }[], names: string[]): void {
   const taken: Rect[] = pts.map((q) => ({ x: q.x - 18, y: q.y - 18, w: 36, h: 36 }));
   names.forEach((name, i) => {
@@ -34,7 +34,7 @@ function placeLabels(ctx: CanvasRenderingContext2D, b: Box, pts: { x: number; y:
   });
 }
 
-/** Стилизованная карта: сетка вместо тайлов, пины проецируются в bbox (широта сжата cos(lat)). */
+/** Stylised map: a grid instead of tiles, pins are projected into the bbox (latitude scaled by cos(lat)). */
 export function mapBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['MapView'], key: string): void {
   ctx.fillStyle = '#111830'; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12); ctx.fill();
   ctx.strokeStyle = '#1B2236'; ctx.lineWidth = 1;
@@ -60,7 +60,7 @@ export function mapBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: T
   if (pts.length) animating();
   const pulse = 0.5 + 0.5 * Math.sin(now / 300);
   pts.forEach((q) => {
-    ctx.fillStyle = C.leader; ctx.globalAlpha = 0.15 + 0.2 * pulse; // «горящий» ореол
+    ctx.fillStyle = C.leader; ctx.globalAlpha = 0.15 + 0.2 * pulse; // "glowing" halo
     ctx.beginPath(); ctx.arc(q.x, q.y, 18, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, Math.PI * 2); ctx.fill();

@@ -1,6 +1,6 @@
-// Спайки S1-S2 без Jitsi: node src/modules/engine/probe/run.ts [ботов=8] [секунд=60]
-// S8: третий аргумент `anim` - анимированные плитки, в итог идут замёрзшие окна и ряд CPU/RSS по 30 с
-// Против живого Jitsi (meet.jit.si, VM, стенд U1): ... run.ts --jitsi https://<host> --room <имя> [ботов=8] [секунд=60]
+// Spikes S1-S2 without Jitsi: node src/modules/engine/probe/run.ts [bots=8] [seconds=60]
+// S8: third argument `anim` - animated tiles; the summary gets frozen windows and a CPU/RSS series every 30 s
+// Against live Jitsi (meet.jit.si, VM, U1 stand): ... run.ts --jitsi https://<host> --room <name> [bots=8] [seconds=60]
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -13,7 +13,7 @@ const n = Number(positionals[0] ?? 8);
 const secs = Number(positionals[1] ?? 60);
 const anim = positionals[2] === 'anim';
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
-if (opt.jitsi && !opt.room) throw new Error('--jitsi требует --room <имя>');
+if (opt.jitsi && !opt.room) throw new Error('--jitsi requires --room <name>');
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const cdp = await browser.newBrowserCDPSession();
@@ -21,7 +21,7 @@ const page = await browser.newPage();
 const joinMs = 20_000;
 let joins: { bot: number; joined: boolean; participantId?: string; error?: string }[] | undefined;
 if (opt.jitsi) {
-  // страница отдаётся с origin хоста (иначе Jitsi может отвергнуть вебсокет); lib-jitsi-meet грузится с самого хоста
+  // the page is served from the host origin (otherwise Jitsi may reject the websocket); lib-jitsi-meet loads from the host itself
   const base = new URL(opt.jitsi).origin;
   await page.route(`${base}/__probe/**`, (r) => {
     const name = new URL(r.request().url()).pathname;
@@ -41,7 +41,7 @@ if (opt.jitsi) {
   await page.goto(`http://localhost/?n=${n}${anim ? '&anim=1' : ''}`);
   await page.waitForFunction('window.ready === true');
 }
-await (await browser.newPage()).bringToFront(); // в headless не снимает фокус: состояние пишем в итог
+await (await browser.newPage()).bringToFront(); // in headless this does not take focus away: state goes into the summary
 const focus = await page.evaluate(() => ({ visibility: document.visibilityState, hasFocus: document.hasFocus() }));
 
 const joinedIdx = joins ? joins.filter((j) => j.joined).map((j) => j.bot) : [];
@@ -64,13 +64,13 @@ const rssMb = (root: number | undefined) => {
   return rows.reduce((s, [pid, , rss]) => s + (tree.has(pid) ? (rss ?? 0) : 0), 0) / 1024;
 };
 
-const noBots = joins && joinedIdx.length === 0; // некому слать кадры: сразу отчёт
-await new Promise((r) => setTimeout(r, noBots ? 0 : 5000)); // прогрев кодека
+const noBots = joins && joinedIdx.length === 0; // nobody to send frames: report right away
+await new Promise((r) => setTimeout(r, noBots ? 0 : 5000)); // codec warm-up
 const f0 = await frames();
 const c0 = await cpuSec();
 const t0 = Date.now();
 let peakMb = 0;
-// окно 5 с: плитка замёрзла, если у неё < 5 декодированных кадров за окно (норма ~75)
+// 5 s window: a tile is frozen if it has < 5 decoded frames in the window (normal is ~75)
 let frozenWindows = 0, minWindowFrames = Infinity, fw = await frames(), cw = c0, tw = t0;
 const frozenAt: { t: number; wall: number; w: number }[] = [];
 const series: { t: number; cpu: number; rssMb: number }[] = [];

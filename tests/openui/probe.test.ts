@@ -1,4 +1,4 @@
-// AC-0.7 / PHASE0 S5: lang-core со своей библиотекой, без React.
+// AC-0.7 / PHASE0 S5: lang-core with our own library, no React.
 import { createStreamingParser, generateSystemPrompt, mergeStatements, type ElementNode, type ToolSpec } from '@openuidev/lang-core';
 import { createRendererRuntime } from '@openuidev/lang-core/runtime';
 import { describe, expect, it } from 'vitest';
@@ -30,7 +30,7 @@ const tilesOf = (root: ElementNode | null) => (root?.props.tiles as unknown[]).f
 const key = (t: ElementNode) => (t.props.id as string | undefined) ?? t.statementId ?? t.componentId;
 
 describe('S5 lang-core', () => {
-  it('библиотека без React: schema и generateSystemPrompt', () => {
+  it('library without React: schema and generateSystemPrompt', () => {
     const schema = library.toJSONSchema();
     expect(Object.keys(schema.$defs ?? {})).toEqual(expect.arrayContaining(['BarChart', 'FilterToggle']));
     const prompt = generateSystemPrompt({
@@ -46,10 +46,10 @@ describe('S5 lang-core', () => {
     expect(prompt).toContain('RULE-X');
   });
 
-  it('стрим по 20 символов: первая плитка до 50 % текста, ключи стабильны', () => {
+  it('streaming 20 chars at a time: first tile before 50 % of the text, stable keys', () => {
     const p = createStreamingParser(library.toJSONSchema(), 'Call');
     let firstAt = -1;
-    const firstKey = new Map<string, string>(); // statementId → ключ, с которым плитка появилась
+    const firstKey = new Map<string, string>(); // statementId → the key the tile appeared with
     for (let i = 0; i < PROGRAM.length; i += 20) {
       p.push(PROGRAM.slice(i, i + 20));
       const root = p.getResult().root;
@@ -69,7 +69,7 @@ describe('S5 lang-core', () => {
     expect(p.getResult().meta.errors).toEqual([]);
   });
 
-  it('mergeStatements(p, "sony = null") убирает только sony', () => {
+  it('mergeStatements(p, "sony = null") removes only sony', () => {
     const merged = mergeStatements(PROGRAM, 'sony = null');
     expect(merged).not.toMatch(/^sony =/m);
     const p = createStreamingParser(library.toJSONSchema(), 'Call');
@@ -77,7 +77,7 @@ describe('S5 lang-core', () => {
     expect(tilesOf(p.getResult().root).map(key)).toEqual(['bars', 'airpods', 'bose', 'reddit_toggle', 'verdict']);
   });
 
-  it('runtime: Query с отложенным промисом обновляет props через subscribe; @Rank; store.set меняет бары', async () => {
+  it('runtime: a Query with a deferred promise updates props via subscribe; @Rank; store.set changes the bars', async () => {
     let resolvePrices!: (v: unknown) => void;
     const toolProvider = {
       prices: () => new Promise((r) => (resolvePrices = r)),
@@ -97,9 +97,9 @@ describe('S5 lang-core', () => {
     rt.mount();
     rt.render(PROGRAM, false);
     rt.commit();
-    expect(bars().props.labels).toEqual([]); // defaults до ответа
+    expect(bars().props.labels).toEqual([]); // defaults before the response
 
-    await new Promise((r) => setImmediate(r)); // уведомления от mount/commit и opinions уже ушли
+    await new Promise((r) => setImmediate(r)); // notifications from mount/commit and opinions have already gone out
     const n0 = notified;
     resolvePrices({
       rows: [
@@ -110,11 +110,11 @@ describe('S5 lang-core', () => {
     });
     await expect.poll(() => notified).toBeGreaterThan(n0);
     await expect.poll(() => (bars().props.labels as string[]).length).toBe(3);
-    // @Rank: score = sentiment (reddit включён), sony первым
+    // @Rank: score = sentiment (reddit on), sony first
     expect(bars().props.labels).toEqual(['Sony XM5', 'Bose QC Ultra', 'AirPods Max']);
     expect(bars().props.values).toEqual([9, 7, 4]);
 
-    // $reddit = false → набор отключён → score 5 у всех, порядок по цене
+    // $reddit = false → the set is off → score 5 for all, ordered by price
     const view = rt.render(PROGRAM, false).view;
     view.store.set('$reddit', false);
     await expect.poll(() => bars().props.values).toEqual([5, 5, 5]);
@@ -122,7 +122,7 @@ describe('S5 lang-core', () => {
     rt.unmount();
   });
 
-  it('@Rank исключает $kicked, @Without фильтрует', () => {
+  it('@Rank excludes $kicked, @Without filters', () => {
     const run = (text: string) => {
       const rt = createRendererRuntime({ library });
       return rt.render(text, false).tree.root;
@@ -133,11 +133,11 @@ r = @Rank(rows, [], ["c"])
 w = @Without(rows, "item", ["a"])
 b = BarChart("t", r.item, w.price)`);
     const b = tilesOf(root)[0]!;
-    expect(b.props.labels).toEqual(['b', 'a']); // равные score → по цене; c исключён
+    expect(b.props.labels).toEqual(['b', 'a']); // equal score → by price; c excluded
     expect(b.props.values).toEqual([1, 3]);
   });
 
-  it('@Rank: листинги одного товара склеиваются, цена минимальная', () => {
+  it('@Rank: listings of one product are merged, minimum price', () => {
     const rt = createRendererRuntime({ library });
     const root = rt.render(
       `root = Call([b])

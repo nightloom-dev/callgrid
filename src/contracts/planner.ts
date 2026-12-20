@@ -1,5 +1,5 @@
-// Planner (SPEC §5.2): ответ LLM_MODEL_FAST (structured output) → brain: на каждый need — кандидаты Monid (§5.3).
-// args — вход способности по §5.5, закрытые объекты (structured outputs требуют additionalProperties: false).
+// Planner (SPEC §5.2): LLM_MODEL_FAST response (structured output) → brain: Monid candidates for each need (§5.3).
+// args: capability input per §5.5, closed objects (structured outputs require additionalProperties: false).
 import { type Check, isObj, num, obj, oneOf, opt, str, strs } from './check.ts';
 import type { Parsed } from './protocol.ts';
 
@@ -18,7 +18,7 @@ export interface Plan {
   domain: 'compare' | 'plan' | 'other';
   title: string;
   needs: { [C in Capability]: { capability: C; args: CapabilityArgs[C]; discover: string; why: string } }[Capability][]; // ≤ 4
-  items?: string[]; // сущности запроса (товары, места) — канонические id для карточек и args
+  items?: string[]; // request entities (products, places): canonical ids for cards and args
 }
 
 const capabilityArgs: Record<Capability, Check> = {
@@ -40,7 +40,7 @@ const planFields: Record<keyof Plan, Check> = {
   items: opt(strs),
 };
 
-/** Ответ планировщика (уже разобранный JSON); лишние поля пропускаются, как в protocol.ts. */
+/** Planner response (already parsed JSON); extra fields are ignored, as in protocol.ts. */
 export function parsePlan(v: unknown): Parsed<Plan> {
   if (!isObj(v)) return { ok: false, error: 'plan: not an object' };
   const bad = Object.entries(planFields).find(([k, c]) => !c(v[k]));

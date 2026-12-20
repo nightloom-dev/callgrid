@@ -1,4 +1,4 @@
-// Библиотека OpenUI CallGrid (SPEC §5.5) без React: createLibrary из lang-core, компонент = null (рисует хост).
+// CallGrid OpenUI library (SPEC §5.5) without React: createLibrary from lang-core, component = null (the host draws).
 import { createLibrary, defineComponent, defineFunction } from '@openuidev/lang-core';
 import { reactive } from '@openuidev/lang-core/runtime';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { z } from 'zod';
 const c = (name: string, description: string, props: z.ZodObject) =>
   defineComponent({ name, description, props, component: null });
 
-const S = z.string(); // reactive() помечает СВОЙ аргумент на месте: общий S для него нельзя
+const S = z.string(); // reactive() marks ITS OWN argument in place: a shared S cannot be used for it
 const Arr = z.array(z.any());
 const Nums = z.array(z.number());
 const Strs = z.array(S);
@@ -19,7 +19,7 @@ const rank = defineFunction({
   params: z.object({ prices: Arr, opinionSets: z.array(Arr), excluded: Strs }),
   fn: ({ prices, opinionSets, excluded }) => {
     const ops = (opinionSets as Row[][]).flat();
-    // одна строка на товар: минимальная цена (Litescrape отдаёт несколько листингов одного товара)
+    // one row per product: minimum price (Litescrape returns several listings of the same product)
     const byItem = new Map<string, Row>();
     for (const p of prices as Row[]) {
       const cur = byItem.get(p.item);

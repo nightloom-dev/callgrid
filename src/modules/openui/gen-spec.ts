@@ -1,4 +1,4 @@
-// Генерация spec/openui-library.json: node src/modules/openui/gen-spec.ts (LibrarySpec + промпт).
+// Generates spec/openui-library.json: node src/modules/openui/gen-spec.ts (LibrarySpec + prompt).
 import { writeFileSync } from 'node:fs';
 import { library } from './library.ts';
 import { buildSystemPrompt } from './prompt.ts';

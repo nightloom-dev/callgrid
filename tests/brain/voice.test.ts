@@ -3,55 +3,55 @@ import { createVoice, durationMs } from '../../src/modules/brain/voice.ts';
 import type { Synth } from '../../src/modules/brain/voice.ts';
 
 const wav = (ms: number) => {
-  const b = Buffer.alloc(44 + 2 * ms); // 2 кГц, 8 бит
+  const b = Buffer.alloc(44 + 2 * ms); // 2 kHz, 8 bit
   b.write('RIFF'); b.writeUInt32LE(2000, 24); b.writeUInt32LE(2000, 28); b.writeUInt32LE(2 * ms, 40);
   return b;
 };
 const synthOf = (ms: number): Synth => vi.fn(async () => ({ audio: wav(ms), mime: 'audio/wav', costUsd: 0.0004, label: '🔊 voxfake' }));
 
-describe('голос эксперта', () => {
-  it('speak: аудио 2–3 с отдаётся по id, ledger-строка', async () => {
+describe('expert voice', () => {
+  it('speak: 2–3 s audio is served by id, ledger row', async () => {
     const costs: unknown[] = [];
     const v = createVoice({ synth: synthOf(2500), onCost: (c) => costs.push(c) });
-    const m = await v.speak('k1', 'Нашёл три варианта');
+    const m = await v.speak('k1', 'Found three options');
     expect(m).toMatchObject({ type: 'speak', key: 'k1', durationMs: 2500 });
     const id = (m as { audioUrl: string }).audioUrl.replace('/api/audio/', '');
-    expect(id).toMatch(/^[0-9a-f-]{36}$/); // неугадываемый, не a1/a2
+    expect(id).toMatch(/^[0-9a-f-]{36}$/); // unguessable, not a1/a2
     expect(v.audio(id)!.mime).toBe('audio/wav');
     expect(v.audio('a1')).toBeUndefined();
     expect(costs).toEqual([{ label: '🔊 voxfake', costUsd: 0.0004 }]);
   });
 
-  it('повтор текста — из кэша, без второго synth', async () => {
+  it('repeated text comes from the cache, no second synth', async () => {
     const synth = synthOf(2500);
     const v = createVoice({ synth });
-    const a = await v.speak('k1', 'Привет');
-    const b = await v.speak('k2', 'Привет');
+    const a = await v.speak('k1', 'Hello');
+    const b = await v.speak('k2', 'Hello');
     expect(synth).toHaveBeenCalledTimes(1);
     expect(b).toMatchObject({ audioUrl: (a as { audioUrl: string }).audioUrl });
   });
 
-  it('аудио > 3,5 с — текст до 50 символов и один повтор', async () => {
+  it('audio > 3.5 s → text cut to 50 chars and one retry', async () => {
     const synth = synthOf(4000);
-    const m = await createVoice({ synth }).speak('k', 'я'.repeat(60));
+    const m = await createVoice({ synth }).speak('k', 'a'.repeat(60));
     expect(synth).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(synth).mock.calls[1]![0]).toBe('я'.repeat(50));
+    expect(vi.mocked(synth).mock.calls[1]![0]).toBe('a'.repeat(50));
     expect(m.type).toBe('speak');
   });
 
-  it('сбой TTS — субтитр без звука', async () => {
+  it('TTS failure → silent subtitle', async () => {
     const synth = vi.fn(async () => null);
     const v = createVoice({ synth });
-    expect((await v.speak('k', 'тест')).type).toBe('subtitle');
+    expect((await v.speak('k', 'test')).type).toBe('subtitle');
   });
 
-  it('synth без аудио, но с ценой — onCost получает цену, субтитр', async () => {
+  it('synth with no audio but a price → onCost gets the price, subtitle', async () => {
     const costs: unknown[] = [];
     const synth: Synth = async () => ({ costUsd: 0.0004, label: '🔊 v' });
     const v = createVoice({ synth, onCost: (c) => costs.push(c) });
-    expect((await v.speak('k', 'тест')).type).toBe('subtitle');
+    expect((await v.speak('k', 'test')).type).toBe('subtitle');
     expect(costs).toEqual([{ label: '🔊 v', costUsd: 0.0004 }]);
   });
 
-  it('durationMs: WAV по заголовку', () => expect(durationMs(wav(2500))).toBe(2500));
+  it('durationMs: WAV from the header', () => expect(durationMs(wav(2500))).toBe(2500));
 });

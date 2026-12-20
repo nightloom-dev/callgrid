@@ -2,8 +2,8 @@
 <meta charset="utf-8">
 <title>engine probe S1-S2</title>
 <script type="module">
-// Бот = canvas 640x360 со счётчиком кадров, captureStream(15) -> loopback RTCPeerConnection (кодирование VP8 как у Jitsi).
-// Приёмная сторона в той же странице считает framesDecoded. ?n=<ботов>
+// Bot = 640x360 canvas with a frame counter, captureStream(15) -> loopback RTCPeerConnection (VP8 encoding like Jitsi).
+// The receiving side on the same page counts framesDecoded. ?n=<bots>
 import { counterCanvas } from './counter.js';
 const ANIM = new URLSearchParams(location.search).get('anim') === '1';
 const N = Number(new URLSearchParams(location.search).get('n') ?? 1);
@@ -21,7 +21,7 @@ for (let i = 0; i < N; i++) {
   await tx.setRemoteDescription(rx.localDescription);
   bots.push({ rx });
 }
-// суммарный счёт декодированных кадров по ботам
+// total decoded frames across bots
 window.framesDecoded = async () => {
   const out = [];
   for (const { rx } of bots) {

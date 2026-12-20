@@ -3,7 +3,7 @@ import type { TileSpec } from '../../src/contracts/tiles.ts';
 import { forget, startExit } from '../../src/modules/tiles/anim.ts';
 import { tileRenderers } from '../../src/modules/tiles/index.ts';
 
-// ADR-0006: draw === false для статичного кадра, true пока идёт вход/выход/tween/спиннер/skeleton.
+// ADR-0006: draw === false for a static frame, true while an entry/exit/tween/spinner/skeleton is running.
 const ctx = new Proxy({ font: '', globalAlpha: 1 } as Record<string, unknown>, {
   get: (t, k: string) => (k in t ? t[k] : k === 'measureText' ? (s: string) => ({ width: s.length * 10 }) : () => {}),
   set: (t, k: string, v) => { t[k] = v; return true; },
@@ -17,32 +17,32 @@ const tool = (state: 'running' | 'done'): TileSpec<'Tool'> => ({ ...base, key: '
 
 beforeEach(() => forget('k'));
 
-describe('draw возвращает «анимация идёт»', () => {
-  it('вход → true, после входа и твинов — false', () => {
+describe('draw returns "animation in progress"', () => {
+  it('entry → true, after entry and tweens — false', () => {
     const r = tileRenderers.BarChart;
     expect(r.draw(ctx, bar(1), 0)).toBe(true);
     expect(r.draw(ctx, bar(1), 499)).toBe(true);
     expect(r.draw(ctx, bar(1), 1000)).toBe(false);
   });
-  it('tween: новое значение → true до конца 300 мс, затем false', () => {
+  it('tween: new value → true until the end of 300 ms, then false', () => {
     const r = tileRenderers.BarChart;
     r.draw(ctx, bar(1), 0); r.draw(ctx, bar(1), 1000);
     expect(r.draw(ctx, bar(5), 1100)).toBe(true);
     expect(r.draw(ctx, bar(5), 1399)).toBe(true);
     expect(r.draw(ctx, bar(5), 1500)).toBe(false);
   });
-  it('skeleton (partial) — всегда true', () => {
+  it('skeleton (partial) — always true', () => {
     const r = tileRenderers.BarChart;
     r.draw(ctx, bar(1, true), 0);
     expect(r.draw(ctx, bar(1, true), 5000)).toBe(true);
   });
-  it('спиннер Tool: running → true, done → false', () => {
+  it('Tool spinner: running → true, done → false', () => {
     const r = tileRenderers.Tool;
     r.draw(ctx, tool('running'), 0);
     expect(r.draw(ctx, tool('running'), 5000)).toBe(true);
     expect(r.draw(ctx, tool('done'), 6000)).toBe(false);
   });
-  it('выход → true', () => {
+  it('exit → true', () => {
     const r = tileRenderers.BarChart;
     r.draw(ctx, bar(1), 0); r.draw(ctx, bar(1), 1000);
     startExit('k', 2000);

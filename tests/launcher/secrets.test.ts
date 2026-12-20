@@ -1,4 +1,4 @@
-// AC-24 / SPEC §10: ключи не утекают в ответы /api/*, в dist/ и в .env.example; JWT живёт ≤ 15 мин.
+// AC-24 / SPEC §10: keys do not leak into /api/* responses, dist/ or .env.example; the JWT lives ≤ 15 min.
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
@@ -42,7 +42,7 @@ afterAll(() => { srv?.close(); stop?.(); });
 
 const leaks = (s: string) => [...labels, ...KEY_PREFIXES].filter((m) => s.includes(m));
 
-it('ответы GET / и /api/* не содержат секретов', async () => {
+it('GET / and /api/* responses contain no secrets', async () => {
   for (const [path, init] of [['/', undefined], ['/api/sessions', { method: 'POST' }], ['/api/sessions', undefined], ['/api/nope', undefined]] as const) {
     const r = await fetch(base + path, init);
     const text = await r.text();
@@ -50,7 +50,7 @@ it('ответы GET / и /api/* не содержат секретов', async 
   }
 });
 
-it('dist/ не содержит ключей', () => {
+it('dist/ contains no keys', () => {
   execFileSync('node', ['scripts/build.mjs'], { stdio: 'pipe', env: process.env });
   const files = readdirSync('dist', { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
   expect(files.length).toBeGreaterThan(0);
@@ -59,13 +59,13 @@ it('dist/ не содержит ключей', () => {
   }
 }, 60_000);
 
-it('.env.example — только имена (DO_NOT_TRACK=1 не секрет)', () => {
+it('.env.example has names only (DO_NOT_TRACK=1 is not a secret)', () => {
   const lines = readFileSync('.env.example', 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('#'));
   expect(lines.length).toBeGreaterThan(0);
   for (const l of lines) expect(l, l).toMatch(/^(DO_NOT_TRACK=1|[A-Z][A-Z0-9_]*=)$/);
 });
 
-it('JWT Jitsi живёт ≤ 15 мин', () => {
+it('the Jitsi JWT lives ≤ 15 min', () => {
   const now = 1_800_000_000_000;
   const jwt = createJitsiAuth({ appId: 'app', secret: jwtSecret, domain: 'j.test', now: () => now }).mint('cg-abc123', 'human', 'u');
   const { exp } = JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString()) as { exp: number };

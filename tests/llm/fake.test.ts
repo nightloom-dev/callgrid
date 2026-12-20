@@ -9,13 +9,13 @@ const all = async (it: AsyncIterable<string>) => { let s = ''; for await (const 
 describe('--fake-llm', () => {
   afterEach(() => { vi.useRealTimers(); });
 
-  it('mapArgs (без schema, user «Аргументы: …») получает {}, а не программу UI', async () => {
+  it('mapArgs (no schema, user "Arguments: …") gets {}, not a UI program', async () => {
     const llm = createFakeLlm();
-    expect(await all(llm.stream({ system: '', user: `Пользователь: ${probe.query}` } as never))).toBe(probe.text);
-    expect(await all(llm.stream({ system: '', user: 'Аргументы: {"items":["Sony"]}\nСхема входа: {}' } as never))).toBe('{}');
+    expect(await all(llm.stream({ system: '', user: `User: ${probe.query}` } as never))).toBe(probe.text);
+    expect(await all(llm.stream({ system: '', user: 'Arguments: {"items":["Sony"]}\nInput schema: {}' } as never))).toBe('{}');
   });
 
-  it('pace: первый кусок программы — не раньше ttft_ms записи', async () => {
+  it('pace: the first program chunk comes no earlier than the recording ttft_ms', async () => {
     vi.useFakeTimers();
     const it = createFakeLlm({ pace: true }).stream({ system: '', user: probe.query } as never)[Symbol.asyncIterator]();
     let first: string | undefined;
@@ -26,9 +26,9 @@ describe('--fake-llm', () => {
     expect(first).toBe(probe.text.slice(0, 40));
   });
 
-  it('сценарий Б: программа и план — записи текущего промпта (@Each со строкой), строки places с kind из Poll', async () => {
+  it('scenario B: program and plan are recordings of the current prompt (@Each with a string), places rows carry kind from the Poll', async () => {
     const llm = createFakeLlm();
-    const user = 'План на 3 дня в Лиссабоне';
+    const user = 'Plan 3 days in Lisbon';
     const plan = JSON.parse(await all(llm.stream({ system: '', user, schema: { properties: { mode: {} } } } as never)));
     expect(plan.needs.map((n: { capability: string }) => n.capability)).toContain('prices');
     const ui = await all(llm.stream({ system: '', user } as never));

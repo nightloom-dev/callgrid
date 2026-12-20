@@ -14,7 +14,7 @@ const setup = (max = 2) => {
   return { s, sent };
 };
 
-it('create/get/end, лимит и auth', () => {
+it('create/get/end, limit and auth', () => {
   const { s, sent } = setup();
   const a = s.create({ ip: '1' });
   s.create({ ip: '2' });
@@ -26,10 +26,10 @@ it('create/get/end, лимит и auth', () => {
   s.end(a.id, 'bye');
   expect(sent.at(-1)).toMatchObject([a.id, { t: 'session.end', reason: 'bye' }]);
   expect(s.get(a.id)).toBeUndefined();
-  expect(() => s.create({ ip: '3' })).not.toThrow(); // слот освободился
+  expect(() => s.create({ ip: '3' })).not.toThrow(); // the slot is free again
 });
 
-it('ready резолвится на engine.ready; TTL завершает сессию', async () => {
+it('ready resolves on engine.ready; TTL ends the session', async () => {
   const { s, sent } = setup();
   const h = s.create({ ip: '1' });
   let ready = false;
@@ -42,7 +42,7 @@ it('ready резолвится на engine.ready; TTL завершает сес�
   expect(s.get(h.id)).toBeUndefined();
 });
 
-it('session.end от brain закрывает запись', () => {
+it('session.end from brain closes the record', () => {
   const sent: BrainToBody[] = [];
   const s = createSessions({ makeBrain: (emit) => ({ onEvent: async () => emit({ t: 'session.end', ts: 1, reason: 'x' }) }), send: (_i, m) => (sent.push(m), true), max: 1, ttlMs: 1e6 });
   const h = s.create({ ip: '1' });
@@ -50,8 +50,8 @@ it('session.end от brain закрывает запись', () => {
   expect(s.get(h.id)).toBeUndefined();
 });
 
-// каждое событие events.jsonl разбирается и доходит до обработчика §5.8 без исключений
-it('events.jsonl: события дают действия §5.8', async () => {
+// every events.jsonl event parses and reaches the §5.8 handler without exceptions
+it('events.jsonl: events produce §5.8 actions', async () => {
   const out: BrainToBody[] = [];
   const calls: string[] = [];
   const stub = (n: string) => (...a: unknown[]) => { calls.push(`${n}:${a.join(',')}`); };
@@ -69,12 +69,12 @@ it('events.jsonl: события дают действия §5.8', async () => {
   }
   expect(calls).toEqual(expect.arrayContaining(['deny:reviewpro-1,false', 'admit:', 'kick:', 'poll:vibe_poll,Nightlife', 'zero:true', 'hostKick:airpods', 'mute:reddit_toggle,true']));
   expect(out.filter((m) => m.t === 'speak.stop')).toHaveLength(1);
-  expect(out.some((m) => m.t === 'session.end')).toBe(false); // таймер ещё не истёк
+  expect(out.some((m) => m.t === 'session.end')).toBe(false); // the timer has not expired yet
   await vi.advanceTimersByTimeAsync(60_000);
   expect(out.at(-1)).toMatchObject({ t: 'session.end', reason: 'human left' });
 });
 
-it('Kick Switchboard → через 2 с реплика в чат; human.joined отменяет конец', async () => {
+it('Kick Switchboard → a chat line after 2 s; human.joined cancels the end', async () => {
   const out: BrainToBody[] = [];
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
@@ -93,7 +93,7 @@ it('Kick Switchboard → через 2 с реплика в чат; human.joined 
   expect(out.some((m) => m.t === 'session.end')).toBe(false);
 });
 
-it('end вызывает brain.dispose; отказ onEvent не даёт unhandled rejection', async () => {
+it('end calls brain.dispose; a rejected onEvent causes no unhandled rejection', async () => {
   const dispose = vi.fn();
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
   const s = createSessions({ makeBrain: () => ({ onEvent: async () => { throw new Error('boom'); }, dispose }), send: () => true, max: 1, ttlMs: 1e6 });
@@ -106,7 +106,7 @@ it('end вызывает brain.dispose; отказ onEvent не даёт unhandl
   err.mockRestore();
 });
 
-it('dispose останавливает таймер human.left брейна', async () => {
+it('dispose stops the brain human.left timer', async () => {
   const out: BrainToBody[] = [];
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {}, humanGoneMs: 1000,
@@ -120,7 +120,7 @@ it('dispose останавливает таймер human.left брейна', as
   expect(out).toEqual([]);
 });
 
-it('повторный human.left не оставляет старый таймер: join снимает конец', async () => {
+it('a repeat human.left leaves no stale timer: join cancels the end', async () => {
   const out: BrainToBody[] = [];
   const sess = createSession({
     emit: (m) => out.push(m), plan: async () => null, generate: async function* () {},
@@ -136,10 +136,10 @@ it('повторный human.left не оставляет старый тайм�
   expect(out.some((m) => m.t === 'session.end')).toBe(false);
 });
 
-it('нет дедлока старта: engine.ready ждёт плитку оператора, а плитка уходит на connect, до engine.ready', async () => {
+it('no startup deadlock: engine.ready waits for the operator tile, and the tile goes out on connect, before engine.ready', async () => {
   const sent: BrainToBody[] = [];
   let id = '';
-  // движок с join: engine.ready только после того, как бот оператора вошёл по tile.upsert role=operator
+  // engine with join: engine.ready only after the operator bot joined on tile.upsert role=operator
   const send = (_i: string, m: BrainToBody) => {
     sent.push(m);
     if (m.t === 'tile.upsert' && m.tile.role === 'operator') s.onEvent(id, { t: 'engine.ready', ts: 1, sessionId: id });

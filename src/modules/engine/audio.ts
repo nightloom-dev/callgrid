@@ -1,16 +1,16 @@
-// Голос бота (SPEC §6.4): один AudioContext на бота; в MediaStreamDestination идут тихий шум (−60 dB, чтобы в меню
-// плитки был Mute, ADR-0004) и речь. Речь = fetch → decodeAudioData → AudioBufferSourceNode; волна — из AnalyserNode.
+// Bot voice (SPEC §6.4): one AudioContext per bot; MediaStreamDestination gets quiet noise (−60 dB, so the tile menu
+// shows Mute, ADR-0004) and speech. Speech = fetch → decodeAudioData → AudioBufferSourceNode; waveform from AnalyserNode.
 export interface Voice {
-  /** Трек бота: шум + речь. */
+  /** Bot track: noise + speech. */
   stream: MediaStream;
-  /** Играет реплику; резолвится, когда она кончилась или оборвана. Новая реплика обрывает прежнюю. */
+  /** Plays a line; resolves when it ends or is cut off. A new line cuts off the previous one. */
   speak(url: string): Promise<void>;
-  /** Обрыв «на полуслове» (Mute, speak.stop). */
+  /** Cut off mid-word (Mute, speak.stop). */
   stop(): void;
   speaking(): boolean;
-  /** Освобождает AudioContext (шум, речь); после leave бота. */
+  /** Releases the AudioContext (noise, speech); after the bot leaves. */
   close(): void;
-  /** Громкость сейчас, 0…1 (RMS по AnalyserNode). */
+  /** Current loudness, 0…1 (RMS from AnalyserNode). */
   level(): number;
 }
 
@@ -31,13 +31,13 @@ export function createVoice(ac: AudioContext = new AudioContext()): Voice {
   const samples = new Float32Array(analyser.fftSize);
 
   let current: AudioBufferSourceNode | undefined;
-  let finish: (() => void) | undefined; // резолвит speak текущей реплики
-  let seq = 0; // отбрасывает ответ fetch, если реплику успели оборвать
+  let finish: (() => void) | undefined; // resolves speak of the current line
+  let seq = 0; // drops the fetch response if the line was already cut off
   const stop = (): void => {
     seq++;
     const s = current;
     current = undefined;
-    if (s) { s.onended = null; try { s.stop(); } catch { /* уже кончился */ } s.disconnect(); }
+    if (s) { s.onended = null; try { s.stop(); } catch { /* already ended */ } s.disconnect(); }
     finish?.();
   };
 
@@ -55,7 +55,7 @@ export function createVoice(ac: AudioContext = new AudioContext()): Voice {
     async speak(url) {
       stop();
       const mine = seq;
-      if (ac.state === 'suspended') await ac.resume().catch(() => undefined); // headless без жеста
+      if (ac.state === 'suspended') await ac.resume().catch(() => undefined); // headless without a user gesture
       const buf = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer());
       if (mine !== seq) return;
       const src = ac.createBufferSource();

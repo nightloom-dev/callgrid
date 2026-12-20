@@ -1,4 +1,4 @@
-// HTTP + WS-хаб (SPEC §3.1, §4.2): статика движка, WS /ws?session&token, режим --replay.
+// HTTP + WS hub (SPEC §3.1, §4.2): engine static files, WS /ws?session&token, --replay mode.
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -13,26 +13,26 @@ export interface ReplayRow { at: number; msg: unknown }
 export interface ServerOpts {
   port: number;
   staticDir: string;
-  /** Каталог для URL `/assets/…` (шрифты плиток); без него `/assets/` не отдаётся. */
+  /** Directory for `/assets/…` URLs (tile fonts); without it `/assets/` is not served. */
   assetsDir?: string;
-  /** Проверка engineToken на подключении; без неё пускаем только в режиме replay. */
+  /** engineToken check on connect; without it only replay mode lets clients in. */
   auth?: (session: string, token: string) => boolean;
-  /** Строки фикстуры: на каждое подключение движка проигрываются с таймингом `at` (мс от подключения). */
+  /** Fixture lines: replayed on every engine connection with `at` timing (ms since connect). */
   replay?: ReplayRow[];
-  /** События Body→Brain: журнал (строка JSONL) и обработчик brain. */
+  /** Body→Brain events: the log (a JSONL line) and the brain handler. */
   journal: (line: string) => void;
   onEvent?: (session: string, msg: BodyToBrain) => void;
-  /** Движок подключился (после регистрации сокета): brain шлёт session.init и первые плитки. */
+  /** The engine connected (after the socket is registered): brain sends session.init and the first tiles. */
   onConnect?: (session: string) => void;
-  /** GET /api/audio/:id — аудио голоса эксперта (brain/voice.ts). */
+  /** GET /api/audio/:id: expert voice audio (brain/voice.ts). */
   audio?: (id: string) => { bytes: Buffer; mime: string } | undefined;
-  /** Лаунчер (SPEC §6.5): `GET /` и `POST /api/sessions`; true — запрос обработан. */
+  /** Launcher (SPEC §6.5): `GET /` and `POST /api/sessions`; true means the request was handled. */
   handle?: (req: IncomingMessage, res: ServerResponse) => boolean;
 }
 
 export interface Hub {
   port: number;
-  /** Brain→Body: отправить в сокет сессии; false, если движок не подключён. */
+  /** Brain→Body: send to the session socket; false if the engine isn't connected. */
   send(session: string, msg: BrainToBody): boolean;
   close(): Promise<void>;
 }
@@ -78,7 +78,7 @@ export async function startServer(o: ServerOpts): Promise<Hub> {
   function connect(session: string, ws: WebSocket): void {
     sockets.get(session)?.close(4000, 'replaced');
     sockets.set(session, ws);
-    ws.on('error', () => ws.terminate()); // протокольная ошибка клиента не должна валить процесс
+    ws.on('error', () => ws.terminate()); // a client protocol error must not crash the process
     o.onConnect?.(session);
     const timers = (o.replay ?? []).map(({ at, msg }) => setTimeout(() => ws.send(JSON.stringify(msg)), at));
     ws.on('message', (data) => {

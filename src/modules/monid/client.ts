@@ -1,8 +1,8 @@
-// Клиент Monid на fetch (SPEC §2.2, §5.3): discover → inspect → run, баланс. Итоги S7 — docs/modules/monid.md.
+// Monid client on fetch (SPEC §2.2, §5.3): discover → inspect → run, balance. S7 findings: docs/modules/monid.md.
 import { createHash } from 'node:crypto';
 import type { Capability } from '../../contracts/index.ts';
 
-// Заголовок HTTP — только Latin-1: не-ASCII или длинный ключ (текст реплики TTS) → sha256 hex, детерминированно.
+// HTTP headers are Latin-1 only: a non-ASCII or long key (TTS line text) → sha256 hex, deterministically.
 const headerKey = (k: string) => (/^[\x20-\x7e]{1,64}$/.test(k) ? k : createHash('sha256').update(k).digest('hex'));
 
 export type Price = {
@@ -10,8 +10,8 @@ export type Price = {
   amount: { value: number; currency: string };
   flatFee?: { value: number } | number;
   default?: Price; // TIERED
-  per?: number; // PER_UNIT: единиц в amount
-  variants?: { when: Record<string, string>; price: Price }[]; // PER_UNIT_MATRIX: цена по model
+  per?: number; // PER_UNIT: units per amount
+  variants?: { when: Record<string, string>; price: Price }[]; // PER_UNIT_MATRIX: price per model
 };
 type Metrics = { status?: string; runTimeMs?: { p50?: number | null; p95?: number | null } | null };
 export type DiscoverItem = {
@@ -39,7 +39,7 @@ const TERMINAL = new Set(['COMPLETED', 'FAILED', 'BLOCKED', 'STOPPED', 'TIMED_OU
 
 const money = (v: { value: number } | number | undefined): number => (typeof v === 'number' ? v : (v?.value ?? 0));
 
-/** Цена для ценника и maxCost (SPEC §5.3). PER_UNIT/METERED — amount/per × units (оценка длины, по умолчанию 1). */
+/** Price for the price tag and maxCost (SPEC §5.3). PER_UNIT/METERED: amount/per × units (length estimate, 1 by default). */
 export function estimatePrice(p: Price, limit = 10, units = 1): number {
   if (p.type === 'TIERED' && p.default) return estimatePrice(p.default, limit, units);
   const a = p.amount.value;
@@ -48,7 +48,7 @@ export function estimatePrice(p: Price, limit = 10, units = 1): number {
   return a;
 }
 
-/** Первичный — самый дешёвый среди лучших 4 по score (R-30); альтернативы — остальные; премиум ≥10× дороже и выше по score. */
+/** Primary: the cheapest of the top 4 by score (R-30); alternatives: the rest; premium: ≥10× pricier and higher by score. */
 export function pickPlan(items: DiscoverItem[], perRunMaxUsd: number): { list: DiscoverItem[]; premium?: DiscoverItem } {
   const ok = items
     .filter((i) => i.metrics?.status !== 'outage' && estimatePrice(i.price) <= perRunMaxUsd * 10)
@@ -66,7 +66,7 @@ export const pickCandidates = (items: DiscoverItem[], perRunMaxUsd: number) => p
 
 const EMOJI: Record<Capability, string> = { prices: '🛒', opinions: '💬', weather: '⛅', places: '📍', search: '🔎' };
 
-/** Данные стука: «🛒 Litescrape · $0.0002 · ~10.6s». Нет p50 — без «~…s». */
+/** Knock data: "🛒 Litescrape · $0.0002 · ~10.6s". No p50 means no "~…s". */
 export function knockData(cap: Capability, c: DiscoverItem) {
   const priceUsd = estimatePrice(c.price);
   const p50Ms = c.metrics?.runTimeMs?.p50 ?? undefined;
@@ -120,7 +120,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
       try {
         let r = await call('POST', '/v1/run?output=inline', { provider, endpoint, input, maxCost },
           { 'Idempotency-Key': headerKey(idempotencyKey) }, ac.signal);
-        // 202 → опрос раз в 500 мс до терминального статуса
+        // 202 → poll every 500 ms until a terminal status
         while (r.status === 202 || (r.status < 400 && !TERMINAL.has(String(r.j.status)))) {
           runId = String(r.j.runId);
           await new Promise((res, rej) => {
@@ -133,7 +133,7 @@ export function createMonid(o: { apiKey: string; baseUrl?: string; fetch?: typeo
         return done(r.j as unknown as RunResult);
       } catch (e) {
         if (!ac.signal.aborted) return { state: 'failed', costUsd: 0, ms: Date.now() - t0, error: String(e) };
-        if (runId) await call('POST', `/v1/runs/${runId}/stop`).catch(() => {}); // STOPPED не тарифицируется
+        if (runId) await call('POST', `/v1/runs/${runId}/stop`).catch(() => {}); // STOPPED is not billed
         return { state: signal?.aborted ? 'stopped' : 'timeout', costUsd: 0, ms: Date.now() - t0 };
       } finally {
         clearTimeout(timer);

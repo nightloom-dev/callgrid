@@ -1,27 +1,27 @@
-// npm run record -- --probe (S6) | --plan (5 фраз planner → fixtures/llm/plan-N.jsonl, строки {t,chunk})
-// --system <файл> — боевой промпт (buildSystemPrompt); без него — черновой SYSTEM
-// S6-проба: --probe гоняет 5 запросов на модель через anthropicProvider; ключ из ANTHROPIC_API_KEY или .env корня
+// npm run record -- --probe (S6) | --plan (5 planner phrases → fixtures/llm/plan-N.jsonl, {t,chunk} lines)
+// --system <file> — the production prompt (buildSystemPrompt); without it — the draft SYSTEM
+// S6 probe: --probe runs 5 queries per model via anthropicProvider; key from ANTHROPIC_API_KEY or the root .env
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { anthropicProvider, recordStream, type LlmProvider } from './provider.ts';
 import { planRequest } from './planner.ts';
 
 const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5'];
 
-const SYSTEM = `Ты генерируешь UI на OpenUI Lang. Только программа, без прозы и без markdown-ограждений.
-Компоненты: BarChart(title, labels, values, unit, highlight), ComparisonCard(id, title, price, ...),
+const SYSTEM = `You generate UI in OpenUI Lang. Program only, no prose and no markdown fences.
+Components: BarChart(title, labels, values, unit, highlight), ComparisonCard(id, title, price, ...),
 FilterToggle(label, $var, key, speech), VerdictBanner(title, amount, caption), Poll(question, options, $var),
-PlaceCard(title, kind, ...). Функции: @Rank(rows, [extraRows], $kicked), @Filter(rows, field, op, value), @First, @Round, @Max, @Min.
-Способности (Query): prices {items}, opinions {items, source}, places {city}.
-Правила:
-1. Первая строка — root = Call([...]) со всеми плитками по именам; не больше 7 плиток.
-2. Каждая плитка — отдельный именованный statement; по одной ComparisonCard на сущность, id = каноническое имя.
-3. Данные только через Query способностей; числа не выдумывать.
-4. На каждый opinions-Query — FilterToggle с $-переменной, и она гейтит набор в @Rank.
-5. Сравнение: $kicked = [], board = @Rank(...), графики и вердикт — от board.
-6. План: Poll из 3 вариантов с $vibe, @Filter(places.rows, "kind", "==", $vibe).
-7. speech у FilterToggle — фраза ≤ 60 символов из данных.
-8. Без прозы, только программа.
-Пример compare:
+PlaceCard(title, kind, ...). Functions: @Rank(rows, [extraRows], $kicked), @Filter(rows, field, op, value), @First, @Round, @Max, @Min.
+Capabilities (Query): prices {items}, opinions {items, source}, places {city}.
+Rules:
+1. The first line is root = Call([...]) with all tiles by name; at most 7 tiles.
+2. Each tile is a separate named statement; one ComparisonCard per entity, id = canonical name.
+3. Data only via capability Queries; never invent numbers.
+4. Every opinions Query gets a FilterToggle with a $-variable, and it gates that set in @Rank.
+5. Comparison: $kicked = [], board = @Rank(...), charts and verdict come from board.
+6. Plan: a Poll of 3 options with $vibe, @Filter(places.rows, "kind", "==", $vibe).
+7. FilterToggle speech is a phrase of ≤ 60 characters from the data.
+8. No prose, program only.
+Example compare:
 root = Call([bars, sony, bose, reddit_toggle, verdict])
 $kicked = []
 $reddit = true
@@ -34,27 +34,27 @@ sony = ComparisonCard("Sony XM5", "Sony XM5", @First(@Filter(board, "item", "=="
 bose = ComparisonCard("Bose QC Ultra", "Bose QC Ultra", @First(@Filter(board, "item", "==", "Bose QC Ultra")).price)
 reddit_toggle = FilterToggle("Reddit complaints", $reddit, "reddit", @First(reddit.rows).topComplaint)
 verdict = VerdictBanner(@First(board).item + " wins", "$" + @Round(@Max(board.price) - @Min(board.price)), "saved")
-Пример plan:
+Example plan:
 root = Call([vibe_poll, list, map_note])
 $vibe = "food"
-vibe_poll = Poll("Что хочется?", ["food", "museums", "nightlife"], $vibe)
+vibe_poll = Poll("What do you feel like?", ["food", "museums", "nightlife"], $vibe)
 places = Query("places", {city: "Lisbon"}, {rows: []})
 list = PlaceCard("Lisbon", $vibe, @Filter(places.rows, "kind", "==", $vibe))
 map_note = VerdictBanner("Lisbon", "3 days", "plan")`;
 
 const QUERIES = [
-  'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra',
-  'Что лучше: iPhone 17 или Pixel 11?',
-  'План на 3 дня в Лиссабоне',
-  'Куда поехать на выходные в Токио',
-  'асдф ??? сколько весит тишина в сравнении с борщом',
+  'Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra',
+  'Which is better: iPhone 17 or Pixel 11?',
+  'Plan 3 days in Lisbon',
+  'Where to go for a weekend in Tokyo',
+  'asdf ??? how much does silence weigh compared to borscht',
 ];
 
 function loadKey(): string {
   if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
   const env = ['.env', '../../../.env'].find(existsSync);
   const m = env && /^ANTHROPIC_API_KEY=(.+)$/m.exec(readFileSync(env, 'utf8'));
-  if (!m) throw new Error('ANTHROPIC_API_KEY не найден');
+  if (!m) throw new Error('ANTHROPIC_API_KEY not found');
   return (m[1] ?? '').trim().replace(/^["']|["']$/g, '');
 }
 
@@ -62,10 +62,10 @@ function validate(p: string, compare: boolean): string[] {
   const errs: string[] = [];
   const first = p.trim().split('\n')[0] ?? '';
   const root = /^root\s*=\s*Call\(\[(.*)\]\)/.exec(first);
-  if (!root) errs.push('нет root');
-  else if ((root[1] ?? '').split(',').filter((s) => s.trim()).length > 7) errs.push('>7 плиток');
-  if (compare && !/FilterToggle\([^\n]*\$\w+/.test(p)) errs.push('нет FilterToggle с биндингом');
-  if (/```/.test(p)) errs.push('markdown-ограждение');
+  if (!root) errs.push('no root');
+  else if ((root[1] ?? '').split(',').filter((s) => s.trim()).length > 7) errs.push('>7 tiles');
+  if (compare && !/FilterToggle\([^\n]*\$\w+/.test(p)) errs.push('no FilterToggle with a binding');
+  if (/```/.test(p)) errs.push('markdown fence');
   return errs;
 }
 

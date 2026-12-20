@@ -35,7 +35,7 @@ const donut = (over: Partial<TileSpec<'Donut'>['props']> = {}): TileSpec<'Donut'
 beforeEach(() => { forget('l'); forget('d'); });
 
 describe('LineChart / Donut', () => {
-  it('LineChart: последнее значение ≥72 px, дельта, подписи, весь текст ≥24 px', () => {
+  it('LineChart: last value ≥72 px, delta, labels, all text ≥24 px', () => {
     const { ctx, texts } = recorder();
     tileRenderers.LineChart.draw(ctx, line(), 0);
     tileRenderers.LineChart.draw(ctx, line(), 1000);
@@ -44,7 +44,7 @@ describe('LineChart / Donut', () => {
     expect(Math.min(...texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
   });
 
-  it.each([['-2°'], ['−2°']])('LineChart: минус %s — бейдж #FF9BAB, плюс — #22E39B (AC-18), без данных не падает', (d) => {
+  it.each([['-2°'], ['−2°']])('LineChart: minus %s — badge #FF9BAB, plus — #22E39B (AC-18), does not crash without data', (d) => {
     const m = recorder();
     tileRenderers.LineChart.draw(m.ctx, line({ delta: d }), 1000);
     tileRenderers.LineChart.draw(m.ctx, line({ delta: d }), 2000);
@@ -57,7 +57,7 @@ describe('LineChart / Donut', () => {
     expect(() => tileRenderers.LineChart.draw(recorder().ctx, line({ values: [], labels: [] }), 3000)).not.toThrow();
   });
 
-  it('Donut: число бюджета ≥72 px справа от кольца, сегменты по долям, легенда ≥24 px', () => {
+  it('Donut: budget number ≥72 px to the right of the ring, segments by share, legend ≥24 px', () => {
     const { ctx, texts, arcs } = recorder();
     tileRenderers.Donut.draw(ctx, donut(), 0);
     tileRenderers.Donut.draw(ctx, donut(), 1000);
@@ -65,17 +65,17 @@ describe('LineChart / Donut', () => {
     expect(texts.map((t) => t.text)).toEqual(expect.arrayContaining(['Hotel', 'Food', 'Fun']));
     expect(Math.min(...texts.map((t) => t.px))).toBeGreaterThanOrEqual(24);
     const sweeps = arcs.filter((a) => a[3] !== 0 && a[4]! - a[3]! < Math.PI * 2).map((a) => a[4]! - a[3]!);
-    expect(sweeps[0]! / sweeps[1]!).toBeCloseTo(2, 0); // 600:300 (минус зазор 0.03)
+    expect(sweeps[0]! / sweeps[1]!).toBeCloseTo(2, 0); // 600:300 (minus a 0.03 gap)
   });
 
-  it('Donut: короткое число центра держит 72 px', () => {
+  it('Donut: a short centre number keeps 72 px', () => {
     const { ctx, texts } = recorder();
     tileRenderers.Donut.draw(ctx, donut({ center: '72%' }), 1000);
     tileRenderers.Donut.draw(ctx, donut({ center: '72%' }), 2000);
     expect(texts.find((t) => t.text === '72%')?.px).toBe(72);
   });
 
-  it('partial — скелетон вместо тела', () => {
+  it('partial — skeleton instead of the body', () => {
     const { ctx, texts } = recorder();
     tileRenderers.Donut.draw(ctx, { ...donut(), partial: true }, 1000);
     tileRenderers.Donut.draw(ctx, { ...donut(), partial: true }, 2000);

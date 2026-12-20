@@ -10,7 +10,7 @@ const LABEL_W = 150;
 const VALUE_W = 100;
 
 
-/** ≤ 6 баров по убыванию; высота/позиция/масштаб — твины, поэтому Mute/Kick плавно пересчитывает и пересортировывает. */
+/** ≤ 6 bars, descending; height/position/scale are tweens, so Mute/Kick smoothly recomputes and re-sorts. */
 export function barBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['BarChart'], key: string): void {
   const items = p.labels.slice(0, MAX_BARS).map((label, i) => ({ label, v: p.values[i] ?? 0 }));
   const ranked = [...items].sort((a, c) => c.v - a.v);

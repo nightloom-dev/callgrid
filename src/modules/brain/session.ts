@@ -1,5 +1,5 @@
-// Поток сессии (SPEC §5.1, §5.8, §3.2): чат → planner → стуки (lobby) → по первому Admit UI-стрим → host → плитки.
-// Модули-соседи сюда приходят структурно (INV-6); связывает их src/main.ts.
+// Session flow (SPEC §5.1, §5.8, §3.2): chat → planner → knocks (lobby) → UI stream on the first Admit → host → tiles.
+// Neighbour modules come in structurally (INV-6); src/main.ts wires them.
 import type { TileProps } from '../../contracts/tiles.ts';
 import type { BodyToBrain, BrainToBody, Capability, CapabilityArgs, Plan } from '../../contracts/index.ts';
 
@@ -8,15 +8,15 @@ type Row = Record<string, unknown>;
 type BoardRow = TileProps['MonidSwitchboard']['rows'][number];
 
 export interface SessionDeps {
-  /** Отправка в движок (ts проставляет сессия, у host — свой). */
+  /** Send to the engine (the session stamps ts; host has its own). */
   emit(m: BrainToBody): void;
   plan(query: string, tileNames: string[]): Promise<Plan | null>;
-  /** Стрим программы UI (или патча) под запрос и план. */
+  /** Stream of the UI program (or a patch) for the request and plan. */
   generate(req: { query: string; plan: Plan; program: string; patch: boolean }): AsyncIterable<string>;
   makeLobby(emit: (m: Out) => void): {
     need(cap: Capability, args: CapabilityArgs[Capability], query: string, userQuery?: string): Promise<Row[] | null>;
     admit(toolId: string): Promise<void>;
-    /** `failed` — технический сбой входа (denied без by): без решения человека, стучим альтернативу. */
+    /** `failed`: a technical join failure (denied without by): no human decision, knock an alternative. */
     deny(toolId: string, failed?: boolean): void | Promise<void>;
     kick(toolId: string): Promise<void>;
   };
@@ -25,23 +25,23 @@ export interface SessionDeps {
     onTicker(lines: string[]): void;
   }): {
     push(chunk: string): void; end(): void; beginPatch(): void; newProgram(): void;
-    /** Хост-плитка способности → `tool.bind`; нет свободной — undefined (инструмент транзитный). */
+    /** Host tile of the capability → `tool.bind`; none free → undefined (the tool is transit). */
     bind(toolId: string, capability: string): string | undefined;
     kick(key: string): void; mute(key: string, muted: boolean): void; answerPoll(key: string, option: string): void;
-    /** action плитки `key`; без key — VerdictBanner программы (AC-28). */
+    /** action of tile `key`; without key, the program's VerdictBanner (AC-28). */
     action?(key?: string): string | undefined;
     readonly program: string;
   };
-  /** Голос эксперта (brain/voice.ts); без него FilterToggle молчит. */
+  /** Expert voice (brain/voice.ts); without it FilterToggle stays silent. */
   voice?: { speak(key: string, text: string): Promise<{ type: string; audioUrl?: string; durationMs?: number }> };
-  admitWaitMs?: number; // «или через 8 с» (§3.2)
-  /** Mute Switchboard → режим `$0-only` (§5.8); связывает main.ts со spend (monid). */
+  admitWaitMs?: number; // "or after 8 s" (§3.2)
+  /** Mute Switchboard → `$0-only` mode (§5.8); main.ts wires it to spend (monid). */
   setZeroOnly?(on: boolean): void;
-  /** Режим и траты для плитки Switchboard (monid/spend.board). */
+  /** Mode and spend for the Switchboard tile (monid/spend.board). */
   board?(): { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number };
-  /** Накопленные токены LLM сессии (plan, generate, лобби); «последнее действие» — разность от начала запроса. */
+  /** Accumulated LLM tokens of the session (plan, generate, lobby); "last action" is the delta since the request started. */
   llmTokens?(): number;
-  humanGoneMs?: number; // человек ушёл > 60 с
+  humanGoneMs?: number; // the human left > 60 s ago
   maxRequests?: number; // 8
 }
 
@@ -54,8 +54,8 @@ export function createSession(d: SessionDeps) {
   const emit = (m: BrainToBody) => { if (!dead) d.emit(m); };
   const send = (m: Out) => emit({ ...m, ts: Date.now() } as BrainToBody);
   const chat = (text: string) => send({ t: 'chat.send', text });
-  const needs = new Map<string, Promise<Row[] | null>>(); // способность[:источник] → строки
-  const names = new Map<string, string>(); // key плитки → имя (для planner)
+  const needs = new Map<string, Promise<Row[] | null>>(); // capability[:source] → rows
+  const names = new Map<string, string>(); // tile key → name (for the planner)
   const spoken = new Map<string, string>();
   let busy = false;
   let queued: string | undefined;
@@ -65,31 +65,31 @@ export function createSession(d: SessionDeps) {
   let requests = 0;
   const humans = new Set<string>();
   let goneTimer: ReturnType<typeof setTimeout> | undefined;
-  const ended = () => state === 'ended'; // отдельная функция: TS не сужает state через замыкания
+  const ended = () => state === 'ended'; // a separate function: TS doesn't narrow state through closures
   const end = (reason: string) => {
     if (state === 'ended') return;
     state = 'ended';
     clearTimeout(goneTimer);
     send({ t: 'session.end', reason });
-    dead = true; // после session.end generate не пушит в host, boardTimer не стреляет
+    dead = true; // after session.end generate doesn't push to host and boardTimer doesn't fire
     clearTimeout(boardTimer);
   };
-  // TTL сессии (§5.1) держит server/sessions.ts (SESSION_TTL_S) — единственный владелец, здесь таймера нет.
+  // The session TTL (§5.1) is owned by server/sessions.ts (SESSION_TTL_S) alone; there is no timer here.
 
   const speak = (key: string, text: string) => void d.voice?.speak(key, text).then((s) => {
     if (s.type === 'speak') send({ t: 'speak', key, text, audioUrl: s.audioUrl!, durationMs: s.durationMs! });
   });
-  const knocked = new Map<string, string>(); // toolId → способность, пока инструмент жив
-  const unbound = new Set<string>(); // впущенные, которым хост-плитки ещё не нашлось (она появляется по ходу стрима)
-  const bound = new Set<string>(); // привязанные к хост-плитке: живут, пока жива плитка (итог — tool.status), tool.leave им не шлём
+  const knocked = new Map<string, string>(); // toolId → capability, while the tool is alive
+  const unbound = new Set<string>(); // admitted tools that don't have a host tile yet (it appears as the stream goes)
+  const bound = new Set<string>(); // bound to a host tile: they live as long as the tile (outcome via tool.status); no tool.leave for them
   const tryBind = () => {
     for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) { unbound.delete(id); bound.add(id); }
   };
-  // Плитка оператора — единственный владелец здесь: строки из tool.* лобби, ticker из хоста, статус паузы, начальная — при подключении движка (`connected`, сразу после session.init): engine.ready без плитки оператора не придёт.
+  // The operator tile has a single owner, here: rows from lobby tool.*, ticker from host, pause status; the initial one goes out when the engine connects (`connected`, right after session.init): engine.ready won't arrive without the operator tile.
   const rows = new Map<string, BoardRow>();
   let ticker: string[] = [];
   let status = 'ready';
-  let tokensBase = 0; // llmTokens() на начало последнего действия; локальное действие (Mute/Kick/Poll) сдвигает его → 0
+  let tokensBase = 0; // llmTokens() at the start of the last action; a local action (Mute/Kick/Poll) moves it → 0
   const local = (fn: () => void) => { fn(); tokensBase = d.llmTokens?.() ?? 0; board(); };
   const board = (next?: string) => {
     if (next !== undefined) status = next;
@@ -127,7 +127,7 @@ export function createSession(d: SessionDeps) {
     if (m.t === 'tool.knock') knocked.set(m.toolId, m.capability);
     else if (m.t === 'tool.leave') {
       knocked.delete(m.toolId); unbound.delete(m.toolId);
-      // привязанный с успешным run остаётся хостом плитки (SPEC §5.7); blocked/failed/kicked — уходит
+      // a bound tool with a successful run stays the tile host (SPEC §5.7); blocked/failed/kicked leaves
       if (bound.delete(m.toolId) && m.badge.endsWith('done')) return;
     }
     send(m);
@@ -136,7 +136,7 @@ export function createSession(d: SessionDeps) {
 
   async function chatReceived(query: string): Promise<void> {
     if (ended()) return;
-    if (busy) { // очередь из одного (§5.1)
+    if (busy) { // a queue of one (§5.1)
       if (queued === undefined) chat('Queued: will handle after the current request');
       queued = query;
       return;
@@ -183,21 +183,21 @@ export function createSession(d: SessionDeps) {
   return {
     get state() { return state; },
     end,
-    /** TTS — отдельная строка ledger без стука (§5.9, R-14): цену сообщает голос (onCost). */
+    /** TTS is a separate ledger line without a knock (§5.9, R-14): the voice reports the price (onCost). */
     ledger(label: string, costUsd: number): void {
       if (dead || ended()) return;
       rows.set(`tts:${++ttsRows}`, { tool: label, capability: 'tts', state: 'done', priceUsd: costUsd, costUsd });
       board();
     },
-    /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
+    /** Session end: timers stop, events and output are ignored, generate is aborted. */
     dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
-    /** Движок подключился и получил session.init: начальная плитка оператора (от неё движок шлёт engine.ready). */
+    /** The engine connected and got session.init: initial operator tile (the engine sends engine.ready after it). */
     connected(): void { if (!dead && !ended()) board(); },
-    /** События Body → Brain (§5.8). */
+    /** Body → Brain events (§5.8). */
     async onEvent(e: BodyToBrain): Promise<void> {
       if (dead || ended()) return;
       switch (e.t) {
-        case 'engine.ready': board(); break; // начальная плитка (и после повторного init движка)
+        case 'engine.ready': board(); break; // initial tile (also after an engine re-init)
         case 'human.joined': humans.add(e.participantId); clearTimeout(goneTimer); break;
         case 'human.left':
           humans.delete(e.participantId);
@@ -206,7 +206,7 @@ export function createSession(d: SessionDeps) {
             goneTimer = setTimeout(() => end('human left'), d.humanGoneMs ?? 60_000);
           }
           break;
-        case 'chat.received': { // приватное «on»/«off» без action — движок (ADR-0008)
+        case 'chat.received': { // private "on"/"off" without an action is handled by the engine (ADR-0008)
           const q = e.toKey ? host.action?.(e.toKey) : e.text;
           if (q) await chatReceived(q);
           break;
@@ -219,10 +219,10 @@ export function createSession(d: SessionDeps) {
         case 'lobby.admitted':
           admitted();
           if (knocked.has(e.toolId)) {
-            const transit = unbound.size; // уже ждущие хост-плитку; «транзитных ≤ 1» (§5.7)
+            const transit = unbound.size; // already waiting for a host tile; "at most 1 transit" (§5.7)
             unbound.add(e.toolId); tryBind();
             if (unbound.has(e.toolId) && transit > 0) {
-              unbound.delete(e.toolId); // хоста нет, транзитный уже в комнате: уходит сразу, run идёт
+              unbound.delete(e.toolId); // no host and a transit tool is already in the room: leaves right away, the run continues
               send({ t: 'tool.leave', toolId: e.toolId, badge: 'no host · running' });
             }
           }
@@ -230,12 +230,12 @@ export function createSession(d: SessionDeps) {
           break;
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'tile.muted':
-          if (e.key === SWITCHBOARD) { d.setZeroOnly?.(e.muted); board(); } // режим на плитке — сразу, и после unmute (ADR-0008)
+          if (e.key === SWITCHBOARD) { d.setZeroOnly?.(e.muted); board(); } // mode on the tile right away, and after unmute (ADR-0008)
           else if (e.key) local(() => { host.mute(e.key!, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key! }); });
           break;
         case 'tile.kicked':
           if (e.toolId) await lobby.kick(e.toolId);
-          if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // оператора перезаводит движок
+          if (e.key === SWITCHBOARD) boardTimer = setTimeout(() => chat('the accountant always comes back'), 2000); // the engine restarts the operator
           else if (e.key) local(() => host.kick(e.key!));
           break;
         case 'poll.answered': local(() => host.answerPoll(e.pollKey, e.option)); break;

@@ -22,7 +22,7 @@ describe('lobby', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('Idempotency-Key уникален между экземплярами lobby (одинаковый toolId), внутри экземпляра стабилен', async () => {
+  it('Idempotency-Key is unique across lobby instances (same toolId) and stable within an instance', async () => {
     const keys: string[] = [];
     for (let i = 0; i < 2; i++) {
       const run = vi.fn(createFakeMonid().run);
@@ -38,7 +38,7 @@ describe('lobby', () => {
     expect(keys[0]).not.toBe(keys[1]);
   });
 
-  it('Admit → run → строки из extractRows', async () => {
+  it('Admit → run → rows from extractRows', async () => {
     const s = setup({}, [row]);
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -51,7 +51,7 @@ describe('lobby', () => {
     expect(s.sent.at(-1)).toMatchObject({ t: 'tool.leave' });
   });
 
-  it('0 строк → «$0.0009 · empty» (фактический cost), следующий кандидат стучится', async () => {
+  it('0 rows → "$0.0009 · empty" (actual cost), the next candidate knocks', async () => {
     const s = setup({}, []);
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -62,7 +62,7 @@ describe('lobby', () => {
     void p;
   });
 
-  it('пустой провайдерский 404 с cost 0 → «$0.00 · empty»', async () => {
+  it('empty provider 404 with cost 0 → "$0.00 · empty"', async () => {
     const s = setup({ run: async () => ({ state: 'empty', costUsd: 0, ms: 5 }) as RunOutcome });
     void s.lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -70,7 +70,7 @@ describe('lobby', () => {
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toBe('$0.00 · empty');
   });
 
-  it('Deny: run не было, «$0.00 · denied», альтернативы не стучатся, результат null', async () => {
+  it('Deny: no run, "$0.00 · denied", alternatives do not knock, result null', async () => {
     const run = vi.fn();
     const s = setup({ run });
     const p = s.lobby.need('weather', args, 'weather forecast');
@@ -83,7 +83,7 @@ describe('lobby', () => {
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toBe('$0.00 · denied');
   });
 
-  it('cap: blocked, «blocked by cap $0.00», run не стартует', async () => {
+  it('cap: blocked, "blocked by cap $0.00", the run does not start', async () => {
     const run = vi.fn();
     const s = setup({ run }, [row], false);
     void s.lobby.need('weather', args, 'weather forecast');
@@ -94,7 +94,7 @@ describe('lobby', () => {
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toBe('$0.00 · blocked by cap');
   });
 
-  it('Kick работающего: signal abort → stop, «$0.00 · kicked», следующий стучится', async () => {
+  it('Kick of a working tool: signal abort → stop, "$0.00 · kicked", the next one knocks', async () => {
     const run = vi.fn((a: { signal?: AbortSignal }) => new Promise<RunOutcome>((res) =>
       a.signal!.addEventListener('abort', () => res({ state: 'stopped', costUsd: 0, ms: 3 }))));
     const s = setup({ run: run as unknown as Monid['run'] });
@@ -103,16 +103,16 @@ describe('lobby', () => {
     const id = s.knock0().toolId;
     const adm = s.lobby.admit(id);
     await tick();
-    await vi.advanceTimersByTimeAsync(2500); // прогресс
+    await vi.advanceTimersByTimeAsync(2500); // progress
     expect(s.sent.filter((m) => m.t === 'tool.status' && m.state === 'running').length).toBeGreaterThan(2);
     await s.lobby.kick(id);
     await adm;
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toBe('$0.00 · kicked');
-    expect(s.tools().length).toBe(3); // primary + премиальный + failover
+    expect(s.tools().length).toBe(3); // primary + premium + failover
     expect(s.sent.filter((m) => m.t === 'tool.leave')).toHaveLength(1);
   });
 
-  it('нет альтернатив → null («no source»); maxCost = цена × 1.2', async () => {
+  it('no alternatives → null ("no source"); maxCost = price × 1.2', async () => {
     const one = fx('discover-weather-forecast').results.filter((r: { provider: string }) => r.provider === 'crawl4ai').slice(0, 1);
     const run = vi.fn(async () => ({ state: 'failed', costUsd: 0, ms: 1, error: 'x' }) as RunOutcome);
     const s = setup({ discover: async () => one, run });
@@ -124,7 +124,7 @@ describe('lobby', () => {
     expect((run.mock.calls[0] as unknown as [{ maxCost: number }])[0].maxCost).toBeCloseTo(k.priceUsd * 1.2);
   });
 
-  it('primary упал, очередь пуста, премиальный ждёт Admit → не «no source»; Deny премиального → null', async () => {
+  it('primary failed, queue empty, premium waits for Admit → not "no source"; Deny of the premium → null', async () => {
     const two = fx('discover-weather-forecast').results.filter((r: { provider: string }) => ['crawl4ai', 'accuweather'].includes(r.provider));
     const run = vi.fn(async () => ({ state: 'failed', costUsd: 0, ms: 1, error: 'x' }) as RunOutcome);
     const s = setup({ discover: async () => two, run });
@@ -143,7 +143,7 @@ describe('lobby', () => {
 
   const disc = (...names: string[]) => fx('discover-weather-forecast').results.filter((r: { provider: string }) => names.includes(r.provider));
 
-  it('settle(rows) закрыл need → Kick ждущего премиального не стучит альтернативами', async () => {
+  it('settle(rows) closed the need → Kick of a waiting premium does not knock alternatives', async () => {
     const s = setup();
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -157,7 +157,7 @@ describe('lobby', () => {
     expect(s.tools()).toHaveLength(before);
   });
 
-  it('LLM бросает → failover на следующего, need не виснет', async () => {
+  it('LLM throws → failover to the next one, the need does not hang', async () => {
     const s = setup();
     const lobby = createLobby({ monid: createFakeMonid(), mapArgs: async () => null, extractRows: async () => [], emit: (m) => s.sent.push(m as unknown as M), canSpend: () => true, perRunMaxUsd: 0.01 });
     let out: unknown = 'pending';
@@ -173,12 +173,12 @@ describe('lobby', () => {
     expect(s.sent.filter((m) => m.t === 'tool.leave').length).toBeGreaterThan(1);
   });
 
-  it('inspect бросает → кандидат пропущен, need резолвится', async () => {
+  it('inspect throws → the candidate is skipped, the need resolves', async () => {
     const s = setup({ inspect: async () => { throw new Error('boom'); } });
     expect(await s.lobby.need('weather', args, 'weather forecast')).toBeNull();
   });
 
-  it('Kick во время извлечения: tool.status — фактическая цена run', async () => {
+  it('Kick during extraction: tool.status has the actual run price', async () => {
     let release!: (v: Row[]) => void;
     const s = setup();
     const lobby = createLobby({
@@ -200,7 +200,7 @@ describe('lobby', () => {
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toMatch(/^\$0\.\d*[1-9]\d* · kicked$/);
   });
 
-  it('бесплатный primary: дорогая альтернатива не стучится как премиальная', async () => {
+  it('free primary: an expensive alternative does not knock as premium', async () => {
     const free = { ...disc('crawl4ai')[0], price: { type: 'PER_CALL', amount: { value: 0, currency: 'USD' } }, score: 0.1 };
     const paid = disc('accuweather')[0];
     const s = setup({ discover: async () => [free, paid] });
@@ -209,7 +209,7 @@ describe('lobby', () => {
     expect(s.tools()).toHaveLength(1);
   });
 
-  it('повторный Admit не запускает второй run', async () => {
+  it('a repeated Admit does not start a second run', async () => {
     const run = vi.fn(async () => ({ state: 'ok', costUsd: 0.001, ms: 1, output: {} }) as RunOutcome);
     const s = setup({ run });
     void s.lobby.need('weather', args, 'weather forecast');
@@ -219,7 +219,7 @@ describe('lobby', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
-  it('повторный Admit и Deny работающего при исчерпанном cap — игнор: нет blocked/failover/leave', async () => {
+  it('a repeated Admit and Deny of a working tool with the cap used up are ignored: no blocked/failover/leave', async () => {
     let ok = true;
     const run = vi.fn(() => new Promise<RunOutcome>(() => {}));
     const s = setup({ run: run as unknown as Monid['run'] }, [row], () => ok);
@@ -229,7 +229,7 @@ describe('lobby', () => {
     const n = s.tools().length;
     void s.lobby.admit(id);
     await tick();
-    ok = false; // hold первого run исчерпал cap
+    ok = false; // the first run's hold used up the cap
     await s.lobby.admit(id);
     s.lobby.deny(id);
     await tick();
@@ -239,7 +239,7 @@ describe('lobby', () => {
   });
 });
 
-describe('lobby prices по нескольким товарам', () => {
+describe('lobby prices for several products', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
   const items = ['Sony', 'AirPods', 'Bose'];
@@ -262,7 +262,7 @@ describe('lobby prices по нескольким товарам', () => {
     return { rows: await p, inputs, keys, sent };
   };
 
-  it('3 товара → 3 run с разным q, строки всех, costUsd сумма, ms максимум', async () => {
+  it('3 products → 3 runs with different q, rows from all, costUsd is the sum, ms the max', async () => {
     const r = await go();
     expect(r.inputs.sort()).toEqual(['AirPods', 'Bose', 'Sony']);
     expect(new Set(r.keys).size).toBe(3);
@@ -272,7 +272,7 @@ describe('lobby prices по нескольким товарам', () => {
     expect(done.ms).toBe(30);
   });
 
-  it('один run failed → строки двух других', async () => {
+  it('one run failed → rows from the other two', async () => {
     const r = await go('AirPods');
     expect(r.rows?.map((x) => x.item).sort()).toEqual(['Bose', 'Sony']);
   });

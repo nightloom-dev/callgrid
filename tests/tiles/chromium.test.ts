@@ -1,5 +1,5 @@
-// Switchboard на реальных данных фикстур: измерение текста — в настоящем Chromium + Inter из assets/fonts.
-// Если Chromium не установлен (CI ставит его только для e2e), тест пропускается.
+// Switchboard on real fixture data: text is measured in real Chromium + Inter from assets/fonts.
+// If Chromium is not installed (CI installs it only for e2e), the test is skipped.
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
@@ -41,7 +41,7 @@ async function render(spec: TileSpec<'MonidSwitchboard'>): Promise<{ text: strin
     ctx.fillText = (t: string, x: number, y: number) => { rec.push({ text: t, font: ctx.font }); orig(t, x, y); };
     const T = (window as unknown as { Tiles: typeof import('../../src/modules/tiles/index.ts') }).Tiles;
     T.tileRenderers.MonidSwitchboard.draw(ctx, spec, 0);
-    T.tileRenderers.MonidSwitchboard.draw(ctx, spec, 5000); // после входа
+    T.tileRenderers.MonidSwitchboard.draw(ctx, spec, 5000); // after entry
     rec.length = 0;
     T.tileRenderers.MonidSwitchboard.draw(ctx, spec, 6000);
     return rec;
@@ -50,9 +50,9 @@ async function render(spec: TileSpec<'MonidSwitchboard'>): Promise<{ text: strin
   return out;
 }
 
-describe('Switchboard в Chromium на фикстурах', () => {
+describe('Switchboard in Chromium on fixtures', () => {
   for (const name of ['scenario-a.jsonl', 'scenario-b.jsonl']) {
-    it(`${name}: значения не обрезаны, все строки видны, итог сходится, тикер моноширинный`, async (ctx) => {
+    it(`${name}: values not clipped, all rows visible, total adds up, ticker monospaced`, async (ctx) => {
       if (!browser) return ctx.skip();
       const spec = lastBoard(name);
       const texts = await render(spec);

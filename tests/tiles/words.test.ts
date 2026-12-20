@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { fitCardWords } from '../../src/modules/tiles/card.ts';
 import type { TileSpec } from '../../src/contracts/tiles.ts';
 
-// AC-18: ≤ 12 слов на плитке. Считаем видимые слова ComparisonCard (SPEC §7):
-// имя, цена, оценка, бейдж и 2+2 чипа. Switchboard — по A-8 лимит на строку, тут не считается.
+// AC-18: ≤ 12 words per tile. We count the visible words of a ComparisonCard (SPEC §7):
+// name, price, score, badge and 2+2 chips. Switchboard has a per-line limit (A-8), not counted here.
 const words = (...s: (string | number | undefined)[]): number =>
   s.filter((x) => x !== undefined).join(' ').split(/\s+/).filter(Boolean).length;
 
@@ -21,19 +21,19 @@ const count = (t: TileSpec): number => {
   return words(p.name, ...p.pros, ...p.cons, p.price, p.score, p.badge);
 };
 
-describe('AC-18 ≤ 12 слов на плитке ComparisonCard (фикстуры, после fitCardWords)', () => {
-  it.each(['scenario-a.jsonl', 'scenario-b.jsonl'])('%s: карточки есть, все ≤ 12', (f) => {
+describe('AC-18 ≤ 12 words per ComparisonCard tile (fixtures, after fitCardWords)', () => {
+  it.each(['scenario-a.jsonl', 'scenario-b.jsonl'])('%s: cards present, all ≤ 12', (f) => {
     const c = cards(f);
     expect(c.length).toBeGreaterThan(0);
     for (const t of c) expect(count({ ...t, props: fitCardWords(t.props as never) })).toBeLessThanOrEqual(12);
   });
-  it('Sony (13 слов) теряет только чип, имя цело', () => {
+  it('Sony (13 words) loses only a chip, the name stays intact', () => {
     const t = cards('scenario-a.jsonl').find((c) => c.key === 'sony')!;
     const p = t.props as { name: string };
     expect(count(t)).toBe(13);
     expect(fitCardWords(t.props as never).name).toBe(p.name);
   });
-  it('длинное имя без чипов режется до 2 слов', () => {
+  it('a long name without chips is cut to 2 words', () => {
     const p = fitCardWords({ name: 'a b c d e f g h i j k l m n', pros: ['x y'], cons: [] } as never);
     expect(p.pros).toEqual([]);
     expect(p.name).toBe('a b');

@@ -1,5 +1,5 @@
-// UI-генерация (SPEC §5.6): стрим программы OpenUI Lang чанками для runtime-хоста.
-// Системный промпт (generateSystemPrompt + правила + примеры) собирает openui и передаёт сюда (INV-6).
+// UI generation (SPEC §5.6): streams the OpenUI Lang program in chunks to the runtime host.
+// The system prompt (generateSystemPrompt + rules + examples) is built by openui and passed here (INV-6).
 import type { Capability, CapabilityArgs, Plan } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
 
@@ -14,26 +14,26 @@ export interface UiRequest {
   query: string;
   plan: Pick<Plan, 'domain' | 'title' | 'items'>;
   offered: Offered[];
-  /** edit mode: текущая программа; тогда модель отвечает патчем */
+  /** edit mode: the current program; the model then answers with a patch */
   current?: string;
 }
 
-/** Язык видимых текстов — по запросу, явно: правило «на языке запроса» среди русского промпта модель игнорирует. */
+/** Language of visible text follows the request, stated explicitly: the model ignored a generic "use the request's language" rule (the prompt used to be in Russian). Cyrillic → Russian, otherwise English. */
 export const queryLang = (query: string): string => (/[а-яё]/i.test(query) ? 'Russian' : 'English');
 
 export const uiPrompt = ({ query, plan, offered, current }: UiRequest): string =>
   [
-    `Запрос: ${query}`,
+    `Request: ${query}`,
     `Language of ALL visible tile text (titles, labels, pros/cons, verdict): ${queryLang(query)}. Product names as is.`,
-    `Домен: ${plan.domain}; заголовок: ${plan.title}`,
+    `Domain: ${plan.domain}; title: ${plan.title}`,
     `items: ${JSON.stringify(plan.items ?? [])}`,
-    'Способности (Query только по ним, args как указано):',
-    ...offered.map((o) => `- ${o.capability} ${JSON.stringify(o.args)} [${o.status === 'admitted' ? 'впущена' : 'ожидает'}]`),
-    ...(current ? ['Текущая программа (верни патч):', current] : []),
+    'Capabilities (Query only these, args as given):',
+    ...offered.map((o) => `- ${o.capability} ${JSON.stringify(o.args)} [${o.status === 'admitted' ? 'admitted' : 'pending'}]`),
+    ...(current ? ['Current program (return a patch):', current] : []),
   ].join('\n');
 
-/** Чанки программы как приходят от модели; хост парсит их стримом. */
+/** Program chunks as they arrive from the model; the host parses them as a stream. */
 export function generateUi(llm: LlmProvider, req: UiRequest, maxTokens = 2500): AsyncIterable<string> {
-  // LLM_MODEL_UI — запасной план R-17 (Sonnet); не задан → provider берёт FAST
+  // LLM_MODEL_UI — fallback plan R-17 (Sonnet); unset → the provider uses FAST
   return llm.stream({ system: req.system, user: uiPrompt(req), maxTokens, model: process.env.LLM_MODEL_UI });
 }

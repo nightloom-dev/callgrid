@@ -10,7 +10,7 @@ it('refuses --replay in production before listening', async () => {
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('PORT', '0');
   vi.stubEnv('JOURNAL_PATH', join(mkdtempSync(join(tmpdir(), 'cli-')), 'e.jsonl'));
-  await expect(run(['--replay', 'scenario-a'])).rejects.toThrow('--replay запрещён в проде');
+  await expect(run(['--replay', 'scenario-a'])).rejects.toThrow('--replay is not allowed in production');
 });
 
 it('starts --replay outside production', async () => {

@@ -1,4 +1,4 @@
-// Страница `/` лаунчера (SPEC §6.5, AC-3: без слов meeting/assistant/copilot). Одна строка JS: POST и автоповтор.
+// Launcher page `/` (SPEC §6.5, AC-3: no words meeting/assistant/copilot). One line of JS: POST and auto-retry.
 const VIDEO_URL = process.env.DEMO_VIDEO_URL ?? '#';
 
 export const PAGE = `<!doctype html>

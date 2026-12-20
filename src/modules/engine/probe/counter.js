@@ -1,11 +1,11 @@
 /* global document, setInterval */
-// Бот-камера (anim=true - плитки как реальный рендер, S8): canvas 640x360 со счётчиком кадров, перерисовка 15 Гц.
+// Bot camera (anim=true - tiles like the real renderer, S8): 640x360 canvas with a frame counter, redrawn at 15 Hz.
 export function counterCanvas(i, anim = false) {
   const canvas = document.createElement('canvas');
   canvas.width = 640; canvas.height = 360;
   const ctx = canvas.getContext('2d');
   let n = 0;
-  // setInterval, не rAF: у страницы без фокуса rAF замирает; captureStream сам снимает кадры по изменению холста
+  // setInterval, not rAF: rAF freezes on an unfocused page; captureStream grabs frames whenever the canvas changes
   setInterval(() => {
     n++;
     if (anim) return drawTiles(ctx, n, i);
@@ -19,8 +19,8 @@ export function counterCanvas(i, anim = false) {
   return canvas;
 }
 
-// Анимация: как реальный рендер движка - сетка 3x2 плиток с градиентом, тенью, текстом и барами,
-// значения твинятся (easeInOut) к новой цели каждые ~2 с, плюс бегущий маркер: кадр меняется всегда.
+// Animation: like the real engine renderer - a 3x2 grid of tiles with gradient, shadow, text and bars,
+// values tween (easeInOut) to a new target every ~2 s, plus a moving marker: the frame always changes.
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const tiles = (seed) => Array.from({ length: 6 }, (_, k) => ({ from: [0, 0, 0], to: [0, 0, 0], t0: -1e9, k, seed }));
 const states = new Map();

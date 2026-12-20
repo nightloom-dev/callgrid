@@ -1,5 +1,5 @@
-// Твины и жизненный цикл плитки по key. Состояние — в модуле: draw(ctx, spec, now) без побочных входов.
-// Время всегда приходит параметром now (мс), Date.now() не читаем.
+// Tweens and the tile lifecycle by key. State lives in the module: draw(ctx, spec, now) has no side inputs.
+// Time always comes in as the now parameter (ms); Date.now() is never read.
 const TWEEN_MS = 300;
 const ENTER_MS = 500;
 export const EXIT_MS = 600;
@@ -7,9 +7,9 @@ export const EXIT_MS = 600;
 export const easeOut = (t: number): number => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 let live = false;
-/** Отметить: в этом кадре что-то анимируется (ADR-0006), draw вернёт true. */
+/** Mark: something animates in this frame (ADR-0006), draw will return true. */
 export const animating = (): void => { live = true; };
-/** Прочитать и сбросить отметку: drawFrame зовёт до и после body. */
+/** Read and reset the mark: drawFrame calls it before and after body. */
 export function takeAnimating(): boolean { const v = live; live = false; return v; }
 
 interface Tw { from: number; to: number; t0: number }
@@ -17,7 +17,7 @@ const tweens = new Map<string, Tw>();
 const born = new Map<string, number>();
 const exits = new Map<string, number>();
 
-/** Плавно ведёт число к target; первое значение — без анимации (вход плитки анимируется отдельно). */
+/** Smoothly moves a number toward target; the first value is not animated (tile entry is animated separately). */
 export function tween(id: string, target: number, now: number, ms = TWEEN_MS): number {
   let e = tweens.get(id);
   if (!e) { e = { from: target, to: target, t0: now }; tweens.set(id, e); return target; }
@@ -27,7 +27,7 @@ export function tween(id: string, target: number, now: number, ms = TWEEN_MS): n
   return cur();
 }
 
-/** Прогресс входа 0..1 (первый кадр ключа = старт). */
+/** Entry progress 0..1 (the key's first frame = start). */
 export function enterProgress(key: string, now: number): number {
   if (!born.has(key)) born.set(key, now);
   const t = Math.min(1, (now - born.get(key)!) / ENTER_MS);
@@ -35,14 +35,14 @@ export function enterProgress(key: string, now: number): number {
   return t;
 }
 
-/** Запустить выход («👋» 600 мс). */
+/** Start the exit ("👋" 600 ms). */
 export function startExit(key: string, now: number): void { if (!exits.has(key)) exits.set(key, now); }
-/** Прогресс выхода 0..1, null — плитка не уходит. */
+/** Exit progress 0..1, null — the tile is not leaving. */
 export function exitProgress(key: string, now: number): number | null {
   const t0 = exits.get(key);
   return t0 === undefined ? null : Math.min(1, (now - t0) / EXIT_MS);
 }
-/** Забыть состояние ключа (после выхода). */
+/** Forget the key's state (after the exit). */
 export function forget(key: string): void {
   born.delete(key); exits.delete(key);
   for (const id of tweens.keys()) if (id.startsWith(`${key}\0`)) tweens.delete(id);

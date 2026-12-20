@@ -1,4 +1,4 @@
-// Рендереры плиток (SPEC §6.3/§7): зависят только от TileSpec и порта TileRenderer.
+// Tile renderers (SPEC §6.3/§7): depend only on TileSpec and the TileRenderer port.
 import type { TileRenderer, TileRendererMap } from '../../contracts/ports.ts';
 import { barBody } from './bar.ts';
 import { cardBody, fitCardWords } from './card.ts';

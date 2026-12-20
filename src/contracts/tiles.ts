@@ -1,22 +1,22 @@
-// Плитки: что brain присылает движку в tile.upsert (SPEC §4.1, каталог — §7).
-// Изменение типов — ADR naezo и approve лида unwinned. Новое поле — сначала здесь, потом рендерер и парсер (protocol.ts).
+// Tiles: what brain sends the engine in tile.upsert (SPEC §4.1, catalog in §7).
+// Type changes: ADR by naezo and approval by the unwinned lead. A new field goes here first, then the renderer and the parser (protocol.ts).
 
 export type TileKind = 'BarChart' | 'LineChart' | 'Donut' | 'Radar' | 'ComparisonCard' | 'MapView' | 'Itinerary'
-  | 'FilterToggle' | 'VerdictBanner' | 'MonidSwitchboard' | 'Tool'; // 10 видов + служебная Tool
+  | 'FilterToggle' | 'VerdictBanner' | 'MonidSwitchboard' | 'Tool'; // 10 kinds + the service Tool
 
 export type ToolState = 'knocking' | 'denied' | 'running' | 'done' | 'empty' | 'failed' | 'stopped' | 'blocked';
 
 export interface TileSpec<K extends TileKind = TileKind> {
-  key: string;          // стабильный ключ (§5.7); для инструмента до привязки — `tool:<toolId>`
+  key: string;          // stable key (§5.7); for a tool before binding: `tool:<toolId>`
   kind: K;
-  props: TileProps[K];  // уже вычисленные значения; во время стрима — частичные (partial: true), недостающее — пустым
+  props: TileProps[K];  // already computed values; partial during the stream (partial: true), missing ones empty
   partial: boolean;
-  displayName: string;  // имя участника в Jitsi (≤ 40 символов)
+  displayName: string;  // participant name in Jitsi (≤ 40 chars)
   role: 'operator' | 'view' | 'tool';
-  order: number;        // 0 — Switchboard, 1..7 — позиция в root, дальше — Tool-плитки до привязки
+  order: number;        // 0: Switchboard, 1..7: position in root, then Tool tiles before binding
 }
 
-// Все строки — уже на языке показа; числа — сырые, форматирует Body.
+// All strings are already in the display language; numbers are raw, Body formats them.
 export interface TileProps {
   BarChart: { title: string; labels: string[]; values: number[]; unit?: string; highlight?: string };
   LineChart: { title: string; labels: string[]; values: number[]; unit?: string; delta?: string };
@@ -30,8 +30,8 @@ export interface TileProps {
   VerdictBanner: { headline: string; value: string; caption?: string };
   MonidSwitchboard: { mode: 'paid' | '$0-only'; capUsd: number; spentUsd: number;
     rows: { tool: string; capability: string; state: ToolState; priceUsd: number; costUsd?: number; ms?: number }[];
-    ticker: string[];             // последние ≤ 3 строки программы OpenUI Lang
-    llmTokensLastAction: number;  // 0 после локального пересчёта → «0 LLM tokens»
+    ticker: string[];             // last ≤ 3 lines of the OpenUI Lang program
+    llmTokensLastAction: number;  // 0 after a local recompute → "0 LLM tokens"
     status: string };             // «4 tools waiting in the lobby», «streaming UI…», «ready»
   Tool: { name: string; capability: string; priceUsd: number; p50Ms?: number; state: ToolState; badge?: string };
 }

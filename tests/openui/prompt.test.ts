@@ -1,4 +1,4 @@
-// N5: промпт с нашими компонентами; оба примера парсятся без ошибок, ≤7 плиток, FilterToggle с биндингом.
+// N5: prompt with our components; both examples parse without errors, ≤7 tiles, FilterToggle with a binding.
 import { createStreamingParser, isReactiveAssign, type ElementNode } from '@openuidev/lang-core';
 import { createRendererRuntime } from '@openuidev/lang-core/runtime';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { buildSystemPrompt, COMPARE_EXAMPLE, PLAN_EXAMPLE, RULES, CAPABILITIES }
 const isEl = (t: unknown): t is ElementNode => !!t && typeof t === 'object' && 'typeName' in t;
 
 describe('N5 prompt', () => {
-  it('generateSystemPrompt: компоненты, функции, способности, правила, примеры', () => {
+  it('generateSystemPrompt: components, functions, capabilities, rules, examples', () => {
     const p = buildSystemPrompt();
     for (const s of ['FilterToggle(label: string, on: $binding<boolean>', 'Poll(question: string', '@Rank', '@Without', RULES[0]!, 'root = Call([bars'])
       expect(p).toContain(s);
@@ -18,7 +18,7 @@ describe('N5 prompt', () => {
     expect(p).not.toContain('MonidSwitchboard');
   });
 
-  it.each([['compare', COMPARE_EXAMPLE], ['plan', PLAN_EXAMPLE]])('пример %s парсится без ошибок', (_n, text) => {
+  it.each([['compare', COMPARE_EXAMPLE], ['plan', PLAN_EXAMPLE]])('example %s parses without errors', (_n, text) => {
     const p = createStreamingParser(library.toJSONSchema(), 'Call');
     p.push(text, true);
     const r = p.getResult();
@@ -33,7 +33,7 @@ describe('N5 prompt', () => {
     expect(ft!.props.on).toMatchObject({ k: 'StateRef' });
   });
 
-  it('FilterToggle.on связан с $state: prop — запись в $r, store.set виден в store', () => {
+  it('FilterToggle.on is bound to $state: the prop writes to $r, store.set is visible in store', () => {
     const rt = createRendererRuntime({ library });
     const text = '$r = true\nroot = Call([t])\nt = FilterToggle("Reddit", $r, "reddit")';
     rt.mount();
@@ -47,7 +47,7 @@ describe('N5 prompt', () => {
     expect(rt.render(text, false).view.store.get('$r')).toBe(false);
   });
 
-  it('PLAN_EXAMPLE: шаги Itinerary на местах без rating — разные места', async () => {
+  it('PLAN_EXAMPLE: Itinerary steps on places without rating are different places', async () => {
     const rt = createRendererRuntime({
       library,
       toolProvider: () => ({
@@ -68,7 +68,7 @@ describe('N5 prompt', () => {
     rt.unmount();
   });
 
-  it('spec/openui-library.json актуален (npm run spec:openui)', () => {
+  it('spec/openui-library.json is up to date (npm run spec:openui)', () => {
     expect(readFileSync('spec/openui-library.json', 'utf8')).toBe(specJson());
   });
 });

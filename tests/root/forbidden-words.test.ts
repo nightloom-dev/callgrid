@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { PAGE } from '../../src/modules/launcher/page.ts';
 
-// AC-3: в тексте для людей нет этих слов. Идентификатор @ToAssistant — вне запрета.
+// AC-3: text for people has none of these words. The @ToAssistant identifier is exempt.
 const FORBIDDEN = /assistant|copilot|meeting/i;
 const hits = (text: string) => text.replaceAll('@ToAssistant', '').match(new RegExp(FORBIDDEN, 'gi')) ?? [];
 
@@ -14,21 +14,21 @@ function files(dir: string): string[] {
   });
 }
 
-it('детектор: ловит слова, пропускает @ToAssistant', () => {
-  expect(hits('Meeting Assistant и copilot')).toHaveLength(3);
-  expect(hits('реакция → @ToAssistant')).toEqual([]);
+it('detector: catches the words, skips @ToAssistant', () => {
+  expect(hits('Meeting Assistant and copilot')).toHaveLength(3);
+  expect(hits('reaction → @ToAssistant')).toEqual([]);
 });
 
-it('README: без запрещённых слов (кроме «Jitsi Meet»)', () => {
+it('README: no forbidden words (except "Jitsi Meet")', () => {
   expect(hits(readFileSync('README.md', 'utf8'))).toEqual([]);
 });
 
-it('страница лаунчера без запрещённых слов', () => {
+it('launcher page has no forbidden words', () => {
   expect(hits(PAGE)).toEqual([]);
 });
 
-// llm (роль 'assistant' в SDK) не сканируем; код оператора и плиток — целиком: любое слово там попадёт в UI.
-it.each(['src/modules/tiles', 'src/modules/brain', 'src/modules/engine'])('%s без запрещённых слов', (dir) => {
+// llm is not scanned (the SDK role 'assistant'); operator and tile code is scanned in full: any word there ends up in the UI.
+it.each(['src/modules/tiles', 'src/modules/brain', 'src/modules/engine'])('%s has no forbidden words', (dir) => {
   const bad = files(dir).filter((f) => hits(readFileSync(f, 'utf8')).length);
   expect(bad).toEqual([]);
 });

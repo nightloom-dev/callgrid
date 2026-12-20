@@ -6,7 +6,7 @@ import { fitText, fmtNum } from './frame.ts';
 
 function money(v: number, currency = 'USD'): string {
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(v); }
-  catch { return `${v} ${currency}`; } // неизвестный код валюты
+  catch { return `${v} ${currency}`; } // unknown currency code
 }
 
 
@@ -14,7 +14,7 @@ const wc = (...s: (string | number | undefined)[]): number =>
   s.filter((x) => x !== undefined).join(' ').split(/\s+/).filter(Boolean).length;
 const cardWords = (p: TileProps['ComparisonCard']): number => wc(p.name, p.price, p.score, p.badge, ...p.pros, ...p.cons);
 
-/** AC-18: ≤ 12 слов. Лишние чипы отбрасываем с конца (сначала из длинного списка, при равенстве — минусы); без чипов всё ещё много — имя до 2 слов. */
+/** AC-18: ≤ 12 words. Extra chips are dropped from the end (first from the longer list, cons on a tie); still too many without chips — name cut to 2 words. */
 export function fitCardWords(p: TileProps['ComparisonCard'], max = 12): TileProps['ComparisonCard'] {
   const q = { ...p, pros: p.pros.slice(0, 2), cons: p.cons.slice(0, 2) };
   while (cardWords(q) > max && q.pros.length + q.cons.length > 0) (q.pros.length > q.cons.length ? q.pros : q.cons).pop();
@@ -24,7 +24,7 @@ export function fitCardWords(p: TileProps['ComparisonCard'], max = 12): TileProp
 
 const BADGE: Record<string, string> = { TOP: C.leader, OUT: C.outsiderText };
 
-/** Цена крупно, кольцо оценки 0–10, бейдж, 2 плюса / 2 минуса чипами. Фото — не рисуем (нет загрузчика в ADR). */
+/** Big price, 0–10 score ring, badge, 2 pros / 2 cons as chips. No photo (no loader in the ADR). */
 export function cardBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['ComparisonCard'], key: string): void {
   if (p.price !== undefined) fitText(ctx, money(p.price, p.currency), b.x, b.y + 62, b.w - 130, 72, 700, C.text);
   if (p.score !== undefined) {

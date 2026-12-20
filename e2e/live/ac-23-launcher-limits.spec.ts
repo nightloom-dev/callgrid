@@ -1,29 +1,29 @@
-// AC-23 (ACCEPTANCE.md), P0 — публичный лаунчер, лимиты и конец сессии (SPEC §6.5; unit: tests/launcher/launcher.test.ts).
-// Лимит MAX_SESSIONS: третий клик видит «All rooms are busy, retrying…», после конца сессии входит сам. TTL закрывает
-// сессию и освобождает слот; падение движка (SIGKILL его Chromium) тоже. «Боты ушли из комнаты» требует hzf.15 (TTL) и
-// hzf.16 (падение движка). Ручная часть на VM (unwinned) — не здесь.
+// AC-23 (ACCEPTANCE.md), P0: public launcher, limits and session end (SPEC §6.5; unit: tests/launcher/launcher.test.ts).
+// MAX_SESSIONS limit: the third click sees "All rooms are busy, retrying…" and joins by itself once a session ends. TTL closes
+// the session and frees the slot; so does an engine crash (SIGKILL of its Chromium). "Bots left the room" needs hzf.15 (TTL) and
+// hzf.16 (engine crash). The manual part on the VM (unwinned) is not here.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { inRoom, launcherStand, members } from './stand.ts';
 
 type Live = ReturnType<typeof launcherStand>;
-const GRACE_MS = 15_000; // после конца сессии (TTL или падение): sweeper лаунчера 2 с + выход ботов из комнаты
+const GRACE_MS = 15_000; // after the session ends (TTL or crash): launcher sweeper 2 s + bots leaving the room
 
-/** Боты движка в комнате (без человека лаунчера — он 'You'), по robot-модератору. */
+/** Engine bots in the room (excluding the launcher human, who is 'You'), as seen by the robot moderator. */
 const bots = async (robot: Page) => (await members(robot)).filter((m) => m.name !== 'You').map((m) => m.name);
 
-/** Клик → человек в комнате, robot рядом, оператор на месте. */
+/** Click → human in the room, robot alongside, operator present. */
 async function join(live: Live, browser: Browser) {
   const { page, url, t0 } = await live.click();
   await expect.poll(() => inRoom(page), { timeout: 15_000 }).toBe(true);
   const robot = await live.robot(browser, await url);
-  await expect.poll(async () => (await bots(robot)).some((n) => n.includes('Switchboard')), { timeout: 15_000, message: 'оператора нет в комнате' }).toBe(true);
+  await expect.poll(async () => (await bots(robot)).some((n) => n.includes('Switchboard')), { timeout: 15_000, message: 'operator not in the room' }).toBe(true);
   return { page, robot, t0 };
 }
 
 test.describe('MAX_SESSIONS=2', () => {
   const live = launcherStand({ MAX_SESSIONS: '2', SESSION_TTL_S: '25' });
 
-  test('AC-23: третья сессия — «All rooms are busy, retrying…», после конца сессий входит сама', async () => {
+  test('AC-23: third session sees "All rooms are busy, retrying…" and joins by itself after sessions end', async () => {
     test.setTimeout(120_000);
     for (let i = 0; i < 2; i++) {
       const { page } = await live.click();
@@ -31,29 +31,29 @@ test.describe('MAX_SESSIONS=2', () => {
     }
 
     const c = await live.click();
-    await expect(c.page.locator('#msg'), 'страница «занято» с автоповтором').toHaveText(/All rooms are busy, retrying/, { timeout: 10_000 });
-    expect(await inRoom(c.page), 'пока заняты оба слота, третий не в комнате').toBe(false);
-    // TTL (25 с) кончает первые две сессии; автоповтор страницы сам пускает третьего — клик не повторяем
-    await expect.poll(() => inRoom(c.page), { timeout: 60_000, intervals: [500], message: 'третий не вошёл сам после конца сессии' }).toBe(true);
+    await expect(c.page.locator('#msg'), '"busy" page with auto-retry').toHaveText(/All rooms are busy, retrying/, { timeout: 10_000 });
+    expect(await inRoom(c.page), 'while both slots are busy, the third is not in the room').toBe(false);
+    // TTL (25 s) ends the first two sessions; the page auto-retry lets the third in by itself, no repeat click
+    await expect.poll(() => inRoom(c.page), { timeout: 60_000, intervals: [500], message: 'third did not join by itself after the session ended' }).toBe(true);
   });
 });
 
-test.describe('SESSION_TTL_S: слот', () => {
+test.describe('SESSION_TTL_S: slot', () => {
   const live = launcherStand({ MAX_SESSIONS: '1', SESSION_TTL_S: '20' });
 
-  test('AC-23: TTL кончает сессию — слот свободен, следующий клик входит', async ({ browser }) => {
+  test('AC-23: TTL ends the session: slot is free, the next click joins', async ({ browser }) => {
     test.setTimeout(120_000);
     const { t0 } = await join(live, browser);
     await new Promise((r) => setTimeout(r, Math.max(0, t0 + 20_000 + GRACE_MS - Date.now())));
     const next = await live.click();
-    await expect.poll(() => inRoom(next.page), { timeout: 30_000, message: 'слот не освободился после TTL' }).toBe(true);
+    await expect.poll(() => inRoom(next.page), { timeout: 30_000, message: 'slot not freed after TTL' }).toBe(true);
   });
 });
 
-test.describe('SESSION_TTL_S: боты', () => {
+test.describe('SESSION_TTL_S: bots', () => {
   const live = launcherStand({ SESSION_TTL_S: '20' });
 
-  test('AC-23: TTL закрывает комнату — боты движка ушли ≤ 15 с после TTL', async ({ browser }) => {
+  test('AC-23: TTL closes the room: engine bots left within ≤ 15 s after TTL', async ({ browser }) => {
     test.setTimeout(240_000);
     const { robot, t0 } = await join(live, browser);
     await expect.poll(() => bots(robot), { timeout: 20_000 + GRACE_MS + 5_000 }).toEqual([]);
@@ -61,28 +61,28 @@ test.describe('SESSION_TTL_S: боты', () => {
   });
 });
 
-test.describe('падение движка: слот', () => {
+test.describe('engine crash: slot', () => {
   const live = launcherStand({ MAX_SESSIONS: '1' });
 
-  test('AC-23: убит Chromium движка — сессия завершена, слот свободен', async ({ browser }) => {
+  test('AC-23: engine Chromium killed: session ended, slot free', async ({ browser }) => {
     test.setTimeout(120_000);
     await join(live, browser);
     const pids = live.enginePids();
-    expect(pids.length, 'Chromium движка найден').toBeGreaterThan(0);
+    expect(pids.length, 'engine Chromium found').toBeGreaterThan(0);
     for (const p of pids) process.kill(p, 'SIGKILL');
-    // MAX_SESSIONS=1: новый клик пускает, только если сессия завершена и слот освобождён (движок поднимается заново)
+    // MAX_SESSIONS=1: a new click gets in only if the session ended and the slot was freed (the engine starts again)
     const next = await live.click();
-    await expect.poll(() => inRoom(next.page), { timeout: 30_000, message: 'слот не освободился после падения' }).toBe(true);
+    await expect.poll(() => inRoom(next.page), { timeout: 30_000, message: 'slot not freed after the crash' }).toBe(true);
   });
 });
 
-test.describe('падение движка: боты', () => {
+test.describe('engine crash: bots', () => {
   const live = launcherStand({ MAX_SESSIONS: '1' });
 
-  test('AC-23: падение движка — зависших ботов в комнате нет ≤ 15 с', async ({ browser }) => {
+  test('AC-23: engine crash: no stale bots in the room within ≤ 15 s', async ({ browser }) => {
     test.setTimeout(120_000);
     const { robot } = await join(live, browser);
     for (const p of live.enginePids()) process.kill(p, 'SIGKILL');
-    await expect.poll(() => bots(robot), { timeout: GRACE_MS, message: 'после падения движка в комнате остались боты' }).toEqual([]);
+    await expect.poll(() => bots(robot), { timeout: GRACE_MS, message: 'bots remained in the room after the engine crash' }).toEqual([]);
   });
 });

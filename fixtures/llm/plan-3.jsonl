@@ -1,7 +1,7 @@
 {"t":523,"chunk":"{\"mode\":\"new\",\""}
 {"t":603,"chunk":"domain\":\"plan\",\"title"}
-{"t":603,"chunk":"\":\"Вы"}
-{"t":603,"chunk":"ходные в Токио\",\"need"}
+{"t":603,"chunk":"\":\"We"}
+{"t":603,"chunk":"ekend in Tokyo\",\"need"}
 {"t":603,"chunk":"s\":[{\"capability\":"}
 {"t":622,"chunk":"\"places"}
 {"t":646,"chunk":"\",\"args\":{\"city\":\""}
@@ -13,27 +13,27 @@
 {"t":770,"chunk":" trips\"]},\"discover"}
 {"t":792,"chunk":"\":\"tokyo places att"}
 {"t":814,"chunk":"ractions parks museums\",\"why"}
-{"t":837,"chunk":"\":\"под"}
-{"t":855,"chunk":"обрать инт"}
-{"t":878,"chunk":"ересные места для выходных\""}
+{"t":837,"chunk":"\":\"pic"}
+{"t":855,"chunk":"k interest"}
+{"t":878,"chunk":"ing places for the weekend\""}
 {"t":899,"chunk":"},{\"capability\":\"we"}
 {"t":922,"chunk":"ather\",\"args\":{\"city\":"}
 {"t":943,"chunk":"\"Tokyo\",\"days"}
 {"t":967,"chunk":"\":2},\"discover\":\""}
 {"t":988,"chunk":"weather forecast city"}
-{"t":1009,"chunk":"\",\"why\":\"учесть пог"}
-{"t":1031,"chunk":"оду на выходные\"},"}
-{"t":1059,"chunk":"{\"capability\":\"opin"}
-{"t":1073,"chunk":"ions\",\"args\":{\"items\":"}
-{"t":1096,"chunk":"[\"Tokyo week"}
-{"t":1117,"chunk":"end tr"}
-{"t":1137,"chunk":"ips\"],\"source\":\"re"}
-{"t":1158,"chunk":"ddit\"},\"discover\":"}
-{"t":1180,"chunk":"\"reddit search posts com"}
-{"t":1202,"chunk":"ments\",\"why\":\"уз"}
-{"t":1223,"chunk":"нать мнения"}
-{"t":1258,"chunk":" путешественников о"}
-{"t":1262,"chunk":" поездках из"}
-{"t":1284,"chunk":" Токио\"}],"}
+{"t":1009,"chunk":"\",\"why\":\"account fo"}
+{"t":1031,"chunk":"r the weekend weat"}
+{"t":1059,"chunk":"her\"},{\"capability\""}
+{"t":1073,"chunk":":\"opinions\",\"args\":{\"i"}
+{"t":1096,"chunk":"tems\":[\"Toky"}
+{"t":1117,"chunk":"o week"}
+{"t":1137,"chunk":"end trips\"],\"sourc"}
+{"t":1158,"chunk":"e\":\"reddit\"},\"disc"}
+{"t":1180,"chunk":"over\":\"reddit search pos"}
+{"t":1202,"chunk":"ts comments\",\"wh"}
+{"t":1223,"chunk":"y\":\"learn t"}
+{"t":1258,"chunk":"raveller opinions o"}
+{"t":1262,"chunk":"n trips from"}
+{"t":1284,"chunk":" Tokyo\"}],"}
 {"t":1308,"chunk":"\"items\":[\"T"}
 {"t":1331,"chunk":"okyo\"]}"}

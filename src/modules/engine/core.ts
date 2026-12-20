@@ -1,5 +1,5 @@
-// Ядро движка (SPEC §6.1): WS-клиент протокола, плитки → canvas → view-боты Jitsi, mirror без Jitsi.
-// Браузерный код без глобалов Jitsi: вход бота приходит снаружи (`join`), чтобы ядро проверялось без Jitsi.
+// Engine core (SPEC §6.1): protocol WS client, tiles → canvas → Jitsi view bots, mirror without Jitsi.
+// Browser code without Jitsi globals: bot join is passed in (`join`) so the core can be tested without Jitsi.
 import { parseBrainToBody } from '../../contracts/index.ts';
 import type { BodyToBrain, BrainToBody } from '../../contracts/index.ts';
 import type { TileRenderer } from '../../contracts/ports.ts';
@@ -7,35 +7,35 @@ import type { TileSpec } from '../../contracts/tiles.ts';
 import type { Voice } from './audio.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
-const KICK_LEAVE_MS = 2000; // запасной срок: leave кикнутого бота тяжёлый и синхронный, идёт после кадра с ответом brain (AC-8), а не в его окне
-const TRIGGER_TTL_MS = 5000; // Mute/Kick без последовавшего upsert/remove не должен завышать замер следующего touch()
-/** Начало замера «событие → кадр»: trigger, если он свежий, иначе now. */
+const KICK_LEAVE_MS = 2000; // fallback deadline: a kicked bot's leave is heavy and synchronous, it runs after the frame with brain's response (AC-8), not inside its window
+const TRIGGER_TTL_MS = 5000; // Mute/Kick not followed by upsert/remove must not inflate the next touch() measurement
+/** Start of the "event → frame" measurement: trigger if fresh, otherwise now. */
 export const eventStart = (trigger: number, now: number): number => (trigger && now - trigger <= TRIGGER_TTL_MS ? trigger : now);
 
 export interface Bot {
   participantId: string;
   leave(): Promise<void>;
   onKicked(cb: (by: string) => void): void;
-  /** Remote mute/unmute аудиотрека плитки (не своё). */
+  /** Remote mute/unmute of the tile's audio track (not our own). */
   onMuted(cb: (muted: boolean, by: string) => void): void;
-  /** Включить свой аудиотрек обратно (приватное «on», ADR-0008). */
+  /** Turn our own audio track back on (private "on", ADR-0008). */
   unmute?(): Promise<void> | void;
-  /** Сообщения чата: публичные и приватные боту. */
+  /** Chat messages: public and private to the bot. */
   onChat?(cb: (text: string, from: string, priv: boolean) => void): void;
   say?(text: string): void;
-  /** Имя участника (tool.bind: бот инструмента становится плиткой). */
+  /** Participant name (tool.bind: the tool's bot becomes a tile). */
   rename?(name: string): void;
-  /** Голос бота (SPEC §6.4): speak играет в его аудиотрек. */
+  /** Bot voice (SPEC §6.4): speak plays into its audio track. */
   voice?: Voice;
-  /** Нативный опрос (R-10); нет метода или отказ — запасной план в чате. */
+  /** Native poll (R-10); no method or failure means the chat fallback. */
   createPoll?(p: { pollKey: string; question: string; options: string[] }): Promise<void>;
-  /** Ответ на опрос: `pollId` — наш pollKey или чужой (опрос создал человек). */
+  /** Poll answer: `pollId` is our pollKey or someone else's (a human created the poll). */
   onPollAnswer?(cb: (pollId: string, option: string, by: string) => void): void;
   onReaction?(cb: (emoji: string, from: string) => void): void;
-  /** Вход/выход участников конференции (всех, фильтр ботов — в ядре). */
+  /** Conference participants joining/leaving (everyone; bots are filtered in the core). */
   onParticipant?(cb: (joined: boolean, p: { participantId: string; name: string; moderator: boolean }) => void): void;
 }
-/** Настоящий Deny человека (ADR-0004): уходит `lobby.denied{by}`; любая другая ошибка входа — технический сбой, без `by`. */
+/** A real Deny by a human (ADR-0004): sends `lobby.denied{by}`; any other join error is a technical failure, without `by`. */
 export class LobbyDenied extends Error {
   readonly by = 'moderator';
 }
@@ -45,30 +45,30 @@ type Knock = Extract<BrainToBody, { t: 'tool.knock' }>;
 export interface EngineDeps {
   url: string;
   sessionId: string;
-  /** false — mirror: боты не создаются, Jitsi не трогаем. */
+  /** false means mirror: no bots are created, Jitsi is not touched. */
   join?: (a: { init: Init; spec: TileSpec; canvas: HTMLCanvasElement }) => Promise<Bot>;
-  /** Стук tool-бота в лобби: резолвится при Admit, отклоняется при Deny. */
+  /** Tool bot knocks in the lobby: resolves on Admit, rejects on Deny. */
   knock?: (a: { init: Init; knock: Knock; canvas: HTMLCanvasElement }) => Promise<Bot>;
-  /** Один раз на session.init до первого входа бота (загрузка lib-jitsi-meet). */
+  /** Once per session.init before the first bot joins (loads lib-jitsi-meet). */
   prepare?: (init: Init) => Promise<void>;
-  /** На session.end и при stop(): освободить то, что не принадлежит ботам (нетронутые соединения пула). */
+  /** On session.end and stop(): release what bots don't own (untouched pool connections). */
   release?: () => void;
   container: HTMLElement;
   renderers: Partial<Record<TileSpec['kind'], TileRenderer<never>>>;
   exit?: { start(key: string, now: number): void; forget(key: string): void };
 }
 
-/** Впущенный tool-бот: камера рисуется в цикле кадра (статичный canvas captureStream кадров не даёт). */
+/** Admitted tool bot: its camera is drawn in the frame loop (a static canvas gives captureStream no frames). */
 interface ToolBot { bot: Bot; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; name: string; key: string; bound: boolean; target: { key?: string; toolId: string }; badge?: string }
 interface Entry { spec: TileSpec; canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; dirty: boolean; exiting?: boolean; bot?: Promise<Bot | undefined>; voice?: Voice; talking?: boolean }
 
 const FRAME_MS = 1000 / 15;
-const RECONNECT_MS = [250, 500, 1000, 2000, 5000]; // пауза перед n-й попыткой, дальше — последняя
-const BUFFER_MAX = 200; // события за время обрыва; старее — теряем
-const EXIT_MS = 650; // «👋» ≤ 600 мс (SPEC §6.3) + запас на последний кадр
+const RECONNECT_MS = [250, 500, 1000, 2000, 5000]; // delay before the n-th attempt, then the last one repeats
+const BUFFER_MAX = 200; // events during an outage; older ones are dropped
+const EXIT_MS = 650; // "👋" ≤ 600 ms (SPEC §6.3) + margin for the last frame
 
 const REJOIN_MS = 2000;
-const BADGE_MS = 1500; // бейдж итога на камере инструмента до выхода: ≤ 2 с (SPEC §4.2)
+const BADGE_MS = 1500; // result badge on the tool's camera before it leaves: ≤ 2 s (SPEC §4.2)
 
 function drawPrice(ctx: CanvasRenderingContext2D, name: string): void {
   ctx.fillStyle = '#111'; ctx.fillRect(0, 0, 640, 360);
@@ -86,53 +86,53 @@ export function startEngine(d: EngineDeps): () => void {
   let attempt = 0;
   let reconnect: ReturnType<typeof setTimeout> | undefined;
   const entries = new Map<string, Entry>();
-  const pending: string[] = []; // отправка во время обрыва WS
+  const pending: string[] = []; // sends during a WS outage
   const send = (m: { t: BodyToBrain['t'] } & Record<string, unknown>): void => {
     const raw = JSON.stringify({ ...m, ts: Date.now() });
     if (ws.readyState === WebSocket.OPEN) ws.send(raw);
-    else if (m.t === 'metrics') return; // 1/с вытеснила бы из буфера важные события
+    else if (m.t === 'metrics') return; // at 1/s it would push important events out of the buffer
     else if (pending.push(raw) > BUFFER_MAX) pending.shift();
   };
-  const tools = new Map<string, ToolBot>(); // впущенные tool-боты
-  const rejoin = new Map<string, ReturnType<typeof setTimeout>>(); // ждущие перезахода операторы
+  const tools = new Map<string, ToolBot>(); // admitted tool bots
+  const rejoin = new Map<string, ReturnType<typeof setTimeout>>(); // operators waiting to rejoin
   let operatorReady = false;
   let prepared: Promise<void> | undefined;
   let latest: Init | undefined;
-  const knocking = new Set<string>(); // стук отправлен, ответа ещё нет
-  // токены обновляются повторным session.init (JWT живёт 15 мин): берём последний
+  const knocking = new Set<string>(); // knock sent, no answer yet
+  // tokens are refreshed by a repeated session.init (JWT lives 15 min): use the latest
   const getInit = (): Promise<Init> | undefined => prepared?.then(() => latest!);
   let ended = false;
-  const polls = new Map<string, string[]>(); // открытые опросы: pollKey → варианты
-  const kickLeaves = new Set<ReturnType<typeof setTimeout>>(); // отложенные leave кикнутых: чистим на session.end/stop
+  const polls = new Map<string, string[]>(); // open polls: pollKey → options
+  const kickLeaves = new Set<ReturnType<typeof setTimeout>>(); // deferred leaves of kicked bots: cleared on session.end/stop
   const clearKickLeaves = (): void => { kickLeaves.forEach(clearTimeout); kickLeaves.clear(); afterFrame.length = 0; };
-  const afterFrame: Array<() => void> = []; // leave кикнутых: уходят сразу после кадра, показавшего ответ brain
+  const afterFrame: Array<() => void> = []; // leaves of kicked bots: run right after the frame that showed brain's response
   const leaveKicked = (bot: Bot): void => {
     const go = (): void => { clearTimeout(h); kickLeaves.delete(h); const i = afterFrame.indexOf(go); if (i >= 0) afterFrame.splice(i, 1); void bot.leave().catch(() => undefined); };
     const h = setTimeout(go, KICK_LEAVE_MS);
     kickLeaves.add(h); afterFrame.push(go);
   };
-  const ours = new Set<string>(); // имена наших ботов: не люди (SPEC §6.2)
+  const ours = new Set<string>(); // names of our bots: not humans (SPEC §6.2)
   let frames = 0;
-  let frameMs = 0; // самый долгий кадр за секунду
-  let lastEvent = 0; // момент последнего tile.upsert, ещё не показанного кадром
+  let frameMs = 0; // longest frame in the last second
+  let lastEvent = 0; // time of the last tile.upsert not yet shown in a frame
   let lastEventToFrameMs: number | undefined;
-  let trigger = 0; // момент Mute/Kick от бота: K4 меряет до кадра с ответом brain, а не только с его upsert
+  let trigger = 0; // time of Mute/Kick from a bot: K4 measures up to the frame with brain's response, not just from its upsert
   const touch = (): void => { const now = performance.now(); lastEvent = eventStart(trigger, now); trigger = 0; };
 
-  // события бота → протокол; chat публичный — только от оператора, приватный — от плитки-адресата
+  // bot events → protocol; public chat only from the operator, private chat from the addressed tile
   function wire(bot: Bot, target: { key: string } | { toolId: string }, publicChat: boolean, onKicked?: () => void): void {
     bot.onKicked((by) => { trigger = performance.now(); onKicked?.(); send({ t: 'tile.kicked', ...target, by }); leaveKicked(bot); });
-    let muted = false; // выключена ли плитка remote Mute
-    bot.onMuted((m, by) => { muted = m; trigger = performance.now(); if (m) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted: m, by }); }); // Mute обрывает речь на полуслове (§6.4)
+    let muted = false; // whether the tile is muted by remote Mute
+    bot.onMuted((m, by) => { muted = m; trigger = performance.now(); if (m) bot.voice?.stop(); send({ t: 'tile.muted', ...target, muted: m, by }); }); // Mute cuts speech off mid-word (§6.4)
     bot.onChat?.((text, from, priv) => {
-      if (priv && text.trim().toLowerCase() === 'on') { // ADR-0008: «on» — не чат, а unmute плитки
+      if (priv && text.trim().toLowerCase() === 'on') { // ADR-0008: "on" is not chat, it unmutes the tile
         if (!muted) return;
         muted = false; trigger = performance.now();
         void Promise.resolve(bot.unmute?.()).catch(() => undefined);
         send({ t: 'tile.muted', ...target, muted: false, by: from });
       } else if (priv) send({ t: 'chat.received', text, from, toKey: 'key' in target ? target.key : `tool:${target.toolId}` });
       else if (publicChat) {
-        // слово варианта при открытом опросе — ответ (запасной план R-10), а не запрос к planner
+        // an option word while a poll is open is an answer (R-10 fallback), not a planner query
         const hit = answer(undefined, text);
         if (hit) send({ t: 'poll.answered', ...hit, by: from });
         else send({ t: 'chat.received', text, from });
@@ -147,7 +147,7 @@ export function startEngine(d: EngineDeps): () => void {
     bot.onParticipant?.((joined, p) => { if (!ours.has(p.name)) send({ t: joined ? 'human.joined' : 'human.left', ...p }); });
   }
 
-  /** Ответ → вариант открытого опроса: по id (наш pollKey), иначе по совпадению текста с вариантом (опрос человека / чат). */
+  /** Answer → option of an open poll: by id (our pollKey), otherwise by matching text to an option (human's poll / chat). */
   function answer(id: string | undefined, text: string): { pollKey: string; option: string } | undefined {
     const t = text.trim().toLowerCase();
     for (const [pollKey, options] of id && polls.has(id) ? [[id, polls.get(id)!] as const] : polls) {
@@ -163,7 +163,7 @@ export function startEngine(d: EngineDeps): () => void {
       void e.bot?.then(async (b) => {
         if (!b) return;
         try { await b.createPoll!(m); } catch {
-          // нативного опроса нет: человек создаёт его сам по подсказке, ответом считаем и слово в чате
+          // no native poll: the human creates it from the hint, and a word in chat also counts as an answer
           b.say?.(`${m.question} Create a poll with options ${m.options.join(' / ')}, or just type one.`);
         }
       });
@@ -193,12 +193,12 @@ export function startEngine(d: EngineDeps): () => void {
     ours.add(spec.displayName);
     const e: Entry = { spec, canvas, ctx: canvas.getContext('2d')!, dirty: true };
     entries.set(spec.key, e);
-    // Роль tool — бот инструмента (U3b: tool.knock/lobby), здесь только рисуется.
+    // Role tool is the tool's bot (U3b: tool.knock/lobby), only drawn here.
     if (d.join && spec.role !== 'tool') {
       e.bot = (getInit() ?? Promise.reject(new Error('tile.upsert before session.init')))
         .then((i) => d.join!({ init: i, spec, canvas }))
         .then((bot) => {
-          if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // плитку убрали, пока бот входил
+          if (entries.get(spec.key) !== e) { void bot.leave(); return undefined; } // tile was removed while the bot was joining
           e.voice = bot.voice;
           send({ t: 'bot.joined', key: spec.key, participantId: bot.participantId });
           if (spec.role === 'operator') { operatorReady = true; send({ t: 'engine.ready', sessionId: d.sessionId }); bot.say?.(GREETING); }
@@ -206,7 +206,7 @@ export function startEngine(d: EngineDeps): () => void {
             drop(spec.key);
             if (spec.role !== 'operator') return;
             operatorReady = false;
-            rejoin.set(spec.key, setTimeout(() => { rejoin.delete(spec.key); if (!ended) upsert(spec); }, REJOIN_MS)); // §5.8: Kick Switchboard — оператор возвращается
+            rejoin.set(spec.key, setTimeout(() => { rejoin.delete(spec.key); if (!ended) upsert(spec); }, REJOIN_MS)); // §5.8: Kick Switchboard, the operator comes back
           });
           return bot;
         }, (err) => { console.error('bot join failed', spec.key, err); return undefined; });
@@ -214,13 +214,13 @@ export function startEngine(d: EngineDeps): () => void {
   }
 
   function remove(key: string): void {
-    clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove отменяет перезаход после Kick
-    const leaveBound = (): void => { for (const [id, t] of tools) if (t.bound && t.key === key) leaveTool(id); }; // бот привязанной плитки уходит вместе с ней
+    clearTimeout(rejoin.get(key)); rejoin.delete(key); // tile.remove cancels the rejoin after Kick
+    const leaveBound = (): void => { for (const [id, t] of tools) if (t.bound && t.key === key) leaveTool(id); }; // the bound tile's bot leaves with it
     const e = entries.get(key);
     if (!e) { leaveBound(); return; }
     touch();
     d.exit?.start(key, Date.now());
-    e.exiting = true; // рисуем до конца анимации выхода, что бы ни вернул рендерер
+    e.exiting = true; // keep drawing until the exit animation ends, whatever the renderer returns
     setTimeout(() => {
       if (entries.get(key) !== e) return;
       drop(key);
@@ -236,7 +236,7 @@ export function startEngine(d: EngineDeps): () => void {
   function leaveTool(toolId: string, badge?: string): void {
     const t = tools.get(toolId);
     if (!t) return;
-    if (badge) { // покажем бейдж, потом уйдём; повторный leave не множит таймеры
+    if (badge) { // show the badge, then leave; a repeated leave does not add timers
       if (t.badge) return;
       t.badge = badge;
       setTimeout(() => leaveTool(toolId), BADGE_MS);
@@ -250,15 +250,15 @@ export function startEngine(d: EngineDeps): () => void {
     if (!d.knock || tools.has(m.toolId) || knocking.has(m.toolId)) return;
     knocking.add(m.toolId);
     ours.add(m.displayName);
-    const canvas = d.container.ownerDocument.createElement('canvas'); // камера-ценник; в DOM не нужна
+    const canvas = d.container.ownerDocument.createElement('canvas'); // price-tag camera; not needed in the DOM
     canvas.width = 640; canvas.height = 360;
     const rec = { canvas, ctx: canvas.getContext('2d')!, name: m.displayName, key: `tool:${m.toolId}`, bound: false, target: { toolId: m.toolId } };
-    drawPrice(rec.ctx, m.displayName); // кадр есть уже при публикации камеры
-    // лобби включает оператор: до его входа не стучимся
+    drawPrice(rec.ctx, m.displayName); // a frame exists as soon as the camera is published
+    // the operator enables the lobby: no knocking before it joins
     const operator = Promise.all([...entries.values()].filter((e) => e.spec.role === 'operator').map((e) => e.bot));
     void (getInit() ?? Promise.reject(new Error('tool.knock before session.init')))
       .then(async (i) => {
-        // оператор не вошёл (не включил лобби) → tool-бот вошёл бы без стука: технический сбой
+        // operator did not join (lobby not enabled) → the tool bot would join without knocking: technical failure
         if ((await operator).some((b) => !b)) throw new Error('operator not in lobby mode');
         return d.knock!({ init: i, knock: m, canvas });
       })
@@ -268,39 +268,39 @@ export function startEngine(d: EngineDeps): () => void {
         send({ t: 'lobby.admitted', toolId: m.toolId });
         send({ t: 'bot.joined', toolId: m.toolId, participantId: bot.participantId });
         wire(bot, tools.get(m.toolId)!.target, false, () => tools.delete(m.toolId));
-      }, (err) => { knocking.delete(m.toolId); send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) }); }); // без by — сбой (ADR-0004)
+      }, (err) => { knocking.delete(m.toolId); send({ t: 'lobby.denied', toolId: m.toolId, ...(err instanceof LobbyDenied ? { by: err.by } : {}) }); }); // no by means failure (ADR-0004)
   }
 
   function bind(m: Extract<BrainToBody, { t: 'tool.bind' }>): void {
     const t = tools.get(m.toolId);
     if (!t) return;
     t.key = m.key; t.bound = true;
-    t.target.key = m.key; // события привязанного бота несут и key, и toolId (wire читает target при отправке)
+    t.target.key = m.key; // the bound bot's events carry both key and toolId (wire reads target when sending)
     rename(t);
-    // участник ключа один (R-13): view-бот хост-плитки уступает место привязанному инструменту
+    // one participant per key (R-13): the host tile's view bot gives way to the bound tool
     const e = entries.get(m.key);
     const view = e?.bot;
     if (e && view) {
-      e.bot = undefined; e.voice = t.bot.voice; // голос и волна плитки — теперь у бота инструмента
+      e.bot = undefined; e.voice = t.bot.voice; // the tile's voice and waveform now belong to the tool's bot
       void view.then(async (bot) => { if (!bot) return; await bot.leave(); send({ t: 'bot.left', key: m.key, participantId: bot.participantId }); }).catch(() => undefined);
     }
   }
 
-  // голос ключа: view-бот плитки, а у привязанной (view-бот ушёл) — бот инструмента
+  // voice of a key: the tile's view bot, or for a bound tile (view bot gone) the tool's bot
   function voiceOf(key: string): Promise<Voice | undefined> | undefined {
     const view = entries.get(key)?.bot;
     if (view) return view.then((b) => b?.voice);
     for (const t of tools.values()) if (t.bound && t.key === key) return Promise.resolve(t.bot.voice);
   }
 
-  // имя участника = displayName плитки, к которой привязан бот; плитка может прийти позже bind
+  // participant name = displayName of the tile the bot is bound to; the tile may arrive after bind
   function rename(t: ToolBot): void {
     const name = t.bound ? entries.get(t.key)?.spec.displayName : undefined;
     if (name && name !== t.name) { t.name = name; t.bot.rename?.(name); }
   }
 
   function toolStatus(m: Extract<BrainToBody, { t: 'tool.status' }>): void {
-    // плитка tool:<id> и (после bind) плитка привязанного ключа: статус не теряется
+    // tile tool:<id> and (after bind) the bound key's tile: the status is not lost
     for (const key of new Set([`tool:${m.toolId}`, tools.get(m.toolId)?.key])) {
       const e = key === undefined ? undefined : entries.get(key);
       if (!e || e.spec.kind !== 'Tool') continue;
@@ -314,7 +314,7 @@ export function startEngine(d: EngineDeps): () => void {
     if (!p.ok) { console.error('bad message', p.error); return; }
     const m = p.msg;
     if (m.t === 'session.init') {
-      // повторный init после переподключения WS: боты и плитки живут, заново ничего не грузим
+      // repeated init after a WS reconnect: bots and tiles stay alive, nothing is reloaded
       latest = m;
       prepared ??= Promise.resolve(d.prepare?.(m));
       if (!d.join || operatorReady) send({ t: 'engine.ready', sessionId: d.sessionId });
@@ -344,7 +344,7 @@ export function startEngine(d: EngineDeps): () => void {
     ws.onopen = () => { attempt = 0; for (const raw of pending.splice(0)) ws.send(raw); };
     ws.onmessage = (ev) => onMessage(ev.data as string);
     ws.onclose = (ev) => {
-      // 4000 'replaced': сервер принял другого клиента сессии — не выбиваем его в ответ
+      // 4000 'replaced': the server accepted another client for the session, don't kick it back
       if (!stopped && ev.code !== 4000) reconnect = setTimeout(connect, RECONNECT_MS[Math.min(attempt++, RECONNECT_MS.length - 1)]);
     };
   }
@@ -355,17 +355,17 @@ export function startEngine(d: EngineDeps): () => void {
     const t0 = performance.now();
     let drawn = 0;
     for (const e of entries.values()) {
-      // волна FilterToggle (tiles/toggle.ts) идёт, пока бот говорит и звук слышен в AnalyserNode (§6.4)
+      // FilterToggle waveform (tiles/toggle.ts) runs while the bot speaks and sound is audible in AnalyserNode (§6.4)
       const talk = e.voice !== undefined && e.voice.speaking() && e.voice.level() > 0.02;
       if (!e.dirty && !e.exiting && !talk && !e.talking) continue;
       e.talking = talk;
       const spec = e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec;
       const r = d.renderers[spec.kind] as TileRenderer | undefined;
-      // void = анимация идёт; false — статика до следующего upsert; нет рендерера — рисовать нечего
+      // void = animating; false = static until the next upsert; no renderer = nothing to draw
       e.dirty = r ? r.draw(e.ctx, spec, now) !== false : false;
       drawn++;
     }
-    // камеры tool-ботов — каждый тик: статичный canvas captureStream кадров не даёт
+    // tool-bot cameras every tick: a static canvas gives captureStream no frames
     for (const t of tools.values()) {
       const spec = entries.get(t.key)?.spec;
       const r = spec && d.renderers[spec.kind] as TileRenderer | undefined;

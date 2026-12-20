@@ -3,7 +3,7 @@
 <title>engine probe S1-S2 (jitsi)</title>
 <script src="/libs/lib-jitsi-meet.min.js"></script>
 <script type="module">
-// Страница отдаётся run.ts с адреса хоста (тот же origin, что и Jitsi). Боты: canvas со счётчиком -> joinAsCanvasBot.
+// run.ts serves the page from the host address (same origin as Jitsi). Bots: canvas with a counter -> joinAsCanvasBot.
 import { counterCanvas } from './counter.js';
 import { joinAsCanvasBot } from './jitsi-join.js';
 const bots = [];
@@ -14,7 +14,7 @@ window.start = async (cfg, room, n, joinMs) => {
     try {
       const { conf } = await Promise.race([
         joinAsCanvasBot({ ...cfg, room, name: `bot-${i}`, canvas }),
-        new Promise((_, no) => { timer = setTimeout(() => no('timeout: CONFERENCE_JOINED не пришёл'), joinMs); }),
+        new Promise((_, no) => { timer = setTimeout(() => no('timeout: no CONFERENCE_JOINED'), joinMs); }),
       ]);
       bots[i] = conf;
       return { bot: i, joined: true, participantId: conf.myUserId() };
@@ -24,7 +24,7 @@ window.start = async (cfg, room, n, joinMs) => {
   };
   return Promise.all(Array.from({ length: n }, (_, i) => one(i)));
 };
-// исходящее видео по getStats: у simulcast несколько outbound-rtp, берём слой с максимумом кадров
+// outgoing video from getStats: simulcast has several outbound-rtp, take the layer with the most frames
 window.outbound = () => Promise.all(bots.map(async (conf) => {
   const pc = conf?.getActivePeerConnection?.()?.peerconnection;
   let best = { framesSent: 0, framesPerSecond: 0 };

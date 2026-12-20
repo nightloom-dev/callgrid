@@ -1,5 +1,5 @@
 import type { Voice } from '../../src/modules/engine/audio.ts';
-// wrapConference на фейковой конференции: Kick, remote Mute (только чужой рукой, только аудио), чат.
+// wrapConference on a fake conference: Kick, remote Mute (only by someone else, audio only), chat.
 import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { wrapConference } from '../../src/modules/engine/jitsi-bot.ts';
@@ -16,20 +16,20 @@ function fake() {
   return { conf, bot: wrapConference(J, conf) };
 }
 
-it('Kick и remote Mute: событие с актором; свой mute и видео — нет', () => {
+it('Kick and remote Mute: event with an actor; own mute and video are not', () => {
   const { conf, bot } = fake();
   const kicked = vi.fn(); const muted = vi.fn();
   bot.onKicked(kicked); bot.onMuted(muted);
   conf.emit('m', track('audio', true), person('Mod'));
-  conf.emit('m', track('audio', false), undefined); // сам бот
+  conf.emit('m', track('audio', false), undefined); // the bot itself
   conf.emit('m', track('video', true), person('Mod'));
-  conf.emit('m', track('audio', true, false), person('Mod')); // чужой трек
+  conf.emit('m', track('audio', true, false), person('Mod')); // someone else's track
   conf.emit('k', person('Mod'));
   expect(muted.mock.calls).toEqual([[true, 'Mod']]);
   expect(kicked.mock.calls).toEqual([['Mod']]);
 });
 
-it('unmute включает локальный аудиотрек; самовключение не событие', async () => {
+it('unmute enables the local audio track; self-unmute is not an event', async () => {
   const { conf, bot } = fake();
   const unmute = vi.fn();
   Object.assign(conf, { getLocalAudioTrack: () => ({ unmute }) });
@@ -40,7 +40,7 @@ it('unmute включает локальный аудиотрек; самовк�
   expect(muted).not.toHaveBeenCalled();
 });
 
-it('rename меняет имя участника конференции', () => {
+it('rename changes the conference participant name', () => {
   const { conf, bot } = fake();
   const setDisplayName = vi.fn();
   Object.assign(conf, { setDisplayName });
@@ -48,7 +48,7 @@ it('rename меняет имя участника конференции', () =>
   expect(setDisplayName).toHaveBeenCalledWith('Bars');
 });
 
-it('чат: публичный и приватный, свои сообщения не эхо; say пишет в чат', () => {
+it('chat: public and private, own messages are not echoed; say writes to chat', () => {
   const { conf, bot } = fake();
   const chat = vi.fn();
   bot.onChat!(chat);
@@ -58,21 +58,21 @@ it('чат: публичный и приватный, свои сообщени�
   expect(conf.sendTextMessage).toHaveBeenCalledWith('hi');
 });
 
-it('leave закрывает и конференцию, и соединение (даже если leave упал)', async () => {
+it('leave closes both the conference and the connection (even if leave failed)', async () => {
   const conn = { disconnect: vi.fn() };
   const conf = Object.assign(new EventEmitter(), { myUserId: () => 'me', leave: vi.fn().mockRejectedValue(new Error('x')) });
   await expect(wrapConference(J, conf, conn).leave()).rejects.toThrow('x');
   expect(conn.disconnect).toHaveBeenCalledTimes(1);
 });
 
-it('leave закрывает голос (AudioContext), даже если leave конференции упал', async () => {
+it('leave closes the voice (AudioContext) even if the conference leave failed', async () => {
   const voice = { close: vi.fn() } as unknown as Voice;
   const conf = Object.assign(new EventEmitter(), { myUserId: () => 'me', leave: vi.fn().mockRejectedValue(new Error('x')) });
   await expect(wrapConference(J, conf, undefined, voice).leave()).rejects.toThrow('x');
   expect(voice.close).toHaveBeenCalledTimes(1);
 });
 
-it('опрос, реакция, join/left человека', async () => {
+it('poll, reaction, human join/left', async () => {
   const { conf, bot } = fake();
   const createPoll = vi.fn();
   Object.assign(conf, { getPolls: () => ({ createPoll }) });
@@ -90,7 +90,7 @@ it('опрос, реакция, join/left человека', async () => {
   expect(part.mock.calls).toEqual([[true, { participantId: 'h1', name: 'Alice', moderator: true }], [false, { participantId: 'h1', name: 'Alice', moderator: false }]]);
 });
 
-it('участник, вошедший до подписки, приходит как join (человек раньше оператора)', () => {
+it('a participant who joined before subscribing arrives as join (human before operator)', () => {
   const { conf, bot } = fake();
   Object.assign(conf, { getParticipants: () => [{ ...person('Bob'), getId: () => 'h2' }] });
   const part = vi.fn();

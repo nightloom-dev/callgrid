@@ -1,6 +1,6 @@
-// Runtime-хост OpenUI (SPEC §5.7, ядро): стрим-цикл lang-core, аллокатор плиток, дифф → tile.upsert/remove,
-// биндинги Mute/Poll через $state, host-патч Kick, тикер. Библиотека компонентов — снаружи (параметр).
-// Хост-плитки способностей и tool.bind — findHosts/bind.
+// OpenUI runtime host (SPEC §5.7, core): lang-core stream loop, tile allocator, diff → tile.upsert/remove,
+// Mute/Poll bindings via $state, host patch for Kick, ticker. The component library comes from outside (parameter).
+// Capability host tiles and tool.bind — findHosts/bind.
 import { dataSources, isElementNode, mergeStatements, type ElementNode, type Library, type ParseResult } from '@openuidev/lang-core';
 import { createRendererRuntime, type RendererRuntime, type ToolProviderInput } from '@openuidev/lang-core/runtime';
 import { parseBrainToBody, type BrainToBody, type TileKind, type TileProps, type TileSpec } from '../../contracts/index.ts';
@@ -12,7 +12,7 @@ const FAREWELL = '👋';
 type Out = BrainToBody extends infer M ? (M extends unknown ? Omit<M, 'ts'> : never) : never;
 
 interface HostOptions {
-  library: Library; // ponytail: дефолтные дженерики
+  library: Library; // ponytail: default generics
   toolProvider?: () => ToolProviderInput | undefined;
   emit(msg: BrainToBody): void;
   onTicker?(lines: string[]): void;
@@ -22,22 +22,22 @@ interface HostOptions {
 interface Rec {
   statementId: string;
   kind: TileKind;
-  sig: string;          // отправленные props (JSON)
-  partial: boolean;     // отправлено как partial
+  sig: string;          // props sent (JSON)
+  partial: boolean;     // sent as partial
   lastAt: number;
   timer?: ReturnType<typeof setTimeout>;
-  warned?: string;      // последнее предупреждение о выброшенных строках
+  warned?: string;      // last warning about dropped rows
   binds: Record<string, string>; // prop → $var (reactive)
-  action?: string;      // props.action плитки (запрос-патч по 🔥 / приватному сообщению)
+  action?: string;      // the tile's props.action (patch query on 🔥 / private message)
 }
 
-// Виды плиток, которые могут быть хостом способности, по приоритету (SPEC §5.7).
+// Tile kinds that can host a capability, by priority (SPEC §5.7).
 const HOST_KINDS: Record<string, string[]> = {
   opinions: ['FilterToggle', 'Radar'], prices: ['BarChart', 'LineChart'], weather: ['LineChart'], places: ['MapView', 'Itinerary'],
 };
 
 type Required<T> = { [P in keyof T as undefined extends T[P] ? never : P]: T[P] };
-/** tiles.ts: у partial-плитки «недостающее — пустым» — обязательные props до данных (рендереры их не проверяют). */
+/** tiles.ts: a partial tile fills "missing as empty" — required props before data arrives (renderers do not check them). */
 const EMPTY: { [K in TileKind]: Required<TileProps[K]> } = {
   BarChart: { title: '', labels: [], values: [] }, LineChart: { title: '', labels: [], values: [] },
   Donut: { title: '', labels: [], values: [] }, Radar: { title: '', axes: [], series: [] },
@@ -49,12 +49,12 @@ const EMPTY: { [K in TileKind]: Required<TileProps[K]> } = {
 const isReactive = (v: unknown): v is { __reactive: 'assign'; target: string } =>
   !!v && typeof v === 'object' && (v as { __reactive?: unknown }).__reactive === 'assign';
 
-/** Строка проходит контракт плитки: проверяем парсером протокола на плитке с пустыми остальными props. */
+/** A row passes the tile contract: checked with the protocol parser on a tile whose other props are empty. */
 const rowOk = (kind: TileKind, prop: string, row: unknown) => parseBrainToBody({
   t: 'tile.upsert', ts: 0, tile: { key: 'x', kind, props: { ...EMPTY[kind], [prop]: [row] }, partial: false, displayName: 'x', role: 'view', order: 1 },
 }).ok;
 
-/** Строка списка: null-поля (нерешённая ссылка, опущенный аргумент) убираем; строка без обязательного поля роняла бы весь tile.upsert у движка — выбрасываем, считаем выброшенные. */
+/** List row: null fields (unresolved reference, omitted argument) are removed; a row missing a required field would break the whole tile.upsert in the engine — drop it and count the dropped rows. */
 const cleanRows = (v: unknown, item: (row: unknown) => boolean): { rows: unknown; dropped: number } => {
   if (!Array.isArray(v)) return { rows: v, dropped: 0 };
   const rows = v.map((r) => (r && typeof r === 'object' && !Array.isArray(r) ? Object.fromEntries(Object.entries(r).filter(([, x]) => x != null)) : r))
@@ -66,15 +66,15 @@ export function createHost(o: HostOptions) {
   let rt: RendererRuntime;
   let unsub: () => void;
   let program = '';
-  let patch: string | null = null; // идёт патч модели (edit mode)
+  let patch: string | null = null; // a model patch is in progress (edit mode)
   let streaming = false;
   let syncing = false;
   const recs = new Map<string, Rec>();
   let pollKey: string | undefined;
   let ticker: string[] = [];
   let parsed: ParseResult | null = null;
-  let hosts: { capability: string; key: string }[] = []; // по одной на Query программы
-  const bound = new Map<string, string>(); // toolId → key хост-плитки
+  let hosts: { capability: string; key: string }[] = []; // one per Query of the program
+  const bound = new Map<string, string>(); // toolId → host tile key
 
   const send = (m: Out) => o.emit({ ...m, ts: Date.now() } as BrainToBody);
   const setTicker = (lines: string[]) => { ticker = lines; o.onTicker?.(lines); };
@@ -129,27 +129,27 @@ export function createHost(o: HostOptions) {
           const c = cleanRows(props[k], (row) => rowOk(el.typeName as TileKind, k, row));
           props[k] = c.rows;
           if (c.dropped) lost[k] = c.dropped;
-          if (props[k] === null) delete props[k]; // опущенный аргумент и нерешённая ссылка OpenUI Lang — null, в контракте опциональное — отсутствие
+          if (props[k] === null) delete props[k]; // an omitted argument or unresolved OpenUI Lang reference is null; in the contract an optional field means absent
         }
-        // Query ждёт ответ или обязательные props ещё пусты (данных нет) — скелетон, не готовая плитка
+        // Query is awaiting a response or required props are still empty (no data) — skeleton, not a finished tile
         const partial = (streaming && el.partial) || tree.isQueryLoading || schema?.safeParse?.(props).success === false
-          || Object.keys(lost).some((k) => (props[k] as unknown[]).length === 0); // выброшены все строки — не «готовый» пустой список
+          || Object.keys(lost).some((k) => (props[k] as unknown[]).length === 0); // all rows dropped — not a "finished" empty list
         if (partial) for (const [k, v] of Object.entries(EMPTY[el.typeName as TileKind] ?? {})) props[k] ??= v;
         const sig = JSON.stringify(props);
         const r = recs.get(key) ?? { statementId: el.statementId ?? key, kind: el.typeName as TileKind, sig: '', partial: true, lastAt: -Infinity, binds };
         r.binds = binds;
         r.action = typeof props.action === 'string' && props.action ? props.action : undefined;
-        const wmsg = Object.entries(lost).map(([k, n]) => `openui: ${key}.${k}: пропущено ${n} строк с null-полем`);
-        if (!(streaming && el.partial) && !tree.isQueryLoading && wmsg.join() !== r.warned) { r.warned = wmsg.join(); wmsg.forEach((m) => o.warn?.(m)); } // при partial-стриминге null — недостриманный элемент
+        const wmsg = Object.entries(lost).map(([k, n]) => `openui: ${key}.${k}: skipped ${n} rows with a null field`);
+        if (!(streaming && el.partial) && !tree.isQueryLoading && wmsg.join() !== r.warned) { r.warned = wmsg.join(); wmsg.forEach((m) => o.warn?.(m)); } // during partial streaming, null means a not-yet-streamed element
         recs.set(key, r);
-        if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: неизменённые молчат; отложенный flush отменяем
-        const name = String(props.name || props.title || props.label || el.typeName).slice(0, 40); // пустое из EMPTY — не имя: бот без имени brain примет за человека
+        if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: unchanged tiles stay silent; cancel the deferred flush
+        const name = String(props.name || props.title || props.label || el.typeName).slice(0, 40); // an empty value from EMPTY is not a name: brain would take a nameless bot for a human
         const spec: TileSpec = { key, kind: r.kind, props: props as never, partial, displayName: name, role: 'view', order: i + 1 };
         const wait = r.lastAt + THROTTLE_MS - now;
         if (!partial || wait <= 0) emitTile(spec, r, sig, now);
         else {
           clearTimeout(r.timer);
-          r.timer = setTimeout(() => emitTile(spec, r, sig, Date.now()), wait); // trailing, со свежим spec
+          r.timer = setTimeout(() => emitTile(spec, r, sig, Date.now()), wait); // trailing, with the fresh spec
         }
       });
       if (!streaming) {
@@ -169,7 +169,7 @@ export function createHost(o: HostOptions) {
     }
   }
 
-  /** Для каждого Query — первая по порядку плитка, зависящая от него, с приоритетом видов (§5.7). */
+  /** For each Query — the first tile in order that depends on it, with kind priority (§5.7). */
   function findHosts(tiles: ElementNode[]) {
     const src = parsed && dataSources(parsed);
     if (!src || !parsed) return [];
@@ -196,7 +196,7 @@ export function createHost(o: HostOptions) {
   open();
 
   return {
-    /** Чанк программы от LLM. */
+    /** A program chunk from the LLM. */
     push(chunk: string) {
       streaming = true;
       if (patch === null) {
@@ -205,7 +205,7 @@ export function createHost(o: HostOptions) {
       } else patch += chunk;
       sync();
     },
-    /** Конец стрима программы/патча. */
+    /** End of the program/patch stream. */
     end() {
       if (patch !== null) {
         const p = patch;
@@ -216,9 +216,9 @@ export function createHost(o: HostOptions) {
       streaming = false;
       sync();
     },
-    /** Начало патча модели: чанки идут через push, рендер = program + patchSoFar. */
+    /** Start of a model patch: chunks arrive via push, render = program + patchSoFar. */
     beginPatch() { patch = ''; },
-    /** Новый домен: старые плитки уходят с farewell, Query — заново. */
+    /** New domain: old tiles leave with a farewell, Queries start over. */
     newProgram() {
       unsub();
       rt.unmount();
@@ -231,8 +231,8 @@ export function createHost(o: HostOptions) {
       open();
     },
     /**
-     * Впущенный инструмент способности становится хост-плиткой: `tool.bind`. Нет свободного хоста —
-     * undefined, тогда инструмент транзитный (brain шлёт tool.leave).
+     * An admitted capability tool becomes a host tile: `tool.bind`. No free host —
+     * undefined, then the tool is transient (brain sends tool.leave).
      */
     bind(toolId: string, capability: string): string | undefined {
       const taken = new Set(bound.values());
@@ -242,7 +242,7 @@ export function createHost(o: HostOptions) {
       send({ t: 'tool.bind', toolId, key: h.key });
       return h.key;
     },
-    /** Kick плитки: mergeStatements(`<statementId> = null`), для ComparisonCard — ещё $kicked. */
+    /** Tile kick: mergeStatements(`<statementId> = null`), for ComparisonCard also $kicked. */
     kick(key: string) {
       const r = recs.get(key);
       if (!r) return;
@@ -258,16 +258,16 @@ export function createHost(o: HostOptions) {
         setTicker([patchLine]);
       });
     },
-    /** Mute/unmute FilterToggle → $var из prop `on` := !muted. */
+    /** Mute/unmute FilterToggle → $var from prop `on` := !muted. */
     mute(key: string, muted: boolean) {
       const target = recs.get(key)?.binds.on;
       if (target) local(() => rt.render(text(), streaming).view.store.set(target, !muted));
     },
-    /** Ответ опроса → $var из Poll.value. */
+    /** Poll answer → $var from Poll.value. */
     answerPoll(key: string, option: string) {
       if (key === pollKey && pollBind) local(() => rt.render(text(), streaming).view.store.set(pollBind!, option));
     },
-    /** Строка action плитки `key`; без key — VerdictBanner текущей программы (AC-28). */
+    /** The action string of tile `key`; without a key — the current program's VerdictBanner (AC-28). */
     action(key?: string): string | undefined {
       if (key) return recs.get(key)?.action;
       return [...recs.values()].find((r) => r.kind === 'VerdictBanner' && r.action)?.action;

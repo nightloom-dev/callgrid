@@ -1,4 +1,4 @@
-// LLM-провайдер: стрим текста. Реальный — Anthropic SDK, в тестах — replay записи (fixtures/llm/*.jsonl).
+// LLM provider: a text stream. The real one is the Anthropic SDK; tests replay recordings (fixtures/llm/*.jsonl).
 import Anthropic from '@anthropic-ai/sdk';
 import { readFileSync } from 'node:fs';
 
@@ -6,10 +6,10 @@ interface LlmRequest {
   system: string;
   user: string;
   model?: string;
-  /** JSON Schema для structured outputs (`output_config.format`) */
+  /** JSON Schema for structured outputs (`output_config.format`) */
   schema?: object;
   maxTokens?: number;
-  /** Токены запроса (вход+выход) по завершении стрима; фейки не зовут. */
+  /** Request tokens (input+output) when the stream ends; fakes do not call it. */
   onUsage?(tokens: number): void;
 }
 
@@ -19,8 +19,8 @@ export interface LlmProvider {
 
 const MODEL_FAST = process.env.LLM_MODEL_FAST ?? 'claude-haiku-5-5';
 
-// Haiku — мышление выключено; Sonnet 5.5 — `between_tools` (research §1)
-// на Sonnet 5.5 «мышление выключено» = between_tools; disabled даёт 400 (7ab.14)
+// Haiku — thinking off; Sonnet 5.5 — `between_tools` (research §1)
+// on Sonnet 5.5 "thinking off" = between_tools; disabled returns 400 (7ab.14)
 const thinkingFor = (model: string) => (model.includes('sonnet') ? { type: 'between_tools' } : { type: 'disabled' });
 
 export function anthropicProvider(apiKey: string): LlmProvider {
@@ -35,7 +35,7 @@ export function anthropicProvider(apiKey: string): LlmProvider {
         messages: [{ role: 'user', content: user }],
         ...(schema && { output_config: { format: { type: 'json_schema', schema } } }),
       };
-      // thinking/output_config новее типов SDK — параметры проверяет API
+      // thinking/output_config are newer than the SDK types — the API validates the params
       const events = client.messages.stream(params as unknown as Anthropic.MessageStreamParams);
       for await (const ev of events) {
         if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') yield ev.delta.text;
@@ -45,7 +45,7 @@ export function anthropicProvider(apiKey: string): LlmProvider {
   };
 }
 
-/** Запись стрима: по строке `{t, chunk}` на дельту, t — мс от начала запроса. */
+/** Stream recording: one `{t, chunk}` line per delta, t — ms since the request started. */
 export async function recordStream(src: AsyncIterable<string>): Promise<string> {
   const t0 = performance.now();
   let out = '';
@@ -53,7 +53,7 @@ export async function recordStream(src: AsyncIterable<string>): Promise<string> 
   return out;
 }
 
-/** Провайдер из записи; отвечает записанными чанками, без сети. */
+/** Provider from a recording; replies with the recorded chunks, no network. */
 export function replayProvider(jsonl: string): LlmProvider {
   const chunks = jsonl.split('\n').filter(Boolean).map((l) => (JSON.parse(l) as { chunk: string }).chunk);
   return {

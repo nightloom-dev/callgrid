@@ -1,5 +1,5 @@
-// Голос бота (§6.4) в настоящем Chromium: речь идёт в трек, волна по AnalyserNode, stop обрывает ≤300 мс.
-// Без Chromium (CHROMIUM_PATH) тест пропускается.
+// Bot voice (§6.4) in real Chromium: speech goes into the track, waveform from AnalyserNode, stop cuts off in ≤300 ms.
+// Without Chromium (CHROMIUM_PATH) the test is skipped.
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
@@ -14,13 +14,13 @@ beforeAll(async () => {
 }, 30_000);
 afterAll(async () => { await browser?.close(); });
 
-it('speak играет в трек, level > 0 пока звучит, stop обрывает ≤300 мс', async (ctx) => {
+it('speak plays into the track, level > 0 while playing, stop cuts off in ≤300 ms', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   await page.goto('about:blank');
   await page.addScriptTag({ content: code });
   const r = await page.evaluate(async () => {
-    // WAV 440 Гц, 5 с, как отдаёт /api/audio
+    // WAV 440 Hz, 5 s, as served by /api/audio
     const rate = 8000, n = rate * 5, b = new DataView(new ArrayBuffer(44 + n * 2));
     const w = (o: number, s: string) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
     w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);

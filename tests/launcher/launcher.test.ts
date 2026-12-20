@@ -42,7 +42,7 @@ async function setup(o: { max?: number; readyMs?: number; ipPerHour?: number; ne
   return { base, post, live, ends, spawned, killed };
 }
 
-it('GET / — страница без запрещённых слов (AC-3)', async () => {
+it('GET / serves a page without forbidden words (AC-3)', async () => {
   const { base } = await setup();
   const r = await fetch(base);
   expect(r.status).toBe(200);
@@ -51,7 +51,7 @@ it('GET / — страница без запрещённых слов (AC-3)', a
   expect(PAGE).not.toMatch(/meeting|assistant|copilot/i);
 });
 
-it('POST /api/sessions — url Jitsi с JWT человека, движок запущен с токеном', async () => {
+it('POST /api/sessions returns a Jitsi url with the human JWT; the engine starts with a token', async () => {
   const t = await setup();
   const r = await t.post();
   const { url } = await r.json() as { url: string };
@@ -59,29 +59,29 @@ it('POST /api/sessions — url Jitsi с JWT человека, движок за�
   expect(t.spawned).toEqual(['http://localhost:1/engine.html?session=s1&token=t']);
 });
 
-it('лимит MAX_SESSIONS: третья — 503 с retryAfter; слот освобождается после конца сессии', async () => {
+it('MAX_SESSIONS limit: the third gets 503 with retryAfter; the slot frees up after the session ends', async () => {
   const t = await setup({ max: 2, ipPerHour: 99 });
   expect((await t.post()).status).toBe(200);
   expect((await t.post()).status).toBe(200);
   const r = await t.post();
   expect(r.status).toBe(503);
   expect((await r.json() as { retryAfter: number }).retryAfter).toBeGreaterThan(0);
-  t.live.delete('s1'); // brain завершил сессию
+  t.live.delete('s1'); // brain ended the session
   expect((await t.post()).status).toBe(200);
-  expect(t.killed).toContain('s1'); // движок убран
+  expect(t.killed).toContain('s1'); // engine removed
 });
 
-it('лимит IP: 4-й за час — 429', async () => {
+it('IP limit: the 4th within an hour gets 429', async () => {
   const t = await setup({ max: 9 });
   for (let i = 0; i < 3; i++) expect((await t.post()).status).toBe(200);
   expect((await t.post()).status).toBe(429);
 });
 
-it('сессия кончилась (TTL): движок убивается только после grace — боты успевают выйти из MUC', async () => {
+it('session ended (TTL): the engine is killed only after the grace period so bots can leave the MUC', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });
   const t = await setup({ grace: 3000 });
   expect((await t.post()).status).toBe(200);
-  t.live.delete('s1'); // sessions.ts закончил по TTL
+  t.live.delete('s1'); // sessions.ts ended it by TTL
   vi.advanceTimersByTime(2000);
   expect(t.ends).toEqual(['s1:gone']);
   expect(t.killed).toEqual([]);
@@ -89,47 +89,47 @@ it('сессия кончилась (TTL): движок убивается то�
   expect(t.killed).toEqual(['s1']);
 });
 
-it('engine.ready не пришёл за readyMs — 502, сессия закрыта, движок убит', async () => {
+it('engine.ready did not arrive within readyMs: 502, session closed, engine killed', async () => {
   const t = await setup({ neverReady: true, readyMs: 30 });
   expect((await t.post()).status).toBe(502);
   expect(t.ends).toEqual(['s1:spawn failed']);
   expect(t.killed).toEqual(['s1']);
 });
 
-it('сбой старта не съедает лимит IP: после 502 следующий POST не 429', async () => {
+it('a failed start does not use up the IP limit: after a 502 the next POST is not 429', async () => {
   const t = await setup({ neverReady: true, readyMs: 30, ipPerHour: 1 });
   expect((await t.post()).status).toBe(502);
   expect((await t.post()).status).toBe(502);
 });
 
-it('страница различает 429 (лимит, без автоповтора) и 503 (занято, ретрай)', () => {
+it('the page tells 429 (limit, no auto-retry) from 503 (busy, retry)', () => {
   expect(PAGE).toContain('Limit: too many calls per hour');
   expect(PAGE).toMatch(/status === 429\) \{[^}]*return;/);
   expect(PAGE).toContain('All rooms are busy');
 });
 
-it('страница ходит на относительный api/sessions (прод под /callgrid/)', () => {
+it('the page calls the relative api/sessions (prod is under /callgrid/)', () => {
   expect(PAGE).toContain("fetch('api/sessions'");
   expect(PAGE).not.toMatch(/fetch\(\s*['"`]\//);
 });
 
-it('TRUST_PROXY: лимит IP считается по X-Forwarded-For; без опции заголовок игнорируется', async () => {
+it('TRUST_PROXY: the IP limit uses X-Forwarded-For; without the option the header is ignored', async () => {
   const t = await setup({ max: 9, trustProxy: true });
   for (let i = 0; i < 3; i++) expect((await t.post({ 'x-forwarded-for': '1.1.1.1' })).status).toBe(200);
   expect((await t.post({ 'x-forwarded-for': '1.1.1.1' })).status).toBe(429);
   expect((await t.post({ 'x-forwarded-for': '2.2.2.2, 10.0.0.1' })).status).toBe(200);
 });
 
-it('без trustProxy подделка X-Forwarded-For не обходит лимит', async () => {
+it('without trustProxy a forged X-Forwarded-For does not bypass the limit', async () => {
   const t = await setup({ max: 9 });
   for (let i = 0; i < 3; i++) expect((await t.post({ 'x-forwarded-for': `9.9.9.${i}` })).status).toBe(200);
   expect((await t.post({ 'x-forwarded-for': '9.9.9.9' })).status).toBe(429);
 });
 
-it('сбой старта не затирает параллельную удачную попытку того же IP', async () => {
+it('a failed start does not erase a parallel successful attempt from the same IP', async () => {
   const t = await setup({ failFirst: true, readyMs: 100, ipPerHour: 2 });
   const [a, b] = await Promise.all([t.post(), t.post()]);
-  expect([a.status, b.status].sort()).toEqual([200, 502]); // порядок параллельных запросов не гарантирован
+  expect([a.status, b.status].sort()).toEqual([200, 502]); // order of parallel requests is not guaranteed
   expect((await t.post()).status).toBe(200);
   expect((await t.post()).status).toBe(429);
 });

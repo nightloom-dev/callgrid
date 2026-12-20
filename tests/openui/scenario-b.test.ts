@@ -1,5 +1,5 @@
-// Сценарий Б (SPEC §8.2): записи живой LLM (fixtures/llm/scenario-b-*, 3 прогона) → planner → UI → runtime-хост.
-// Перерождение: newProgram() прощается со старыми плитками; Poll → $vibe перестраивает карту локально.
+// Scenario B (SPEC §8.2): live LLM recordings (fixtures/llm/scenario-b-*, 3 runs) → planner → UI → runtime host.
+// Rebirth: newProgram() says goodbye to old tiles; Poll → $vibe rebuilds the map locally.
 import { readFileSync } from 'node:fs';
 import type { BrainToBody } from '../../src/contracts/index.ts';
 import { parsePlan } from '../../src/contracts/index.ts';
@@ -26,8 +26,8 @@ const upserts = () => out.filter((m): m is Extract<BrainToBody, { t: 'tile.upser
 beforeEach(() => { vi.useFakeTimers(); out = []; });
 afterEach(() => { vi.useRealTimers(); });
 
-describe.each([1, 2, 3])('сценарий Б, живая запись %i', (n) => {
-  it('planner: new/plan с weather и places', async () => {
+describe.each([1, 2, 3])('scenario B, live recording %i', (n) => {
+  it('planner: new/plan with weather and places', async () => {
     const p = await plan(replayFile(`fixtures/llm/scenario-b-plan-${n}.jsonl`), 'Lisbon');
     expect(p).toMatchObject({ mode: 'new', domain: 'plan' });
     const caps = p!.needs.map((x) => x.capability);
@@ -35,7 +35,7 @@ describe.each([1, 2, 3])('сценарий Б, живая запись %i', (n) 
     expect(parsePlan(p).ok).toBe(true);
   });
 
-  it('UI: старые плитки уходят, входят MapView/Donut/LineChart/Itinerary, Poll, ≤ 7 плиток, Poll перестраивает карту', async () => {
+  it('UI: old tiles leave, MapView/Donut/LineChart/Itinerary and Poll enter, ≤ 7 tiles, Poll rebuilds the map', async () => {
     const h = createHost({ library, toolProvider: () => toolProvider, emit: (m) => out.push(m) });
     for (const c of OLD.match(/.{1,30}/gs)!) h.push(c);
     h.end();

@@ -1,4 +1,4 @@
-// Лаунчер (SPEC §6.5): GET / и POST /api/sessions → лимиты → Sessions.create → EngineHost.spawn → ждём engine.ready → {url}.
+// Launcher (SPEC §6.5): GET / and POST /api/sessions → limits → Sessions.create → EngineHost.spawn → wait for engine.ready → {url}.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EngineHost, JitsiAuth, Sessions } from '../../contracts/index.ts';
 import { PAGE } from './page.ts';
@@ -8,19 +8,19 @@ export interface LauncherOpts {
   host: EngineHost;
   auth: JitsiAuth;
   jitsiUrl: string;   // https://<jitsi>
-  engineUrl: () => string; // база, с которой Chromium открывает engine.html (http://localhost:<port>)
+  engineUrl: () => string; // base URL Chromium opens engine.html from (http://localhost:<port>)
   maxSessions: number;
   ipPerHour?: number; // 3
   readyMs?: number;   // 6000
   retryAfterS?: number;
-  killGraceMs?: number; // 3000: пауза между session.end и убийством движка — боты успевают выйти из MUC (иначе Prosody держит призрака ~60 с)
-  trustProxy?: boolean; // TRUST_PROXY=1: IP клиента из X-Forwarded-For (за nginx)
+  killGraceMs?: number; // 3000: pause between session.end and killing the engine so bots can leave the MUC (otherwise Prosody keeps a ghost for ~60 s)
+  trustProxy?: boolean; // TRUST_PROXY=1: client IP from X-Forwarded-For (behind nginx)
 }
 
 export function createLauncher(o: LauncherOpts) {
   const { ipPerHour = 3, readyMs = 6000, retryAfterS = 10, killGraceMs = 3000 } = o;
   const killing = new Set<ReturnType<typeof setTimeout>>();
-  const active = new Set<string>(); // TTL держит server/sessions.ts; здесь — слоты движков
+  const active = new Set<string>(); // server/sessions.ts owns the TTL; this tracks engine slots
   const hits = new Map<string, number[]>();
 
   const clientIp = (req: IncomingMessage): string => {
@@ -37,7 +37,7 @@ export function createLauncher(o: LauncherOpts) {
     t.unref();
     killing.add(t);
   };
-  // Сессия кончилась сама (session.end, падение движка): движок убираем, слот освобождаем.
+  // The session ended on its own (session.end, engine crash): remove the engine, free the slot.
   const sweep = (): void => { for (const id of active) if (!o.sessions.get(id)) stop(id, 'gone', killGraceMs); };
   const sweeper = setInterval(sweep, 2000);
   sweeper.unref();
@@ -65,7 +65,7 @@ export function createLauncher(o: LauncherOpts) {
         .finally(() => clearTimeout(t));
     } catch (e) {
       stop(h.id, 'spawn failed');
-      const mine = hits.get(ip) ?? []; // неудачный старт не съедает лимит IP; параллельные попытки не трогаем
+      const mine = hits.get(ip) ?? []; // a failed start doesn't use up the IP limit; parallel attempts are left alone
       const i = mine.indexOf(now);
       if (i >= 0) mine.splice(i, 1);
       console.error(`launcher: ${h.id}:`, e);
@@ -76,7 +76,7 @@ export function createLauncher(o: LauncherOpts) {
   }
 
   return {
-    /** Хук для server: true — запрос обработан. */
+    /** Hook for server: true means the request was handled. */
     handle(req: IncomingMessage, res: ServerResponse): boolean {
       const path = (req.url ?? '/').split('?')[0];
       if (req.method === 'GET' && path === '/') { res.writeHead(200, { 'content-type': 'text/html' }).end(PAGE); return true; }

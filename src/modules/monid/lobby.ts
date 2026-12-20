@@ -1,4 +1,4 @@
-// Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick.
+// Tool lifecycle (SPEC §5.3): knock → Admit → run → row extraction → failover; Deny; Kick.
 import type { BrainToBody, Capability, CapabilityArgs } from '../../contracts/index.ts';
 import { randomUUID } from 'node:crypto';
 import { estimatePrice, knockData, pickPlan } from './client.ts';
@@ -9,17 +9,17 @@ type Out = BrainToBody extends infer M ? (M extends { t: infer T } ? Omit<M, 'ts
 export type Row = Record<string, unknown>;
 export interface LobbyDeps {
   monid: Monid;
-  /** маппинг args на схему входа (llm/extract.ts); null — не вышло */
+  /** maps args onto the input schema (llm/extract.ts); null means it failed */
   mapArgs(args: object, inputSchema: object): Promise<object | null>;
-  /** сырой output → строки с evidence (llm/extract.ts) */
+  /** raw output → rows with evidence (llm/extract.ts) */
   extractRows(cap: Capability, output: unknown, args?: object, query?: string): Promise<Row[]>;
   emit(m: Out): void;
-  /** spend cap §5.4: можно ли тратить estimate сейчас */
+  /** spend cap §5.4: whether the estimate can be spent now */
   canSpend(estimateUsd: number): boolean;
   perRunMaxUsd: number;
-  /** $0-only: стучатся только кандидаты с ценой 0 */
+  /** $0-only: only candidates priced at 0 knock */
   zeroOnly?(): boolean;
-  /** холд estimate на время run и учёт факта после (spend.hold/settle) */
+  /** hold the estimate while the run lasts and record the actual cost after (spend.hold/settle) */
   hold?(estimateUsd: number): void;
   settle?(estimateUsd: number, costUsd: number): void;
   progressMs?: number;
@@ -33,7 +33,7 @@ type Active = { k: Knocked; ac?: AbortController; kicked?: boolean; settle(v: Ro
 export function createLobby(d: LobbyDeps) {
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
-  const runPrefix = randomUUID().slice(0, 8); // Monid помнит ключи между сессиями (на API-ключ)
+  const runPrefix = randomUUID().slice(0, 8); // Monid remembers keys across sessions (per API key)
   type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number; userQuery?: string };
 
   const leave = (a: Active & { need: Need }, state: ToolState, cost: number, ms: number, rows: number, why: string) => {
@@ -43,20 +43,20 @@ export function createLobby(d: LobbyDeps) {
     a.need.live--;
   };
 
-  /** Постучать кандидатом; resolve — строки или null («no source»). */
+  /** Knock with a candidate; resolves to rows or null ("no source"). */
   async function knock(need: Need, settle: (v: Row[] | null) => void, pick?: DiscoverItem): Promise<void> {
-    if (need.settled) return; // строки уже отданы — альтернативы закрытому need не стучатся
+    if (need.settled) return; // rows already delivered: alternatives for a closed need do not knock
     let c = pick;
     if (!c) do c = need.queue.shift(); while (c && d.zeroOnly?.() && estimatePrice(c.price) > 0);
     if (c && pick && d.zeroOnly?.() && estimatePrice(c.price) > 0) c = undefined;
     if (need.denied) return settle(null);
-    if (!c) return need.live ? undefined : settle(null); // «no source» — только когда никто не ждёт Admit/run
+    if (!c) return need.live ? undefined : settle(null); // "no source" only when nobody is waiting for Admit/run
     need.live++;
     let ins: Inspect;
     try {
       ins = await d.monid.inspect(c.provider, c.endpoint);
     } catch {
-      need.live--; // не удалось узнать цену — пропускаем кандидата
+      need.live--; // could not get the price: skip the candidate
       return knock(need, settle);
     }
     const kd = knockData(need.cap, ins);
@@ -68,7 +68,7 @@ export function createLobby(d: LobbyDeps) {
   const failover = (a: Active & { need: Need }) => knock(a.need, a.settle);
 
   async function runTool(a: Active & { need: Need }): Promise<void> {
-    if (a.ac) return; // повторный Admit — не второй run, даже если cap уже исчерпан холдом первого
+    if (a.ac) return; // a repeated Admit is not a second run, even if the first run's hold already used up the cap
     const { k, need } = a;
     const est = k.priceUsd;
     const t0 = Date.now();
@@ -80,7 +80,7 @@ export function createLobby(d: LobbyDeps) {
     a.ac = new AbortController();
     d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: 0 });
     const tick = setInterval(() => d.emit({ t: 'tool.status', toolId: k.toolId, state: 'running', ms: Date.now() - t0 }), d.progressMs ?? 1000);
-    // Litescrape на «A, B, C» отдаёт листинги одного товара: prices по нескольким товарам — run на каждый (дёшево, параллельно)
+    // Litescrape returns listings of a single product for "A, B, C": prices for several products means one run each (cheap, in parallel)
     const items = need.cap === 'prices' ? (need.args as CapabilityArgs['prices']).items : [];
     const parts = items.length > 1 ? items.map((i) => ({ ...need.args, items: [i] })) : [need.args];
     const one = async (args: object, key: string, first: boolean) => {
@@ -100,7 +100,7 @@ export function createLobby(d: LobbyDeps) {
         if (o?.state === 'ok') rows = await d.extractRows(need.cap, o.output, args, need.userQuery);
       } catch (e) {
         failed = true;
-        console.error(`tool ${k.c.provider}${k.c.endpoint} failed (${o ? `run ${o.state} ${o.ms}ms` : 'before run'}):`, String(e).slice(0, 300)); // причина сбоя — в docker logs
+        console.error(`tool ${k.c.provider}${k.c.endpoint} failed (${o ? `run ${o.state} ${o.ms}ms` : 'before run'}):`, String(e).slice(0, 300)); // failure reason goes to docker logs
       } finally {
         d.settle?.(est, o?.costUsd ?? 0);
       }
@@ -110,7 +110,7 @@ export function createLobby(d: LobbyDeps) {
     clearInterval(tick);
     const rows = res.flatMap((r) => r.rows);
     const cost = res.reduce((x, r) => x + (r.o?.costUsd ?? 0), 0), ms = Math.max(0, ...res.map((r) => r.o?.ms ?? 0));
-    if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // run мог быть уже оплачен — фактическая цена
+    if (a.kicked) leave(a, 'stopped', cost, ms, 0, 'kicked'); // the run may already be paid for: actual price
     else if (rows.length) {
       need.settled = true;
       a.settle(rows);
@@ -124,7 +124,7 @@ export function createLobby(d: LobbyDeps) {
   }
 
   return {
-    /** Новый need: discover → отбор → стучится первичный (+ премиальный); альтернативы ждут failover. */
+    /** New need: discover → selection → the primary (+ premium) knocks; alternatives wait for failover. */
     async need(cap: Capability, args: CapabilityArgs[Capability], query: string, userQuery?: string): Promise<Row[] | null> {
       const { list: picked, premium } = pickPlan(await d.monid.discover(query, 8), d.perRunMaxUsd);
       if (!picked.length) return null;
@@ -137,18 +137,18 @@ export function createLobby(d: LobbyDeps) {
     admit: (toolId: string) => { const a = tools.get(toolId); return a ? runTool(a) : Promise.resolve(); },
     async deny(toolId: string, failed = false) {
       const a = tools.get(toolId);
-      if (!a || a.ac) return; // работающий гасится только Kick
-      if (failed) { leave(a, 'failed', 0, 0, 0, 'failed'); return failover(a); } // сбой входа ≠ «нет» человека (§5.3)
-      a.need.denied = true; // альтернативы не стучатся — человек сказал «нет»
+      if (!a || a.ac) return; // a working tool is stopped only by Kick
+      if (failed) { leave(a, 'failed', 0, 0, 0, 'failed'); return failover(a); } // a join failure ≠ a human "no" (§5.3)
+      a.need.denied = true; // alternatives do not knock: the human said "no"
       leave(a, 'denied', 0, 0, 0, 'denied');
       a.settle(null);
     },
-    /** Kick: работающий → stop (STOPPED не тарифицируется) и failover; ждущий в Lobby — просто уходит. */
+    /** Kick: a working tool → stop (STOPPED is not billed) and failover; one waiting in the Lobby just leaves. */
     async kick(toolId: string) {
       const a = tools.get(toolId);
       if (!a) return;
       a.kicked = true;
-      if (a.ac) a.ac.abort(); // дальше runTool сам уйдёт с фактической ценой run
+      if (a.ac) a.ac.abort(); // runTool then leaves on its own with the actual run price
       else { leave(a, 'stopped', 0, 0, 0, 'kicked'); await failover(a); }
     },
   };

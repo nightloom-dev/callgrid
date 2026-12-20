@@ -7,7 +7,7 @@ import { fitText } from './frame.ts';
 const MAX = 5;
 const STEP = 46;
 
-/** Вертикальный таймлайн ≤5 шагов: время, точка на линии, заголовок (detail дописывается к title одной строкой; fitText сжимает до 24 px, затем режет «…»). */
+/** Vertical timeline of ≤5 steps: time, dot on the line, title (detail is appended to title on one line; fitText shrinks to 24 px, then truncates with "…"). */
 export function itineraryBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['Itinerary'], key: string): void {
   const steps = p.steps.slice(0, MAX);
   if (!steps.length) return;
@@ -15,7 +15,7 @@ export function itineraryBody(ctx: CanvasRenderingContext2D, b: Box, now: number
   const TIME_W = Math.min(Math.max(...steps.map((s) => ctx.measureText(s.time).width)) + 4, b.w * 0.4);
   const lx = b.x + TIME_W + 16;
   const ly = (i: number): number => b.y + 20 + i * STEP;
-  // линия растёт до последнего шага
+  // the line grows to the last step
   const end = tween(`${key}\0end`, ly(steps.length - 1), now);
   ctx.strokeStyle = C.neutral; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(lx, ly(0)); ctx.lineTo(lx, end); ctx.stroke();

@@ -1,4 +1,4 @@
-// Плитки Б: LineChart и Donut (SPEC §7). Числа — твины 300 мс (anim.tween), ключи состояния — `${key}\0…`.
+// Scenario B tiles: LineChart and Donut (SPEC §7). Numbers are 300 ms tweens (anim.tween), state keys are `${key}\0…`.
 import type { TileProps } from '../../contracts/tiles.ts';
 import { tween } from './anim.ts';
 import { C, MIN_PX } from './tokens.ts';
@@ -13,10 +13,10 @@ export function lineBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: 
   const vals = p.values.slice(0, n).map((v, i) => tween(`${key}\0v${i}`, v, now));
   const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
   const last = vals[n - 1]!;
-  const bw = 156; // бейдж дельты справа
+  const bw = 156; // delta badge on the right
   fitText(ctx, fmtNum(Math.round(last * 10) / 10, p.unit), b.x, b.y + 56, b.w - bw - 8, 72, 700, C.text);
   if (p.delta) {
-    // красный текст — C.outsiderText (AC-18); минус = аутсайдер
+    // red text — C.outsiderText (AC-18); minus = outsider
     const col = /^[-−]/.test(p.delta.trim()) ? C.outsiderText : C.leader;
     ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(b.x + b.w - bw, b.y + 12, bw, 40, 20); ctx.fill();
     fitText(ctx, p.delta, b.x + b.w - bw / 2, b.y + 41, bw - 24, MIN_PX, 700, C.bg, 'center');
@@ -25,14 +25,14 @@ export function lineBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: 
   const px = (i: number): number => (n === 1 ? (cx0 + cx1) / 2 : cx0 + ((cx1 - cx0) * i) / (n - 1));
   const py = (v: number): number => cy1 - ((v - lo) / span) * (cy1 - cy0);
   const path = (): void => { ctx.beginPath(); vals.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v)))); };
-  // заливка-градиент под линией
+  // gradient fill under the line
   const g = ctx.createLinearGradient(0, cy0, 0, cy1);
   g.addColorStop(0, `${C.neutral}66`); g.addColorStop(1, `${C.neutral}00`);
   path(); ctx.lineTo(px(n - 1), cy1); ctx.lineTo(px(0), cy1); ctx.closePath(); ctx.fillStyle = g; ctx.fill();
   path(); ctx.strokeStyle = C.neutral; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
-  // точка-последнее
+  // last-value dot
   ctx.fillStyle = C.leader; ctx.beginPath(); ctx.arc(px(n - 1), py(last), 8, 0, Math.PI * 2); ctx.fill();
-  // подписи: первая и последняя (≥24 px)
+  // labels: first and last (≥24 px)
   if (p.labels.length) {
     fitText(ctx, p.labels[0]!, b.x, b.y + 222, b.w / 2 - 8, MIN_PX, 400, C.neutral);
     if (n > 1) fitText(ctx, p.labels[n - 1]!, b.x + b.w, b.y + 222, b.w / 2 - 8, MIN_PX, 400, C.neutral, 'right');
@@ -53,7 +53,7 @@ export function donutBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p:
     ctx.strokeStyle = PALETTE[i]!; ctx.beginPath(); ctx.arc(cx, cy, R - th / 2, a, a + Math.max(0, d - 0.03)); ctx.stroke();
     a += d;
   });
-  // число справа над легендой: в кольце (2*(R-th)-12 = 152 px) 72 px не помещается («$1,200»)
+  // number on the right above the legend: 72 px does not fit inside the ring (2*(R-th)-12 = 152 px) ("$1,200")
   const center = p.center ?? (total > 0 ? fmtNum(Math.round(total * 10) / 10) : '');
   const lx = cx + R + 28, lw = b.x + b.w - lx;
   fitText(ctx, center, lx, b.y + 60, lw, 72, 700, C.text);

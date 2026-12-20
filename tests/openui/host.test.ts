@@ -1,4 +1,4 @@
-// N4a: runtime-хост ядро против тестовой библиотеки (tests/openui/library.ts), без LLM и Body.
+// N4a: runtime host core against the test library (tests/openui/library.ts), no LLM and no Body.
 import type { BrainToBody } from '../../src/contracts/index.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseBrainToBody } from '../../src/contracts/protocol.ts';
@@ -39,8 +39,8 @@ const stream = (h: ReturnType<typeof mk>, text: string, n = 20) => {
 beforeEach(() => { vi.useFakeTimers(); out = []; });
 afterEach(() => { vi.useRealTimers(); });
 
-describe('runtime-хост', () => {
-  it('стрим чанками: upsert по мере statement, ключи стабильны, финал partial=false, poll.open один', async () => {
+describe('runtime host', () => {
+  it('streaming in chunks: upsert per statement, stable keys, final partial=false, a single poll.open', async () => {
     const h = mk();
     let firstAt = -1;
     for (let i = 0; i < PROGRAM.length; i += 20) {
@@ -49,7 +49,7 @@ describe('runtime-хост', () => {
       vi.advanceTimersByTime(120);
     }
     h.end();
-    await vi.runAllTimersAsync(); // bars ждёт данных Query: до них — скелетон (partial)
+    await vi.runAllTimersAsync(); // bars waits for Query data: until then — skeleton (partial)
     expect(firstAt / PROGRAM.length).toBeLessThanOrEqual(0.7);
     expect(upserts().some((u) => u.tile.partial)).toBe(true);
     const last = new Map(upserts().map((u) => [u.tile.key, u.tile]));
@@ -61,27 +61,27 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('финальные upsert проходят контракт: опущенные аргументы (null в OpenUI Lang) не уходят как null', async () => {
+  it('final upserts pass the contract: omitted arguments (null in OpenUI Lang) are not sent as null', async () => {
     const h = mk();
     stream(h, PROGRAM);
     await vi.runAllTimersAsync();
     const done = upserts().filter((u) => !u.tile.partial);
-    expect(done.map((u) => u.tile.key)).toContain('reddit_toggle'); // speech опущен
+    expect(done.map((u) => u.tile.key)).toContain('reddit_toggle'); // speech omitted
     for (const u of done) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
     h.dispose();
   });
 
-  it('partial до данных Query проходит контракт: недостающие обязательные props — пустые', async () => {
+  it('partial before Query data passes the contract: missing required props are empty', async () => {
     const h = mk();
     stream(h, 'root = Call([b])\nq = Query("prices", {}, {rows: []})\nb = BarChart(q.rows[0].t, ["a"], [1])\n');
     const first = upserts()[0]!;
-    expect(first.tile).toMatchObject({ partial: true, props: { title: '' }, displayName: 'BarChart' }); // пустой title — не имя участника
+    expect(first.tile).toMatchObject({ partial: true, props: { title: '' }, displayName: 'BarChart' }); // an empty title is not a participant name
     for (const u of upserts()) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
     await vi.runAllTimersAsync();
     h.dispose();
   });
 
-  it('строки списка с null-полем пропускаются: Itinerary без данных places проходит контракт', async () => {
+  it('list rows with a null field are skipped: Itinerary without places data passes the contract', async () => {
     const h = mk();
     stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: @First(q.rows).name}, {time: "14:00", title: "Museum"}])\n');
     await vi.runAllTimersAsync();
@@ -90,28 +90,28 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('null в опциональном поле строки: строка остаётся без поля; выброс строки — warn', async () => {
+  it('null in an optional row field: the row stays without the field; a dropped row — warn', async () => {
     const warn = vi.fn();
     const h = createHost({ library, emit: (m) => out.push(m), warn });
     stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: "Walk", detail: @First(q.rows).x}, {time: "14:00", title: @First(q.rows).name}])\n');
     await vi.runAllTimersAsync();
     expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { steps: [{ time: '10:00', title: 'Walk' }] } });
     expect(JSON.stringify(upserts().at(-1)!.tile.props)).not.toContain('detail');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('d.steps: пропущено 1'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('d.steps: skipped 1'));
     h.dispose();
   });
 
-  it('выброшены все строки: плитка остаётся partial, warn', async () => {
+  it('all rows dropped: the tile stays partial, warn', async () => {
     const warn = vi.fn();
     const h = createHost({ library, emit: (m) => out.push(m), warn });
     stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: @First(q.rows).name}])\n');
     await vi.runAllTimersAsync();
     expect(upserts().at(-1)!.tile).toMatchObject({ partial: true, props: { steps: [] } });
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('пропущено 1'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('skipped 1'));
     h.dispose();
   });
 
-  it('троттлинг: partial-обновления одной плитки ≤ 1 за 100 мс', () => {
+  it('throttling: partial updates of one tile ≤ 1 per 100 ms', () => {
     const h = mk();
     h.push('root = Call([a])\n');
     for (let i = 0; i < 10; i++) h.push(i === 0 ? 'a = BarChart("t", ["x"], [1' : ',2');
@@ -121,20 +121,20 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('откат props в пределах троттлинга отменяет отложенный flush', () => {
+  it('reverting props within the throttle window cancels the deferred flush', () => {
     const h = createHost({ library, toolProvider: () => ({ prices: () => new Promise(() => {}) }), emit: (m) => out.push(m) });
     stream(h, 'root = Call([f])\n$on = true\nq = Query("prices", {}, {rows: []})\nf = FilterToggle("x", $on, q.rows)\n');
     vi.advanceTimersByTime(200);
-    h.mute('f', true); // on=false: уходит сразу (прошло > 100 мс)
+    h.mute('f', true); // on=false: sent immediately (> 100 ms elapsed)
     const n = upserts().length;
-    h.mute('f', false); // в пределах 100 мс → отложено
-    h.mute('f', true); // откат к отправленному → flush отменён
+    h.mute('f', false); // within 100 ms → deferred
+    h.mute('f', true); // reverted to what was sent → flush cancelled
     vi.advanceTimersByTime(300);
     expect(upserts().length).toBe(n);
     h.dispose();
   });
 
-  it('Mute FilterToggle → store.set, props соседей пересчитаны без LLM, неизменённые молчат', async () => {
+  it('Mute FilterToggle → store.set, neighbour props recomputed without the LLM, unchanged tiles stay silent', async () => {
     const h = mk();
     stream(h, PROGRAM);
     await vi.waitFor(() => expect(upserts().at(-1)!.tile.props).toHaveProperty('values', [9, 7, 4]));
@@ -148,7 +148,7 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('ответ опроса → store.set $var из Poll.value, зависимая плитка пересчитана', async () => {
+  it('poll answer → store.set $var from Poll.value, the dependent tile is recomputed', async () => {
     const h = mk();
     stream(h, PROGRAM.replace('poll])', 'poll, f])') + 'f = FilterToggle("picked", $pick == "Sony", "x")\n');
     const [po] = types('poll.open') as Extract<BrainToBody, { t: 'poll.open' }>[];
@@ -162,7 +162,7 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('Kick карточки: patch = null, только tile.remove для неё, $kicked, остальные без upsert/remove повторов', async () => {
+  it('card kick: patch = null, only a tile.remove for it, $kicked, no repeated upsert/remove for the rest', async () => {
     const h = mk();
     stream(h, PROGRAM);
     await vi.waitFor(() => expect(upserts().at(-1)!.tile.props).toHaveProperty('values', [9, 7, 4]));
@@ -171,14 +171,14 @@ describe('runtime-хост', () => {
     expect(types('tile.remove')).toEqual([expect.objectContaining({ key: 'Sony XM5', reason: 'kicked' })]);
     expect(h.program).not.toMatch(/^sony =/m);
     expect(h.ticker).toEqual(['sony = null']);
-    // $kicked пересчитал бары: sony ушёл из рейтинга; карточки airpods/bose не тронуты
+    // $kicked recomputed the bars: sony left the ranking; the airpods/bose cards are untouched
     await vi.waitFor(() => expect(upserts().find((u) => u.tile.key === 'bars')!.tile.props).toMatchObject({ labels: ['Bose QC Ultra', 'AirPods Max'] }));
     expect(upserts().map((u) => u.tile.key)).toEqual(['bars']);
     expect(types('tile.remove')).toHaveLength(1);
     h.dispose();
   });
 
-  it('патч модели: новые входят, изменённые обновляются, остальные молчат', async () => {
+  it('model patch: new tiles enter, changed ones update, the rest stay silent', async () => {
     const h = mk();
     stream(h, PROGRAM);
     await vi.waitFor(() => expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { values: [9, 7, 4] } }));
@@ -192,14 +192,14 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('тикер во время стрима: последние 3 непустые строки', () => {
+  it('ticker during the stream: last 3 non-empty lines', () => {
     const h = mk();
     h.push('root = Call([a])\n\n$x = 1\n$y = 2\n$z = 3\n');
     expect(h.ticker).toEqual(['$x = 1', '$y = 2', '$z = 3']);
     h.dispose();
   });
 
-  it('> 7 плиток: лишние не входят, предупреждение', () => {
+  it('> 7 tiles: extra ones do not enter, warning', () => {
     const warn = vi.fn();
     const h = createHost({ library, emit: (m) => out.push(m), warn });
     const names = Array.from({ length: 9 }, (_, i) => `d${i}`);
@@ -209,7 +209,7 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
-  it('новый домен: старые уходят с farewell, новые входят', () => {
+  it('new domain: old tiles leave with a farewell, new ones enter', () => {
     const h = mk();
     stream(h, 'root = Call([a])\na = Donut("t", ["a"], [1])');
     out.length = 0;
@@ -221,8 +221,8 @@ describe('runtime-хост', () => {
   });
 });
 
-describe('хост-плитки и tool.bind', () => {
-  it('хост по приоритету видов: opinions → FilterToggle, prices → BarChart; ComparisonCard не хост', async () => {
+describe('host tiles and tool.bind', () => {
+  it('host by kind priority: opinions → FilterToggle, prices → BarChart; ComparisonCard is not a host', async () => {
     const h = mk();
     stream(h, PROGRAM.replace('$reddit, "reddit")', '$reddit, reddit.rows)'));
     expect(h.bind('t1', 'prices')).toBe('bars');
@@ -231,7 +231,7 @@ describe('хост-плитки и tool.bind', () => {
     h.dispose();
   });
 
-  it('нет хоста (weather без LineChart) или хост занят — undefined, bind не шлётся', () => {
+  it('no host (weather without a LineChart) or host taken — undefined, no bind is sent', () => {
     const h = mk();
     stream(h, PROGRAM);
     expect(h.bind('t1', 'weather')).toBeUndefined();
@@ -241,7 +241,7 @@ describe('хост-плитки и tool.bind', () => {
     h.dispose();
   });
 
-  it('транзитивно через statement, первая по порядку; newProgram сбрасывает привязки', () => {
+  it('transitively via a statement, first in order; newProgram resets the bindings', () => {
     const h = mk();
     stream(h, 'root = Call([a, b])\nq = Query("weather", {}, {rows: []})\nv = @Without(q.rows, "x", [])\na = Donut("t", ["a"], [1])\nb = LineChart("t", v.item, [1])\nc = LineChart("t", v.item, [1])');
     expect(h.bind('t1', 'weather')).toBe('b');

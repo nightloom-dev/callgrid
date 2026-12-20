@@ -1,4 +1,4 @@
-// joinAsCanvasBot/knockAsTool на фейковой конференции: пути сбоя входа (ADR-0004) закрывают соединение.
+// joinAsCanvasBot/knockAsTool on a fake conference: join failure paths (ADR-0004) close the connection.
 import { EventEmitter } from 'node:events';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { LobbyDenied } from '../../src/modules/engine/core.ts';
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 const when = (cond: () => boolean) => vi.waitFor(() => expect(cond()).toBe(true));
 
-it('Deny человека — LobbyDenied, соединение закрыто', async () => {
+it('human Deny is LobbyDenied, connection closed', async () => {
   const p = knockAsTool(cfg);
   const r = expect(p).rejects.toBeInstanceOf(LobbyDenied);
   await when(() => conf.join.mock.calls.length > 0);
@@ -41,12 +41,12 @@ it('Deny человека — LobbyDenied, соединение закрыто',
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('второй MEMBERS_ONLY после стука и сбой joinLobby — обычная ошибка (не Deny), соединение закрыто', async () => {
+it('a second MEMBERS_ONLY after knocking and a joinLobby failure are plain errors (not Deny), connection closed', async () => {
   const p = knockAsTool(cfg);
   const r = expect(p).rejects.not.toBeInstanceOf(LobbyDenied);
   await when(() => conf.join.mock.calls.length > 0);
   conf.emit('f', 'members'); await when(() => conf.joinLobby.mock.calls.length === 1);
-  conf.emit('f', 'members'); // повторно: не стучимся вторично
+  conf.emit('f', 'members'); // again: we don't knock a second time
   await r;
   expect(conf.joinLobby).toHaveBeenCalledTimes(1);
   expect(conn.disconnect).toHaveBeenCalled();
@@ -60,13 +60,13 @@ it('второй MEMBERS_ONLY после стука и сбой joinLobby — о
   expect(conn.disconnect).toHaveBeenCalledTimes(2);
 });
 
-it('CONNECTION_FAILED: соединение закрыто', async () => {
+it('CONNECTION_FAILED: connection closed', async () => {
   connectFails = true;
   await expect(knockAsTool(cfg)).rejects.toThrow('conn');
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('enableLobby у оператора упал: бот уходит, вход отклонён (engine.ready не уйдёт)', async () => {
+it('operator enableLobby failed: bot leaves, join rejected (engine.ready will not be sent)', async () => {
   conf.enableLobby.mockRejectedValue(new Error('lobby'));
   const p = joinAsCanvasBot({ ...cfg, lobby: true });
   const r = expect(p).rejects.toThrow('lobby');
@@ -77,9 +77,9 @@ it('enableLobby у оператора упал: бот уходит, вход о
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('роль moderator приходит после входа: enableLobby — только после USER_ROLE_CHANGED своего id', async () => {
+it('moderator role arrives after joining: enableLobby only after USER_ROLE_CHANGED for our own id', async () => {
   conf.isModerator.mockReturnValue(false);
-  // дальше publish — у фейкового AudioContext нет анализатора, исход входа не предмет теста
+  // publish comes next: the fake AudioContext has no analyser, the join outcome is not under test
   const p = joinAsCanvasBot({ ...cfg, lobby: true }).catch(() => undefined);
   await when(() => conf.join.mock.calls.length > 0);
   conf.emit('j');
@@ -89,11 +89,11 @@ it('роль moderator приходит после входа: enableLobby — �
   expect(conf.enableLobby).not.toHaveBeenCalled();
   conf.emit('role', 'me', 'moderator');
   await when(() => conf.enableLobby.mock.calls.length > 0);
-  expect(conf.listenerCount('role')).toBe(0); // слушатель роли снят
+  expect(conf.listenerCount('role')).toBe(0); // role listener removed
   await p;
 });
 
-it('ACCESS_DENIED до стука — сбой, не Deny человека', async () => {
+it('ACCESS_DENIED before knocking is a failure, not a human Deny', async () => {
   const p = knockAsTool(cfg);
   const r = expect(p).rejects.not.toBeInstanceOf(LobbyDenied);
   await when(() => conf.join.mock.calls.length > 0);
@@ -102,7 +102,7 @@ it('ACCESS_DENIED до стука — сбой, не Deny человека', asy
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('вход без стука (лобби выключено) — сбой, не Admit; бот уходит', async () => {
+it('joining without a knock (lobby disabled) is a failure, not Admit; bot leaves', async () => {
   const p = knockAsTool(cfg);
   const r = expect(p).rejects.toThrow('joined without knock');
   await when(() => conf.join.mock.calls.length > 0);
@@ -112,7 +112,7 @@ it('вход без стука (лобби выключено) — сбой, н�
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('сбой публикации треков — AudioContext голоса закрыт', async () => {
+it('track publish failure closes the voice AudioContext', async () => {
   const close = vi.fn(async () => undefined);
   const Base = globalThis.AudioContext as unknown as new () => object;
   vi.stubGlobal('AudioContext', class extends Base {
@@ -130,7 +130,7 @@ it('сбой публикации треков — AudioContext голоса з�
   expect(conn.disconnect).toHaveBeenCalled();
 });
 
-it('бот по SPEC §6.1: без P2P и simulcast, setLastN(0)', async () => {
+it('bot per SPEC §6.1: no P2P or simulcast, setLastN(0)', async () => {
   void joinAsCanvasBot(cfg).catch(() => undefined);
   await when(() => conf.join.mock.calls.length > 0);
   expect(conn.initJitsiConference).toHaveBeenCalledWith('r', expect.objectContaining({ p2p: { enabled: false }, disableSimulcast: true }));
