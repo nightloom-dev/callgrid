@@ -163,6 +163,18 @@ describe('плитка Switchboard: строки инструментов', () =
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it('Mute и unmute Switchboard сразу меняют mode на плитке', async () => {
+    const b = fakeBody();
+    const mode = () => (b.tiles().filter((t) => t.key === 'switchboard').at(-1)!.props as { mode: string }).mode;
+    void b.send({ t: 'engine.ready', sessionId: 's' });
+    void b.send({ t: 'tile.muted', key: 'switchboard', muted: true, by: 'human' });
+    await settle();
+    expect(mode()).toBe('$0-only');
+    void b.send({ t: 'tile.muted', key: 'switchboard', muted: false, by: 'human' });
+    await settle();
+    expect(mode()).toBe('paid');
+  });
+
   it('engine.ready → плитка оператора; после run — строка tool/capability/state/priceUsd/costUsd/ms', async () => {
     const b = fakeBody();
     void b.send({ t: 'engine.ready', sessionId: 's' });

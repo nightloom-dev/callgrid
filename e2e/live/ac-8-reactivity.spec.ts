@@ -44,7 +44,7 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
     expect(live.llmCalls(), `${name}: новых вызовов LLM нет`).toBe(calls);
   };
   await step('mute', (m) => m.t === 'tile.muted' && m.key === 'reddit_toggle', () => act(robot, 'mute', 'Отзывы Reddit'));
-  await step('kick', (m) => m.t === 'tile.kicked' && m.key === 'airpods-max', () => act(robot, 'kick', 'AirPods Max'), false); // кадр после Kick — см. fixme ниже (kqg.62)
+  await step('kick', (m) => m.t === 'tile.kicked' && m.key === 'airpods-max', () => act(robot, 'kick', 'AirPods Max'));
 
   // домен 2 (Лиссабон) — только ради Poll; сам запрос — вызовы LLM, поэтому счётчик берём заново
   await act(robot, 'say', LISBON);
@@ -74,9 +74,4 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
     expect(Math.max(...lat), 'poll: событие → новый кадр').toBeLessThanOrEqual(FRAME_MS);
     expect(live.llmCalls(), 'poll: новых вызовов LLM нет').toBe(calls2);
   }
-});
-
-// Баг движка callgrid-kqg.62: после Kick metrics.lastEventToFrameMs = 327–553 мс (Mute и Poll укладываются); порог AC-8 не двигаем.
-test.fixme('AC-8: Kick карточки → новый кадр ≤ 150 мс (metrics.lastEventToFrameMs)', async () => {
-  // проверка = step('kick', …, frame=true) выше; включить после kqg.62
 });

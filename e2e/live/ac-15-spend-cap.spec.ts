@@ -1,7 +1,7 @@
 // AC-15 (ACCEPTANCE.md), SPEC §5.4: session cap 0.002 на записях --fake-monid. Run сверх cap не стартует
 // («blocked by cap $0.00»); Mute Switchboard → `$0-only`: стучатся только бесплатные. Глобальный cap — unit (tests/monid/spend.test.ts).
 import { expect, test } from '@playwright/test';
-import { act, ask, knocking, stand, type Wire } from './stand.ts';
+import { act, ask, knocking, stand, type Wire, whisper } from './stand.ts';
 
 const live = stand({ env: { SESSION_CAP_USD: '0.002', PER_RUN_MAX_USD: '0.02' } }) // per-run выше SerpApi ($0.015): блок — именно от cap сессии;
 const board = (wire: Wire[]) => wire.filter((m) => m.t === 'tile.upsert' && m.tile.key === 'switchboard').map((m) => m.tile.props);
@@ -41,8 +41,10 @@ test('AC-15: run сверх cap не стартует; Mute Switchboard → $0-o
   const late = wire.slice(from).filter((m) => m.t === 'tool.knock' && m.priceUsd > 0);
   console.log('платные стуки после Mute:', late.map((m) => m.displayName));
   expect(late, 'платные не стучатся в $0-only').toEqual([]);
-});
 
-test.fixme('AC-15: unmute возвращает `paid`', async () => {
-  // robot.api умеет только mute (conf.muteParticipant): модератор lib-jitsi-meet не снимает чужой mute; снять может лишь сам участник.
+  // unmute: приватное «on» Switchboard (ADR-0008) → tile.muted false → режим снова paid
+  const from2 = wire.length;
+  await whisper(robot, 'Switchboard', 'on');
+  await expect.poll(() => wire.slice(from2).some((m) => m.t === 'tile.muted' && m.key === 'switchboard' && !m.muted), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => board(wire).at(-1)?.mode, { timeout: 5_000 }).toBe('paid');
 });

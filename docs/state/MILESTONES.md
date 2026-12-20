@@ -26,7 +26,7 @@
   Лобби по JWT держит свой модуль Prosody `callgrid_lobby_bypass` (ADR-0004): на meet.jit.si его нет.
 - Отчёт арх-аудита: 2026-12-19 16:10Z на 4ddf921 (доки 77959ef); критично — 7ab.36 (session.init и плитка оператора не связаны в main.ts); хвосты 0fi.44–0fi.47. Подробно — bd comment callgrid-7ab.
 
-## M1: Живой А-лайт — status: active
+## M1: Живой А-лайт — status: done (2026-12-20 10:00Z)
 
 - Эпик: callgrid-0fi
 - Срок: 2026-12-20 01:00Z
@@ -40,7 +40,7 @@
 - Отчёт арх-аудита: 2026-12-19 20:37Z на 22a3813 — пройден с замечаниями. depcruise (INV-6..9), tsc, knip, jscpd чисто; находки M0 закрыты. Расхождения → задачи: 0fi.62 (ledger на Switchboard: rows всегда [] — цель вехи, в работе), 0fi.61 и 0fi.63 и 0fi.64 → M2 (ADR-0006 в tiles, лимиты §5.4 в проде, два таймера TTL), 0fi.66 → M3 (setup.sh без модуля lobby_bypass), 0fi.65 (INV-10 knip --production) отложена до после подачи. ARCHITECTURE.md и docs/modules сверены с кодом.
 - Не проверено: AC-12 живьём (ledger в долларах Monid) — после spend cap (wisp-93b, 0fi.59).
 
-## M2: Сценарий А полностью — status: active
+## M2: Сценарий А полностью — status: done (2026-12-20 10:00Z; срок 09:00Z пропущен)
 
 - Эпик: callgrid-kqg
 - Срок: 2026-12-20 09:00Z
@@ -48,10 +48,11 @@
 - Цель: финальные плитки А, хост-плитки, голос и обрыв, cap и `$0-only`, лаунчер локально, e2e-live зелёный, бюджеты задержек.
 - AC вехи: AC-8, AC-11, AC-15, AC-16, AC-17, AC-18, AC-19, AC-20, AC-21 (P1: AC-27)
 - Критерии демо: Mute/Poll/Kick → кадр ≤ 150 мс без LLM; Switchboard показывает строки OpenUI Lang и экономику; встреча ≤ $0.01.
-- Как запустить демо: `npm run dev`, `npm run jitsi:dev`, `npm run e2e:live`
+- Как запустить демо: как в M1 (`npm run jitsi:dev` → `npm run dev -- --fake-llm --fake-monid` → ссылка `human:`) → запрос в чат → Admit → в комнате плитки А и Switchboard (строки OpenUI Lang, $, «0 LLM tokens» после Mute/Poll/Kick) → Mute Switchboard → `$0-only`, платные не стучатся; «on» в личку Switchboard → снова `paid` (ADR-0008); Kick карточки → кадр ≤ 150 мс. Автопроверка: `JITSI_URL=http://localhost:8000 npm run e2e:live` (AC-8, AC-11, AC-15, AC-17, AC-20).
 - Запасной план: режем P2 → P1 → MapView-плитки → Radar → LineChart в А; голос — субтитры без звука.
-- Новые допущения: —
-- Отчёт арх-аудита: 2026-12-20 07:41Z на 9562c82 — не пройден: блокер AC-21 (P0 вехи). depcruise (INV-6..9), tsc, knip, jscpd чисто. Хост-плитка входит своим view-ботом, привязанный tool-бот дублирует её и уходит по `tool.leave` лобби после done; аллокатора «транзитных ≤ 1» нет; unit-теста AC-21 нет → kqg.55 (P1). P3: kqg.56 (`llmTokensLastAction` всегда 0, проверка AC-8 «0 LLM tokens» пустая), kqg.57 (TTS без строки ledger, §5.9), kqg.58 (код только для тестов: `spend.prompt`, `lobby.ledger`, `voice.stop`/`paid`). Третий раз подряд мёртвый прод-код → предлагаю поднять 0fi.65 (INV-10 `knip --production`) после правки конфига knip. На посадке: 0fi.64, kqg.42 (ADR-0008), kqg.48. ARCHITECTURE.md (потоки 0, 2–5, ADR-0008) и docs/modules сверены с кодом.
+- Новые допущения: Kick уводит бота из комнаты только после кадра с ответом brain (запасной срок 2 с, kqg.62); призрак бота после падения Chromium живёт ≤ 10 с (Prosody `smacks_hibernation_time`, hzf.16); unmute плитки — приватное «on» ей в чат (ADR-0008); после Mute и unmute Switchboard режим на плитке обновляется сразу (kqg.52).
+- Не проверено: живой LLM (kqg.43) и Monid (kqg.49) — ждут подтверждения и spend cap (wisp-93b); вручную у человека AC-16, AC-18, AC-19.
+- Отчёт арх-аудита: 2026-12-20 07:41Z на 9562c82 — не пройден: блокер AC-21 (P0 вехи). depcruise (INV-6..9), tsc, knip, jscpd чисто. Хост-плитка входит своим view-ботом, привязанный tool-бот дублирует её и уходит по `tool.leave` лобби после done; аллокатора «транзитных ≤ 1» нет; unit-теста AC-21 нет → kqg.55 (P1). P3: kqg.56 (`llmTokensLastAction` всегда 0, проверка AC-8 «0 LLM tokens» пустая), kqg.57 (TTS без строки ledger, §5.9), kqg.58 (код только для тестов: `spend.prompt`, `lobby.ledger`, `voice.stop`/`paid`). Третий раз подряд мёртвый прод-код → предлагаю поднять 0fi.65 (INV-10 `knip --production`) после правки конфига knip. На посадке: 0fi.64, kqg.42 (ADR-0008), kqg.48. ARCHITECTURE.md (потоки 0, 2–5, ADR-0008) и docs/modules сверены с кодом. Итог: блокер AC-21 закрыт kqg.55 (737ad0b), kqg.56–58 и 0fi.64 смержены; e2e-live AC-8/15/20 зелёные дважды подряд 2026-12-20 09:40Z.
 
 ## M3: Сценарий Б, публичная ссылка, freeze — status: planned
 

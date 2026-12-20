@@ -16,6 +16,8 @@ export interface Robot {
   answer(option: string): Promise<void>;
   /** Сообщение в общий чат комнаты — так человек задаёт запрос (SPEC §3.2). */
   say(text: string): void;
+  /** Приватное сообщение участнику: «on» плитке после Mute — unmute (ADR-0008). */
+  whisper(name: string, text: string): void;
   /** Участники комнаты (кроме самого robot): id и имя — для проверки, кто вошёл и кто ушёл. */
   members(): { id: string; name: string }[];
   leave(): Promise<void>;
@@ -54,6 +56,7 @@ export function makeRobot(J: any, conf: any): Robot {
       await conf.getPolls().answerPoll(poll.pollId, answers.map((_, j) => j === i));
     },
     say: (text) => conf.sendTextMessage(text),
+    whisper: (name, text) => conf.sendPrivateTextMessage(member(name), text),
     members: () => conf.getParticipants().map((p: any) => ({ id: p.getId(), name: p.getDisplayName?.() ?? '' })),
     leave: () => conf.leave(),
   };

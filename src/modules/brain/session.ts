@@ -219,7 +219,7 @@ export function createSession(d: SessionDeps) {
           break;
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;
         case 'tile.muted':
-          if (e.key === SWITCHBOARD) d.setZeroOnly?.(e.muted);
+          if (e.key === SWITCHBOARD) { d.setZeroOnly?.(e.muted); board(); } // режим на плитке — сразу, и после unmute (ADR-0008)
           else if (e.key) local(() => { host.mute(e.key!, e.muted); if (e.muted) send({ t: 'speak.stop', key: e.key! }); });
           break;
         case 'tile.kicked':
