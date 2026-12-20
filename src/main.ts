@@ -97,6 +97,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
     onConnect(id: string) {
       const h = sessions.get(id);
       if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl })) hub().send(id, m);
+      sessions.connect(id);
     },
     // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
     onStart(h: Hub) {

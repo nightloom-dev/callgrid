@@ -135,3 +135,30 @@ it('повторный human.left не оставляет старый тайм�
   await vi.advanceTimersByTimeAsync(120_000);
   expect(out.some((m) => m.t === 'session.end')).toBe(false);
 });
+
+it('нет дедлока старта: engine.ready ждёт плитку оператора, а плитка уходит на connect, до engine.ready', async () => {
+  const sent: BrainToBody[] = [];
+  let id = '';
+  // движок с join: engine.ready только после того, как бот оператора вошёл по tile.upsert role=operator
+  const send = (_i: string, m: BrainToBody) => {
+    sent.push(m);
+    if (m.t === 'tile.upsert' && m.tile.role === 'operator') s.onEvent(id, { t: 'engine.ready', ts: 1, sessionId: id });
+    return true;
+  };
+  const s = createSessions({
+    makeBrain: (emit) => createSession({
+      emit, plan: async () => null, generate: async function* () {},
+      makeLobby: () => ({}) as never,
+      makeHost: () => ({ push() {}, bind: () => undefined, end() {}, beginPatch() {}, newProgram() {}, kick() {}, mute() {}, answerPoll() {}, program: '' }),
+    }),
+    send, max: 1, ttlMs: 600_000,
+  });
+  const h = s.create({ ip: '1' });
+  id = h.id;
+  let ready = false;
+  void h.ready.then(() => { ready = true; });
+  s.connect(id);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(sent.find((m) => m.t === 'tile.upsert')).toMatchObject({ tile: { key: 'switchboard', role: 'operator' } });
+  expect(ready).toBe(true);
+});

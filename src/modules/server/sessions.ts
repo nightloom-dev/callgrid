@@ -5,7 +5,7 @@ import type { BodyToBrain, BrainToBody, SessionHandle, Sessions } from '../../co
 
 export interface SessionsOpts {
   /** Новая сессия brain; `emit` — Brain→Body этой сессии. */
-  makeBrain(emit: (m: BrainToBody) => void): { onEvent(e: BodyToBrain): Promise<void>; dispose?(): void };
+  makeBrain(emit: (m: BrainToBody) => void): { onEvent(e: BodyToBrain): Promise<void>; connected?(): void; dispose?(): void };
   /** Отправка в сокет движка (Hub.send). */
   send(id: string, m: BrainToBody): boolean;
   max: number;          // MAX_SESSIONS
@@ -45,6 +45,8 @@ export function createSessions(o: SessionsOpts) {
     ...port,
     /** Для ServerOpts.auth. */
     auth: (id: string, token: string) => live.get(id)?.token === token,
+    /** После session.init на подключении движка: brain шлёт начальную плитку. */
+    connect(id: string): void { live.get(id)?.brain.connected?.(); },
     /** Для ServerOpts.onEvent. */
     onEvent(id: string, e: BodyToBrain): void {
       const s = live.get(id);
