@@ -12,7 +12,7 @@ export interface LobbyDeps {
   /** маппинг args на схему входа (llm/extract.ts); null — не вышло */
   mapArgs(args: object, inputSchema: object): Promise<object | null>;
   /** сырой output → строки с evidence (llm/extract.ts) */
-  extractRows(cap: Capability, output: unknown, args?: object): Promise<Row[]>;
+  extractRows(cap: Capability, output: unknown, args?: object, query?: string): Promise<Row[]>;
   emit(m: Out): void;
   /** spend cap §5.4: можно ли тратить estimate сейчас */
   canSpend(estimateUsd: number): boolean;
@@ -34,7 +34,7 @@ export function createLobby(d: LobbyDeps) {
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
   const runPrefix = randomUUID().slice(0, 8); // Monid помнит ключи между сессиями (на API-ключ)
-  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number };
+  type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number; userQuery?: string };
 
   const leave = (a: Active & { need: Need }, state: ToolState, cost: number, ms: number, rows: number, why: string) => {
     d.emit({ t: 'tool.status', toolId: a.k.toolId, state, costUsd: cost, rows, ms, badge: badge(cost, why) });
@@ -95,7 +95,7 @@ export function createLobby(d: LobbyDeps) {
           o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
             maxCost: est * 1.2, idempotencyKey: key, signal: a.ac!.signal });
         }
-        if (o?.state === 'ok') rows = await d.extractRows(need.cap, o.output, args);
+        if (o?.state === 'ok') rows = await d.extractRows(need.cap, o.output, args, need.userQuery);
       } catch {
         failed = true;
       } finally {
@@ -122,11 +122,11 @@ export function createLobby(d: LobbyDeps) {
 
   return {
     /** Новый need: discover → отбор → стучится первичный (+ премиальный); альтернативы ждут failover. */
-    async need(cap: Capability, args: CapabilityArgs[Capability], query: string): Promise<Row[] | null> {
+    async need(cap: Capability, args: CapabilityArgs[Capability], query: string, userQuery?: string): Promise<Row[] | null> {
       const { list: picked, premium } = pickPlan(await d.monid.discover(query, 8), d.perRunMaxUsd);
       if (!picked.length) return null;
       return new Promise((settle) => {
-        const need: Need = { cap, args, queue: picked.filter((c) => c !== premium), denied: false, settled: false, live: 0 };
+        const need: Need = { cap, args, queue: picked.filter((c) => c !== premium), denied: false, settled: false, live: 0, userQuery };
         void knock(need, settle);
         if (premium) void knock(need, settle, premium);
       });
