@@ -1,7 +1,7 @@
 # Архитектура callgrid
 
 > Фиксируется в M0, проходит апрув на демо M0. Расхождение с кодом разбирает `arch-auditor`.
-> Последний аудит: M2, 2026-12-20 07:31Z (origin/main 8bd8e7f).
+> Последний аудит: M2, 2026-12-20 07:31Z (origin/main 9562c82).
 
 ## Стек
 
@@ -79,8 +79,8 @@ Node 24 (type stripping, стираемый TS), esbuild для браузерн
 Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фикстуре, без brain), `--fake-llm`,
 `--fake-monid[=empty|slow|timeout]` (записи `fixtures/`; в проде запрещены).
 
-**Известные расхождения на 8bd8e7f.** Сделано, ждёт мержа (approved): ADR-0006 в tiles (рендереры возвращают
-`void`) — callgrid-0fi.61; ADR-0008 в движке — kqg.42; TTS мимо `canSpend` — kqg.48; два таймера TTL — 0fi.64.
+**Известные расхождения на 9562c82.** Сделано, ждёт мержа (approved): ADR-0008 в движке — callgrid-kqg.42;
+TTS мимо `canSpend` — kqg.48; два таймера TTL — 0fi.64.
 На ревью: `setup.sh` без модуля `callgrid_lobby_bypass` — 0fi.66 (P1, CI красный). Новые (аудит M2):
 - AC-21 и R-13 не выполнены вживую. Хост-плитка входит своим view-ботом, привязанный tool-бот рисует ту же
   плитку (два участника), а после done уходит по `tool.leave` лобби. Правила «транзитных ≤ 1» нет (callgrid-kqg.55, P1).
@@ -106,7 +106,7 @@ Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фик�
 - ADR-0005: runtime-зависимости brain и сервера — lang-core, zod, Anthropic SDK, ws; `DO_NOT_TRACK=1`.
   lib-jitsi-meet, JWT, Monid и HTTP — без пакетов.
 - ADR-0006: `TileRenderer.draw` возвращает `false` для статичного кадра; движок перерисовывает плитку только
-  после upsert или пока идёт анимация (флаг dirty). Сторона engine сделана, tiles — callgrid-0fi.61.
+  после upsert или пока идёт анимация (флаг dirty). Сделано в engine и tiles.
 - ADR-0007: `playwright-core` — runtime-зависимость, импортирует только launcher (EngineHost). Браузер —
   `npx playwright install chromium`.
 - ADR-0008: unmute плитки — приватное «on» боту; движок зовёт `bot.unmute?.()` и шлёт
