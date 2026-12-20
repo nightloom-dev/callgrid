@@ -75,6 +75,8 @@ prepare_jitsi() {
   rm -f "$JDIR/.env.bak" # gen-passwords оставляет копию с секретами
   setkv "$envf" LETSENCRYPT_ACME_SERVER letsencrypt # по умолчанию в релизе ZeroSSL
   setkv "$envf" JVB_ADVERTISE_IPS "$PUBLIC_IP"
+  # плитки шлют мало кадров (статика — 1 кадр/с): по оценке полосы JVB гасит видео «to save bandwidth»
+  setkv "$envf" JVB_CC_TRUST_BWE false
   # лаунчер на том же домене: nginx web проксирует /callgrid/ на контейнер приложения (R-3, kqg.10)
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf

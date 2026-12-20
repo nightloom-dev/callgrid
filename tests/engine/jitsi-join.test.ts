@@ -6,7 +6,7 @@ import { joinAsCanvasBot, knockAsTool } from '../../src/modules/engine/jitsi-joi
 
 const ev = { connection: { CONNECTION_ESTABLISHED: 'ce', CONNECTION_FAILED: 'cf' }, conference: { CONFERENCE_JOINED: 'j', CONFERENCE_FAILED: 'f', USER_ROLE_CHANGED: 'role' } };
 const errors = { conference: { MEMBERS_ONLY_ERROR: 'members', CONFERENCE_ACCESS_DENIED: 'denied' } };
-const cfg = { domain: 'd', muc: 'm', serviceUrl: 's', room: 'r', name: 'n', canvas: { captureStream: () => ({}) } as unknown as HTMLCanvasElement };
+const cfg = { domain: 'd', muc: 'm', serviceUrl: 's', room: 'r', name: 'n', canvas: { captureStream: () => ({}), getContext: () => null } as unknown as HTMLCanvasElement };
 
 type Fn = ReturnType<typeof vi.fn>;
 let conn: EventEmitter & { addEventListener: EventEmitter['on']; disconnect: Fn; initJitsiConference: Fn };
