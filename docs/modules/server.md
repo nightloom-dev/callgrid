@@ -12,16 +12,20 @@ HTTP-статика движка и шрифтов, WS-хаб «одно сое�
 
 ## Публичный API
 
-- `startServer(ServerOpts): Promise<Hub>` (`server.ts`). Отдаёт `dist/` (`/` = `engine.html`), `/assets/`,
-  `GET /api/audio/:id` (`opts.audio`). WS `/ws?session=&token=` проверяет `opts.auth`. Без `auth` пускает
-  только в режиме replay. Вход проверяет `parseBodyToBrain`, пишет `journal` и вызывает `onEvent`.
-  `Hub.send(session, msg)` возвращает `false`, если движок не подключён.
+- `startServer(ServerOpts): Promise<Hub>` (`server.ts`). Отдаёт `dist/`, `/assets/`, `GET /api/audio/:id`
+  (`opts.audio`); `opts.handle` (лаунчер) забирает `GET /` и `POST /api/sessions`. WS `/ws?session=&token=`
+  проверяет `opts.auth`. Без `auth` пускает только в режиме replay. Подключение движка → `opts.onConnect`.
+  Вход проверяет `parseBodyToBrain`, пишет `journal` и вызывает `onEvent`. `Hub.send(session, msg)`
+  возвращает `false`, если движок не подключён.
 - `parseReplay(text)`: строки `{at, msg}`, каждая проверена `parseBrainToBody`.
 - `run(argv, brain?)` (`cli.ts`): `PORT`, `JOURNAL_PATH` (по умолчанию `logs/events.jsonl`),
-  `--replay <сценарий>`. `brain(hub)` возвращает `auth`/`onEvent`/`audio`, связывание — в `src/main.ts`.
+  `--replay <сценарий>`. `brain(hub)` возвращает `auth`/`onEvent`/`onConnect`/`audio`/`handle` и `onStart(hub)`,
+  связывание — в `src/main.ts`.
 - `createSessions(SessionsOpts)` (`sessions.ts`): порт `Sessions` (`create`/`get`/`end`) плюс `auth` и
   `onEvent` для `ServerOpts`. Лимит `max`, TTL `ttlMs`, `session.end` от brain завершает сессию,
   `end` вызывает `brain.dispose`.
+- `bootstrap(handle, auth, {domain, jitsiUrl, capUsd})` (`bootstrap.ts`): первые сообщения движку на
+  `onConnect` — `session.init` (JWT operator/view/tool, `libUrl`) и начальная плитка Switchboard.
 
 ## Зависит от
 
@@ -29,7 +33,5 @@ HTTP-статика движка и шрифтов, WS-хаб «одно сое�
 
 ## Заметки для воркера
 
-- На 4ddf921 `createSessions` в прод не подключён: `main.ts` держит свой `Map` с `auth: () => true`, а
-  `session.init` никто не шлёт. Задача callgrid-7ab.36. `session.init` надо слать на подключение
-  движка: `engine.ready` движок шлёт уже после входа оператора, то есть после `session.init`.
-- Нет теста «в бандлах нет ключей» из ADR-0003: callgrid-0fi.46.
+- Плитку Switchboard собирают и `bootstrap.ts`, и `brain/session.ts`; строки ledger в неё не попадают:
+  callgrid-0fi.62.

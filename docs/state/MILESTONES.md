@@ -34,12 +34,13 @@
 - Цель: настоящие planner, discover/inspect/run, 3–4 стука, Deny/Admit, стрим, failover на пустом, ledger на Switchboard.
 - AC вехи: AC-7, AC-9, AC-12, AC-13, AC-14
 - Критерии демо: сценарий А-лайт живьём: плитки входят по ходу стрима, Kick не переподключает остальных, пустой ответ уходит во failover.
-- Как запустить демо: `npm run dev` (ключи в `.env`), `npm run jitsi:dev`
+- Как запустить демо: `npm run jitsi:dev` (локальный Jitsi, http://localhost:8000) → `npm run dev -- --fake-llm --fake-monid` (без ключей; живьём — `npm run dev`, ключи в `.env`, Monid только после spend cap) → открыть ссылку `human:` из вывода сервера → в чат «Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra» → в Lobby Admit стучащимся (Deny — выпадает из плана) → плитки входят по ходу стрима; Kick карточки — остальные не переподключаются; failover — `--fake-monid=empty|slow|timeout` (альтернатива стучится ≤ 2 с). Автопроверка: `JITSI_URL=http://localhost:8000 npm run e2e:live` (AC-7, AC-9, AC-13, AC-14).
 - Запасной план: нет кредитов Monid — `--fake-monid`; LLM медленный — Sonnet 5.5, малый промпт, UI на первом Admit.
-- Новые допущения: —
-- Отчёт арх-аудита: —
+- Новые допущения: A-14 (Kick работающего инструмента — бейдж «$0.00 · kicked»); хост-плитка Reddit появляется только с данными (после done альтернативы); сценарии `--fake-monid=empty|slow|timeout` действуют на первый run, в проде фейки и `--replay` запрещены (AC-6).
+- Отчёт арх-аудита: 2026-12-19 20:37Z на 22a3813 — пройден с замечаниями. depcruise (INV-6..9), tsc, knip, jscpd чисто; находки M0 закрыты. Расхождения → задачи: 0fi.62 (ledger на Switchboard: rows всегда [] — цель вехи, в работе), 0fi.61 и 0fi.63 и 0fi.64 → M2 (ADR-0006 в tiles, лимиты §5.4 в проде, два таймера TTL), 0fi.66 → M3 (setup.sh без модуля lobby_bypass), 0fi.65 (INV-10 knip --production) отложена до после подачи. ARCHITECTURE.md и docs/modules сверены с кодом.
+- Не проверено: AC-12 живьём (ledger в долларах Monid) — после spend cap (wisp-93b, 0fi.59).
 
-## M2: Сценарий А полностью — status: planned
+## M2: Сценарий А полностью — status: active
 
 - Эпик: callgrid-kqg
 - Срок: 2026-12-20 09:00Z

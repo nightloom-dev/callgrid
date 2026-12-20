@@ -1,29 +1,29 @@
 # Архитектура callgrid
 
 > Фиксируется в M0, проходит апрув на демо M0. Расхождение с кодом разбирает `arch-auditor`.
-> Последний аудит: M0, 2026-12-19 16:10Z (origin/main 4ddf921).
+> Последний аудит: M1, 2026-12-19 20:37Z (origin/main 22a3813).
 
 ## Стек
 
 Node 24 (type stripping, стираемый TS), esbuild для браузерных бандлов (ADR-0003); `@openuidev/lang-core`,
 `zod`, `@anthropic-ai/sdk`, `ws` (ADR-0005). Движок (`dist/engine.html`) — страница в Chromium. В тестах
-и e2e его гоняет Playwright (dev-зависимость). Прод-лаунчер на `playwright-core` (`EngineHost`) — задача
-U9 callgrid-kqg.7 (ADR-0007). До неё движок открывают вручную (`ENGINE_MODE=manual`, SPEC §6.5).
+и e2e его гоняет Playwright (dev-зависимость). Прод: `ENGINE_MODE=chromium` — лаунчер с `EngineHost` на
+`playwright-core` (ADR-0007), иначе `manual`: ссылки движка и человека печатаются в консоль (SPEC §6.5).
 
 ## Модули
 
 | Модуль | Назначение | Владелец | Док |
 | --- | --- | --- | --- |
 | contract | типы плиток, протокол WS + валидаторы, планировщик (`Plan`), порты §4.3, фикстуры | naezo | docs/modules/contract.md |
-| server | HTTP + статика, WS-хаб, replay, реестр сессий (`Sessions`) | naezo | docs/modules/server.md |
+| server | HTTP + статика, WS-хаб, replay, реестр сессий (`Sessions`), первые сообщения движку (`bootstrap`) | naezo | docs/modules/server.md |
 | brain | поток сессии §5.1, маппинг событий §5.8, голос эксперта | naezo | docs/modules/brain.md |
-| openui | библиотека OpenUI Lang, системный промпт, runtime-хост (программа → `tile.*`) | naezo | docs/modules/openui.md |
+| openui | библиотека OpenUI Lang, системный промпт, runtime-хост (программа → `tile.*`, `tool.bind`) | naezo | docs/modules/openui.md |
 | llm | провайдер (Anthropic / replay / запись), планировщик, UI-генерация, маппинг args и извлечение строк | naezo | docs/modules/llm.md |
-| monid | клиент Monid, лобби инструментов (стук → run → failover → ledger), TTS | naezo | docs/modules/monid.md |
-| engine | боты Jitsi, оператор, canvas-цикл, аудио (`src/engine.ts`) | naezo | docs/modules/engine.md |
-| tiles | canvas-рендереры `TileRendererMap` | naezo | docs/modules/tiles.md |
-| launcher | JWT Jitsi (`JitsiAuth`); дальше — страница `/`, `EngineHost`, лимиты (U9) | naezo | docs/modules/launcher.md |
-| jitsi | `deploy/`: dev-стенд и VM | naezo | docs/modules/jitsi.md |
+| monid | клиент Monid, лобби инструментов (стук → run → failover → ledger), spend cap §5.4, TTS | naezo | docs/modules/monid.md |
+| engine | боты Jitsi, оператор, canvas-цикл, аудио (`src/engine.ts`), robot для e2e | naezo | docs/modules/engine.md |
+| tiles | canvas-рендереры `TileRendererMap` (все 11 видов) | naezo | docs/modules/tiles.md |
+| launcher | JWT Jitsi (`JitsiAuth`), страница `/` и `POST /api/sessions`, `EngineHost` | naezo | docs/modules/launcher.md |
+| jitsi | `deploy/`: dev-стенд (модуль Prosody `callgrid_lobby_bypass`) и VM | naezo | docs/modules/jitsi.md |
 | root | `src/main.ts` (связывание), `scripts/build.mjs`, конфиги | naezo | этот файл |
 
 Пути — в `OWNERS`. Сервер — `src/main.ts`, браузер — `src/engine.ts` (бандл `dist/engine.js`).
@@ -37,39 +37,52 @@ U9 callgrid-kqg.7 (ADR-0007). До неё движок открывают вру
 - **Порты** (SPEC §4.3, `contracts/ports.ts`): `JitsiAuth`, `EngineHost`, `Sessions`/`SessionHandle`,
   `TileRenderer`/`TileRendererMap`. Только они именованные контракты между процессами и модулями.
 - **Структурные стыки** внутри процесса: интерфейс объявляет потребитель. Это `brain/session.ts` `SessionDeps`,
-  `monid/lobby.ts` `LobbyDeps` (mapArgs и extractRows — функциями), `server/server.ts` `ServerOpts`,
-  `server/sessions.ts` `SessionsOpts`, `openui/host.ts` `HostOptions`, `engine/core.ts` `EngineDeps`.
-  Поставщик реализует их без импорта, совместимость проверяет `tsc` в `main.ts`/`engine.ts`. Переобъявлять
-  типы из `src/contracts` в модуле нельзя (см. callgrid-0fi.21, 0fi.45).
+  `brain/voice.ts` `Synth`, `monid/lobby.ts` `LobbyDeps` (mapArgs и extractRows — функциями), `server/server.ts`
+  `ServerOpts`, `server/sessions.ts` `SessionsOpts`, `launcher/launcher.ts` `LauncherOpts`, `openui/host.ts`
+  `HostOptions`, `engine/core.ts` `EngineDeps`. Поставщик реализует их без импорта, совместимость проверяет
+  `tsc` в `main.ts`/`engine.ts`. Переобъявлять типы и списки из `src/contracts` в модуле нельзя. Сейчас это
+  нарушено: тип `Out` и список способностей лежат в трёх модулях (callgrid-0fi.21, отложена).
 
 ## Потоки данных
 
 Сценарий А (SPEC §5.1), по коду:
 
+0. Старт сессии: `POST /api/sessions` (launcher, `ENGINE_MODE=chromium`) или сессия на старте (`manual`) →
+   `server.createSessions().create` → `EngineHost.open`. Движок подключается к WS, `ServerOpts.onConnect`
+   шлёт `server/bootstrap`: `session.init` (JWT operator/view/tool из `JitsiAuth`) и плитку Switchboard.
 1. Человек пишет в чат Jitsi. Бот оператора (engine) шлёт `chat.received` по WS. `server` проверяет его
-   `parseBodyToBrain` и передаёт в `onEvent` сессии (`main.ts` → `brain.createSession`).
+   `parseBodyToBrain` и передаёт в `onEvent` сессии (`Sessions` → `brain.createSession`).
 2. brain: `llm.plan` (Haiku, structured output, `parsePlan`) → `Plan`. На каждый `need` вызывается
-   `monid.lobby.need`: discover → `pickPlan` → `tool.knock` + `tool.status`. Engine заводит бота-инструмент
-   в лобби.
+   `monid.lobby.need`: discover → `pickPlan` → (`$0-only` — только бесплатные) → `tool.knock` + `tool.status`.
+   Engine заводит бота-инструмент в лобби.
 3. Человек жмёт Admit/Deny в Jitsi. Engine шлёт `lobby.admitted`/`lobby.denied` (без `by` — технический
-   сбой входа, ADR-0004). Тогда lobby делает `mapArgs` (llm) → `monid.run` (`maxCost`, cap
-   `SESSION_CAP_USD`) → `extractRows` (llm). При пустом ответе или ошибке — failover на альтернативу. Строки
-   и `ledger` остаются в сессии.
-4. После первого Admit (или через 8 с) brain стримит программу: `generate` = `llm.stream` с промптом
+   сбой входа, ADR-0004). Тогда lobby делает `mapArgs` (llm) → `spend.canSpend`/`hold` → `monid.run`
+   (`maxCost`) → `settle` → `extractRows` (llm). При пустом ответе, ошибке или таймауте — failover на
+   альтернативу. Строки и `ledger` остаются в лобби сессии.
+4. После первого Admit (или через 8 с) brain стримит программу: `generate` = `llm.generateUi` с промптом
    `openui.buildSystemPrompt`. Чанки уходят в `openui.host`: парсер lang-core → runtime → Query по
    `toolProvider` (строки из шага 3) → `tile.upsert`/`tile.remove` (≤ 7 плиток, ключи стабильны).
+   `host.bind(toolId, cap)` даёт хост-плитку → `tool.bind` (бот-инструмент рисует её), нет хоста → `tool.leave`.
 5. Engine рисует плитки на canvas (`tiles`) и выводит каждую ботом в конференцию. Kick, Mute, опросы и
    `human.*` идут обратно событиями (§5.8). Голос FilterToggle — `brain/voice` → `monid/tts` → `speak`.
+   Switchboard: тикер из `host.onTicker`, `mode`/`capUsd`/`spentUsd` из `spend.board()`.
+6. Конец: TTL и `session.end` от brain завершают сессию в `server/sessions.ts` (`dispose`); launcher гасит
+   движок, когда сессии нет.
 
-Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фикстуре, без brain), `--fake-llm --fake-monid`
-(brain на записях `fixtures/`).
+Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фикстуре, без brain), `--fake-llm`,
+`--fake-monid[=empty|slow|timeout]` (записи `fixtures/`; в проде запрещены).
 
-**Не связано на 4ddf921** (поэтому сквозной путь M0 вживую не работает):
-- `session.init` (JWT из `JitsiAuth`) и плитку оператора Switchboard никто не шлёт, а без них движок не
-  впускает ботов. `createSessions` и `createJitsiAuth` из прода не вызываются. Brain поднимается только
-  с `--fake-*`. Задача callgrid-7ab.36.
-- `generate` собран инлайн в `main.ts`, `llm/ui.ts` работает только в тестах (callgrid-0fi.44).
-- Прод-вход движка берёт `joinAsCanvasBot` из `engine/probe/` (callgrid-7ab.23).
+**Известные расхождения на 22a3813** (задачи вехи M1, P2, если не сказано иначе):
+- Switchboard без ledger: `rows: []` и `status: 'ready'` константами, плитку собирают и brain, и
+  `server/bootstrap` (callgrid-0fi.62, kqg.41).
+- ADR-0006 со стороны tiles не сделан: рендереры возвращают `void`, движок перерисовывает все плитки каждый
+  тик (callgrid-0fi.61).
+- Лимиты §5.4 (`limitsFromEnv`, `prompt`, `llmCall`, `ttsAllowed`) в проде не подключены, TTS в `$0-only`
+  платный (callgrid-0fi.63).
+- `deploy/vm/setup.sh` не ставит модуль Prosody `callgrid_lobby_bypass`: на VM оператор не войдёт
+  (callgrid-0fi.66, P1).
+- TTL держат два таймера (`launcher.ts` и `server/sessions.ts`), `SessionDeps.onEnd` не используется
+  (callgrid-0fi.64, P3).
 
 ## Решения
 
@@ -78,16 +91,16 @@ Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фик�
 - ADR-0001: решения — через ADR в `adr/`.
 - ADR-0002: тулчейн TS-профиля — tsc, eslint, dependency-cruiser, vitest, Playwright, jscpd, knip, gitleaks;
   единый гейт — `scripts/verify`.
-- ADR-0003: раскладка `src/modules/<м>/`, контракты в `src/contracts/`, бандлы esbuild в `dist/`. Ключей в
-  бандлах быть не должно, тест — callgrid-0fi.46.
-- ADR-0004 (accepted: S1–S3 вживую, лобби по JWT — модуль Prosody `callgrid_lobby_bypass`): realm-схема ботов (одна страница движка, у каждого бота своё
-  соединение). JWT-роли: operator и view — модераторы, tool стучится в лобби. Технический сбой входа =
-  `lobby.denied` без `by` (brain делает failover). Mute работает через тихий аудиотрек −60 dB, опрос —
-  `createPoll` оператора, `MAX_SESSIONS=4`. Если S3 не подтвердится к 2026-12-20 06:00Z, запасной вариант —
-  «Kick = Deny».
+- ADR-0003: раскладка `src/modules/<м>/`, контракты в `src/contracts/`, бандлы esbuild в `dist/` (`engine.js`,
+  `robot.js`). Ключей в бандлах нет — тест `tests/server/bundle-keys.test.ts`.
+- ADR-0004 (accepted: S1–S3 вживую на локальном стенде, лобби по JWT — модуль Prosody
+  `callgrid_lobby_bypass`; опрос S4 вживую не прогнан, его запасной план в силе): realm-схема ботов
+  (одна страница движка, у каждого бота своё соединение). JWT-роли: operator и view — модераторы, tool
+  стучится в лобби. Технический сбой входа = `lobby.denied` без `by` (brain делает failover). Mute работает
+  через тихий аудиотрек −60 dB, опрос — `createPoll` оператора, `MAX_SESSIONS` ≤ 4 (по умолчанию 2).
 - ADR-0005: runtime-зависимости brain и сервера — lang-core, zod, Anthropic SDK, ws; `DO_NOT_TRACK=1`.
   lib-jitsi-meet, JWT, Monid и HTTP — без пакетов.
 - ADR-0006: `TileRenderer.draw` возвращает `false` для статичного кадра; движок перерисовывает плитку только
-  после upsert или пока идёт анимация (флаг dirty).
+  после upsert или пока идёт анимация (флаг dirty). Сторона engine сделана, tiles — callgrid-0fi.61.
 - ADR-0007: `playwright-core` — runtime-зависимость, импортирует только launcher (EngineHost). Браузер —
   `npx playwright install chromium`.

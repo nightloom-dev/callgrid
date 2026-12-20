@@ -8,7 +8,7 @@
 ## Назначение
 
 Клиент Monid на `fetch` (discover, inspect, run sync/async, баланс). Жизненный цикл инструмента в лобби
-(SPEC §5.3): стук → Admit → run → строки → failover, Deny, Kick, ledger. TTS (§5.9).
+(SPEC §5.3): стук → Admit → run → строки → failover, Deny, Kick, ledger. Spend cap (§5.4). TTS (§5.9).
 
 ## Публичный API
 
@@ -17,7 +17,12 @@
   Помощники: `estimatePrice`, `pickPlan` (первичный, альтернативы, премиум), `knockData` (имя стука).
 - `createLobby(LobbyDeps)` (`lobby.ts`) возвращает `need(cap, args, query) → Row[] | null`, `admit`,
   `deny(toolId, failed?)`, `kick`, `ledger`, `totalUsd()`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
-  (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`.
+  (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`,
+  `zeroOnly?` (`$0-only`: стучатся только бесплатные), `hold?`/`settle?` (spend), `progressMs?`.
+  `ledger` и `totalUsd()` сейчас читают только тесты (Switchboard — callgrid-0fi.62).
+- `createSpend(limits, createDaily())` (`spend.ts`, §5.4): `canSpend`/`hold`/`settle`, `setMuted` (`$0-only`),
+  `board()` — в проде; `prompt()`, `llmCall()`, `ttsAllowed()`, `limitsFromEnv` пока только в тестах
+  (callgrid-0fi.63).
 - `createSynth(monid)` (`tts.ts`): `Synth` для `brain/voice.ts`.
 - `monidFromEnv(argv, env)` (`fake.ts`): `--fake-monid[=empty|slow|timeout]` → `fixtures/monid/` (в проде запрещено; сценарий AC-14 действует на первый run: `empty` — пустой ответ → failover, `slow` — «работающий» run ждёт Kick, `timeout` — таймаут 12 с), иначе `MONID_API_KEY`.
 

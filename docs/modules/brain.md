@@ -16,7 +16,8 @@
 - `createSession(SessionDeps)` (`session.ts`) возвращает `{ onEvent(e: BodyToBrain), dispose() }`.
   `SessionDeps`: `emit`, `plan`, `generate` (стрим программы/патча), `makeLobby` (`need`/`admit`/
   `deny(toolId, failed?)`/`kick`), `makeHost` (runtime openui), `voice?`, `admitWaitMs?` (8 с),
-  `setZeroOnly?` (Mute Switchboard), `humanGoneMs?` (60 с).
+  `setZeroOnly?` (Mute Switchboard), `board?` (`mode`/`capUsd`/`spentUsd` для Switchboard), `humanGoneMs?`
+  (60 с), `maxRequests?` (8), `onEnd?`. `makeHost` даёт и `bind` (→ `tool.bind`, нет хоста → `tool.leave`).
   События: `chat.received` (без `toKey`), `lobby.admitted`/`lobby.denied`, `human.joined`/`human.left`,
   `tile.muted`, `tile.kicked` (инструмент — lobby, Switchboard — реплика и перезаход оператора движком,
   иначе — host), `poll.answered`.
@@ -29,6 +30,8 @@
 
 ## Заметки для воркера
 
-- `session.init` и плитку оператора Switchboard brain пока не шлёт: callgrid-7ab.36.
-- `toolProvider` в `session.ts` держит третью копию списка способностей: callgrid-0fi.21.
-- Один `voice` на процесс (`brainFor`), клипы адресуются `randomUUID`.
+- TTL и конец сессии ведёт `server/sessions.ts`; `onEnd` в проде не передаётся (callgrid-0fi.64).
+- Switchboard: `rows: []` и `status: 'ready'` константами, ledger лобби не виден (callgrid-0fi.62, kqg.41).
+- `maxRequests` — константа, не `MAX_PROMPTS_PER_SESSION` из spend (callgrid-0fi.63).
+- `toolProvider` в `session.ts` держит третью копию списка способностей, `Out` — своя: callgrid-0fi.21.
+- Один `voice` на процесс (`brainFor`, `paid: true`), клипы адресуются `randomUUID`.

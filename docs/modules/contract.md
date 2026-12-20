@@ -12,7 +12,7 @@
 
 ## Публичный API
 
-Всё импортируется из `src/contracts/index.ts`.
+Всё импортируется из `src/contracts/index.ts`; `import type` прямо из файла контракта (engine, tiles) тоже допустим.
 
 - `tiles.ts`: `TileKind` (10 видов + служебная `Tool`), `ToolState`, `TileSpec<K>`, `TileProps` (SPEC §4.1, §7).
 - `protocol.ts`: `BrainToBody`, `BodyToBrain` (дискриминатор `t`, обязательный `ts`), `Parsed<T>`,

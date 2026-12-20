@@ -2,7 +2,7 @@
 
 - Владелец: naezo (см. OWNERS)
 - Пути: src/modules/engine/ tests/engine/ src/engine.ts
-- Связанные ADR: ADR-0004 (proposed)
+- Связанные ADR: ADR-0004 (accepted), ADR-0006 (флаг dirty в `core.ts`)
 
 ## Спайки S1–S2
 
@@ -27,7 +27,7 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 
 ## Спайки S3–S4, живой раннер, S8
 
-Полные протоколы, замеры и списки «не проверено» — `docs/archive/engine-spikes.md`. Итог: S8 — 0,80 ядра и 906 МБ на сессию, MAX_SESSIONS=4 (ADR-0004); S3–S4 вживую не гонялись (нет docker).
+Полные протоколы, замеры и списки «не проверено» — `docs/archive/engine-spikes.md`. Итог: S8 — 0,80 ядра и 906 МБ на сессию, MAX_SESSIONS=4 (ADR-0004). S1–S3 прошли вживую на стенде `.jitsi-dev` (e2e-live AC-1, ADR-0004); опрос S4 — нет.
 
 ## U3b: оператор и tool-боты (callgrid-7ab.12)
 
@@ -52,4 +52,11 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 `tool.bind`: впущенный tool-бот (`ToolBot` в `core.ts`) без нового входа рисует плитку `key` в **цикле кадра** в свою камеру (до плитки — ценник), `rename` = `setDisplayName` по displayName плитки;
 `tool.status` обновляет `state`/`badge` плитки Tool. WS: обрыв → переподключение с паузами 0,25–5 с; события за обрыв буферизуются (≤200); повторный `session.init` ничего не пересоздаёт. `metrics.frameMs` — самый долгий кадр за секунду.
 Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, затем `robot.api.admit/deny/mute/kick(имя-подстрока)`, `knocking()`. Ответ на опрос — в U10.
-Не сделано: бандл `robot.js` (нужна строка `robot: 'src/modules/engine/robot.ts'` в `entryPoints` `scripts/build.mjs` — защищён), `tool.leave`. Не проверено: имена событий/методов lobby/mute/kick у реальной lib-jitsi-meet.
+Бандл `robot.js` собирает `scripts/build.mjs`; `tool.leave` обрабатывает `core.ts`. robot умеет только mute, не unmute (callgrid-kqg.42).
+
+## Живой стенд (M1)
+
+`e2e/live/` (AC-1, AC-7, AC-9, AC-13, AC-14) гоняет движок и robot в Chromium против `.jitsi-dev`: стук, Admit/Deny,
+Mute и Kick проверены на настоящей lib-jitsi-meet; `tool.bind` вживую не проверялся. Списки «не проверено» выше — история M0.
+ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false`; рендереры tiles пока не возвращают его
+(callgrid-0fi.61), поэтому кадр рисуется каждый тик, фолбэк `generic.ts` недостижим.
