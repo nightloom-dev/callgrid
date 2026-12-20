@@ -31,6 +31,7 @@ export function createFakeLlm(o: { pace?: boolean } = {}): LlmProvider {
         const names = /items = \[(.*)\]/.exec(probe[cur]!.text!)?.[1]?.split(', ').map((s) => s.replace(/"/g, '')) ?? ['A', 'B', 'C'];
         yield JSON.stringify({ rows: names.map((n, k) => Object.fromEntries(Object.entries(row).map(([key, v]) =>
           [key, key === 'item' || key === 'name' ? n : key === 'kind' ? KINDS[k % 4]
+            : key === 'currency' ? 'USD'
             : key === 'lat' ? 38.7 + k / 100 : key === 'lng' ? -9.14 + k / 100 // Лиссабон: пины MapView в кадре
             : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
       } else if (schema || user.startsWith('Аргументы:')) { // mapArgs идёт без schema (A-12): не программа UI

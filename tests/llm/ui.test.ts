@@ -73,6 +73,12 @@ describe('extractRows', () => {
     const prose = JSON.stringify({ t: 0, chunk: 'Вот строки:\n```json\n{"rows":[{"item":"a","price":1,"currency":"USD","store":"s","evidence":"e"}]}\n```' });
     expect((await extractRows(replayProvider(prose), 'prices', output)).map((r) => r.item)).toEqual(['a']);
   });
+  it('prices: валюта не USD отбрасывается (регистр и «$» = USD)', async () => {
+    const mk = (item: string, currency: string) => ({ item, price: 1, currency, store: 's', evidence: 'e' });
+    const rows = [mk('a', 'USD'), mk('b', 'usd'), mk('c', '$'), mk('d', 'EUR'), mk('e', 'KRW')];
+    const spy = replayProvider(JSON.stringify({ t: 0, chunk: JSON.stringify({ rows }) }));
+    expect((await extractRows(spy, 'prices', output)).map((r) => r.item)).toEqual(['a', 'b', 'c']);
+  });
   it('args.items: чужой товар отброшен, item из запроса попадает в промпт; sentiment зажат в 0..10', async () => {
     let user = '';
     const rows = [
@@ -112,5 +118,12 @@ describe('mapArgs', () => {
     expect(await mapArgs(reply({ queryParams: { query: ' ' } }), {}, schema)).toBeNull();
     expect(await mapArgs(reply({ queryParams: { query: '<URL или id поста>' } }), {}, schema)).toBeNull();
     expect(await mapArgs(reply({ queryParams: { query: 'Sony XM5' } }), {}, schema)).toEqual({ queryParams: { query: 'Sony XM5' } });
+  });
+  it('gl/hl из схемы: по умолчанию us/en, заданное моделью не трогаем, без gl в схеме не добавляем', async () => {
+    const geo = { queryParams: { type: 'object', properties: { query: {}, gl: {}, hl: {} } } };
+    expect(await mapArgs(reply({ queryParams: { query: 'q' } }), {}, geo)).toEqual({ queryParams: { query: 'q', gl: 'us', hl: 'en' } });
+    expect(await mapArgs(reply({ queryParams: { query: 'q', gl: 'de', hl: '' } }), {}, geo)).toEqual({ queryParams: { query: 'q', gl: 'de', hl: 'en' } });
+    expect(await mapArgs(reply({ body: { query: 'q' } }), {}, { body: { properties: { gl: {} } } })).toEqual({ body: { query: 'q', gl: 'us' } });
+    expect(await mapArgs(reply({ queryParams: { query: 'q' } }), {}, schema)).toEqual({ queryParams: { query: 'q' } });
   });
 });
