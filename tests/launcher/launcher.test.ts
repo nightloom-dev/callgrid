@@ -9,7 +9,7 @@ let srv: Server | undefined;
 let stopLauncher: (() => void) | undefined;
 afterEach(() => { srv?.close(); stopLauncher?.(); vi.useRealTimers(); });
 
-async function setup(o: { max?: number; readyMs?: number; ipPerHour?: number; neverReady?: boolean; trustProxy?: boolean; grace?: number } = {}) {
+async function setup(o: { max?: number; readyMs?: number; ipPerHour?: number; neverReady?: boolean; failFirst?: boolean; trustProxy?: boolean; grace?: number } = {}) {
   const live = new Map<string, SessionHandle>();
   const ends: string[] = [];
   const spawned: string[] = [];
@@ -18,7 +18,7 @@ async function setup(o: { max?: number; readyMs?: number; ipPerHour?: number; ne
   const sessions: Sessions = {
     create() {
       const id = `s${++n}`;
-      const h: SessionHandle = { id, room: `cg-abc${n}`, engineToken: 't', ready: o.neverReady ? new Promise(() => {}) : Promise.resolve() };
+      const h: SessionHandle = { id, room: `cg-abc${n}`, engineToken: 't', ready: o.neverReady || (o.failFirst && n === 1) ? new Promise(() => {}) : Promise.resolve() };
       live.set(id, h);
       return h;
     },
@@ -103,7 +103,7 @@ it('сбой старта не съедает лимит IP: после 502 сл
 });
 
 it('страница различает 429 (лимит, без автоповтора) и 503 (занято, ретрай)', () => {
-  expect(PAGE).toContain('Limit: 3 calls per hour');
+  expect(PAGE).toContain('Limit: too many calls per hour');
   expect(PAGE).toMatch(/status === 429\) \{[^}]*return;/);
   expect(PAGE).toContain('All rooms are busy');
 });
@@ -124,4 +124,12 @@ it('без trustProxy подделка X-Forwarded-For не обходит ли�
   const t = await setup({ max: 9 });
   for (let i = 0; i < 3; i++) expect((await t.post({ 'x-forwarded-for': `9.9.9.${i}` })).status).toBe(200);
   expect((await t.post({ 'x-forwarded-for': '9.9.9.9' })).status).toBe(429);
+});
+
+it('сбой старта не затирает параллельную удачную попытку того же IP', async () => {
+  const t = await setup({ failFirst: true, readyMs: 100, ipPerHour: 2 });
+  const [a, b] = await Promise.all([t.post(), t.post()]);
+  expect([a.status, b.status]).toEqual([502, 200]);
+  expect((await t.post()).status).toBe(200);
+  expect((await t.post()).status).toBe(429);
 });

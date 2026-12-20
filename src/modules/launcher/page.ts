@@ -19,7 +19,7 @@ async function start() {
   const j = r ? await r.json().catch(() => ({})) : {};
   if (r && r.ok) { location.href = j.url; return; }
   if (r && r.status === 429) {
-    msg.textContent = 'Limit: 3 calls per hour from your address, try again in ' + Math.ceil((j.retryAfter || 3600) / 60) + ' min.'; go.disabled = false; return;
+    msg.textContent = 'Limit: too many calls per hour from your address, try again in ' + Math.ceil((j.retryAfter || 3600) / 60) + ' min.'; go.disabled = false; return;
   }
   if (r && r.status === 503) {
     let n = j.retryAfter || 10;
