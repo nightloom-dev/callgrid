@@ -81,6 +81,15 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
+  it('строки списка с null-полем пропускаются: Itinerary без данных places проходит контракт', async () => {
+    const h = mk();
+    stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: @First(q.rows).name}, {time: "14:00", title: "Museum"}])\n');
+    await vi.runAllTimersAsync();
+    for (const u of upserts()) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
+    expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { steps: [{ time: '14:00', title: 'Museum' }] } });
+    h.dispose();
+  });
+
   it('троттлинг: partial-обновления одной плитки ≤ 1 за 100 мс', () => {
     const h = mk();
     h.push('root = Call([a])\n');

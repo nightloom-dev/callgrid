@@ -47,6 +47,11 @@ const EMPTY: { [K in TileKind]: Required<TileProps[K]> } = {
 const isReactive = (v: unknown): v is { __reactive: 'assign'; target: string } =>
   !!v && typeof v === 'object' && (v as { __reactive?: unknown }).__reactive === 'assign';
 
+/** Строка списка с null-полем (нерешённая ссылка — null или undefined, недостриманный элемент) не проходит контракт плитки и роняет весь tile.upsert у движка: пропускаем её. */
+const dropNullRows = (v: unknown): unknown => Array.isArray(v)
+  ? v.filter((r) => r !== null && !(typeof r === 'object' && Object.values(r).some((x) => x == null)))
+  : v;
+
 export function createHost(o: HostOptions) {
   let rt: RendererRuntime;
   let unsub: () => void;
@@ -110,6 +115,7 @@ export function createHost(o: HostOptions) {
         const props: Record<string, unknown> = {};
         for (const [k, v] of Object.entries(el.props)) {
           if (isReactive(v)) { binds[k] = v.target; props[k] = view.store.get(v.target); } else props[k] = v;
+          props[k] = dropNullRows(props[k]);
           if (props[k] === null) delete props[k]; // опущенный аргумент и нерешённая ссылка OpenUI Lang — null, в контракте опциональное — отсутствие
         }
         const schema = o.library.components[el.typeName]?.props as { safeParse?: (v: unknown) => { success: boolean } } | undefined;
