@@ -42,7 +42,7 @@ export async function mapArgs(llm: LlmProvider, args: object, inputSchema: objec
   try {
     const out = await collect(llm, {
       system:
-        'Сопоставь аргументы запроса с входной схемой инструмента. Верни JSON {"body":{…},"queryParams":{…}} только с полями схемы. Строковые поля поиска (query, q, keyword, search и т. п.) заполняй из аргументов: названия товаров, запрос, место. Не копируй плейсхолдеры вида <…> и не оставляй обязательные поля пустыми; чего нет в аргументах — не выдумывай.',
+        'Сопоставь аргументы запроса с входной схемой инструмента. Верни JSON {"body":{…},"queryParams":{…}} только с полями схемы. Строковые поля поиска (query, q, keyword, search и т. п.) заполняй из аргументов: названия товаров, запрос, место. Названия мест и городов в полях ввода (place, city, location, near, q и т. п.) пиши по-английски латиницей (Lisbon, не «Лиссабон»). Не копируй плейсхолдеры вида <…> и не оставляй обязательные поля пустыми; чего нет в аргументах — не выдумывай.',
       user: `Аргументы: ${JSON.stringify(args)}\nСхема входа: ${JSON.stringify(inputSchema)}`,
     });
     if (out === null || typeof out !== 'object' || Array.isArray(out)) return null;
@@ -80,23 +80,26 @@ function requiredFilled(out: Record<string, unknown>, inputSchema: object): bool
   return true;
 }
 
-/** Сырой output → строки способности; `args.items` — канонические имена: `item` строки ровно одно из них, прочие строки отбрасываются. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
+/** Сырой output → строки способности; `args.items` — канонические имена: `item` строки ровно одно из них; `args.kinds` (places) — то же для `kind`; прочие строки отбрасываются. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
 export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown, args?: object): Promise<Row[]> {
   const list = (args as { items?: unknown } | undefined)?.items;
   const items = 'item' in ROW[cap] && Array.isArray(list) && list.length ? (list as string[]) : null;
+  const kl = (args as { kinds?: unknown } | undefined)?.kinds;
+  const kinds = cap === 'places' && Array.isArray(kl) && kl.length ? (kl as string[]) : null;
   const raw = (typeof output === 'string' ? output : JSON.stringify(output) ?? '').slice(0, MAX_OUTPUT);
   if (!raw) return [];
   // сбой LLM или невалидный JSON бросает: lobby ставит failed и идёт на failover; [] — только «данных нет»
   const out = (await collect(llm, {
     system:
       'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
-    user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}Ответ:\n${raw}`,
+    user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}${kinds ? `Поле kind — ровно одно из: ${JSON.stringify(kinds)}; строки, не подходящие ни под один вид, не включай.\n` : ''}Ответ:\n${raw}`,
     schema: rowsSchema(cap),
   })) as { rows?: Row[] };
   let rows = Array.isArray(out.rows) ? out.rows : [];
   if ('evidence' in ROW[cap]) rows = rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim());
   if (cap === 'prices') rows = rows.filter((r) => r.currency == null || ['usd', '$'].includes(String(r.currency).trim().toLowerCase()));
   if (items) rows = rows.filter((r) => items.includes(r.item as string));
+  if (kinds) rows = rows.filter((r) => kinds.includes(r.kind as string));
   if (cap === 'opinions') rows = rows.map((r) => (typeof r.sentiment === 'number' ? { ...r, sentiment: Math.min(10, Math.max(0, r.sentiment)) } : r));
   return rows;
 }

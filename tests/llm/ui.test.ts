@@ -97,9 +97,29 @@ describe('extractRows', () => {
     await expect(extractRows(down, 'prices', output)).rejects.toThrow('529');
     expect(await extractRows(replayProvider('{"t":0,"chunk":"{}"}'), 'prices', null)).toEqual([]);
   });
+
+  it('args.kinds (places): kind вне списка отброшен, список в промпте; без kinds — как есть', async () => {
+    let user = '';
+    const rows = [
+      { name: 'A', kind: 'food', lat: 1, lng: 2, rating: 4, price: 1, evidence: 'e' },
+      { name: 'B', kind: 'museums', lat: 1, lng: 2, rating: 4, price: 1, evidence: 'e' },
+      { name: 'C', kind: 'restaurant/beer museum', lat: 1, lng: 2, rating: 4, price: 1, evidence: 'e' },
+    ];
+    const spy: LlmProvider = { stream: (r) => ((user = r.user), replayProvider(JSON.stringify({ t: 0, chunk: JSON.stringify({ rows }) })).stream(r)) };
+    const out = await extractRows(spy, 'places', output, { kinds: ['food', 'museums'] });
+    expect(user).toContain('["food","museums"]');
+    expect(out.map((r) => r.kind)).toEqual(['food', 'museums']);
+    expect((await extractRows(spy, 'places', output)).map((r) => r.name)).toEqual(['A', 'B', 'C']);
+  });
 });
 
 describe('mapArgs', () => {
+  it('промпт: места по-английски латиницей', async () => {
+    let system = '';
+    const spy: LlmProvider = { stream: (r) => ((system = r.system), replayProvider('{"t":0,"chunk":"{}"}').stream(r)) };
+    await mapArgs(spy, { place: 'Лиссабон' }, {});
+    expect(system).toContain('латиницей (Lisbon, не «Лиссабон»)');
+  });
   it('JSON-объект → вход; невалид → null', async () => {
     const ok = replayProvider('{"t":0,"chunk":"{\\"queryParams\\":{\\"query\\":\\"Sony XM5\\"}}"}');
     expect(await mapArgs(ok, { items: ['Sony XM5'] }, {})).toEqual({ queryParams: { query: 'Sony XM5' } });
