@@ -73,6 +73,7 @@ export function createLobby(d: LobbyDeps) {
     const est = k.priceUsd;
     const t0 = Date.now();
     if (!d.canSpend(est) || est > d.perRunMaxUsd) {
+      console.error(`tool ${k.c.provider}${k.c.endpoint}: blocked by cap (est $${est})`);
       leave(a, 'blocked', 0, 0, 0, 'blocked by cap');
       return failover(a);
     }
@@ -95,9 +96,11 @@ export function createLobby(d: LobbyDeps) {
           o = await d.monid.run({ provider: k.c.provider, endpoint: k.c.endpoint, input,
             maxCost: est * 1.2, idempotencyKey: key, signal: a.ac!.signal });
         }
+        if (o && o.state !== 'ok') console.error(`tool ${k.c.provider}${k.c.endpoint}: run ${o.state} ${o.ms}ms`, o.error ?? "");
         if (o?.state === 'ok') rows = await d.extractRows(need.cap, o.output, args, need.userQuery);
-      } catch {
+      } catch (e) {
         failed = true;
+        console.error(`tool ${k.c.provider}${k.c.endpoint} failed (${o ? `run ${o.state} ${o.ms}ms` : 'before run'}):`, String(e).slice(0, 300)); // причина сбоя — в docker logs
       } finally {
         d.settle?.(est, o?.costUsd ?? 0);
       }
