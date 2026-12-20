@@ -43,7 +43,6 @@ test('AC-10: А → Б в одной комнате — старые плитк�
   await robot.waitForTimeout(1_000);
   const b = wire.slice(from);
 
-  // days (Itinerary) в комнату не входит — см. test.fixme ниже
   // старые плитки ушли с прощанием: tile.remove reason=program + farewell, бот вышел; новые вошли
   const removed = b.filter((m) => m.t === 'tile.remove');
   console.log('Б: tile.remove', removed.map((m) => [m.key, m.reason, m.farewell]));
@@ -55,7 +54,7 @@ test('AC-10: А → Б в одной комнате — старые плитк�
   }
   const keysB = new Set(upserts(b).map((m) => m.tile.key as string));
   console.log('Б: плитки', [...keysB]);
-  for (const k of [...keysB].filter((x) => x !== 'days')) expect(b.some((m) => m.t === 'bot.joined' && m.key === k), `плитка ${k} вошла`).toBe(true);
+  for (const k of keysB) expect(b.some((m) => m.t === 'bot.joined' && m.key === k), `плитка ${k} вошла`).toBe(true);
   expect(removed.every((m) => m.ts <= upserts(b)[0]!.ts), 'уход А раньше первых плиток Б').toBe(true);
   const names = (await members(robot)).map((m) => m.name);
   expect(names.filter((n) => /AirPods|Sony|Bose/.test(n)), 'в комнате нет карточек А').toEqual([]);
@@ -84,6 +83,3 @@ test('AC-10: А → Б в одной комнате — старые плитк�
   expect(JSON.parse(pinsOf()).length, 'пины после ответа не пусты').toBeGreaterThan(0);
   expect(pinsOf(), 'пины изменились').not.toBe(before);
 });
-
-// Itinerary «days» приходит tile.upsert, но бот в комнату не входит (нет bot.joined, нет участника «План по дням») — на кадре маршрута нет.
-test.fixme('AC-10: плитка Itinerary «days» входит в комнату (bot.joined, участник «План по дням»)', () => {});
