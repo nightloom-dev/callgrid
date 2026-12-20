@@ -32,6 +32,10 @@ case ${1:-up} in
     # каталоги томов — от текущего пользователя: созданные демоном (root) prosody (uid 1000) писать не может
     grep -oE '\$\{CONFIG\}[^:]+' "$DIR/docker-compose.yml" | sed "s#\${CONFIG}#$DIR/config#" | xargs mkdir -p
     cp "$ROOT"/deploy/jitsi/prosody-plugins-custom/*.lua "$DIR/config/prosody/prosody-plugins-custom/"
+    # настройки web (плитки, водяной знак, websocket по http): файлы перезаписываются целиком — повтор не дублирует строки
+    mkdir -p "$DIR/config/web"
+    cat "$ROOT/deploy/jitsi/web/custom-config.js" "$ROOT/deploy/jitsi/web/custom-config.dev.js" >"$DIR/config/web/custom-config.js"
+    cp "$ROOT/deploy/jitsi/web/custom-interface_config.js" "$DIR/config/web/"
     (cd "$DIR" && docker compose up -d)
     echo "Jitsi: http://localhost:8000/<room>?jwt=<jwt>. Секрет: JWT_APP_SECRET в $ENVF"
     ;;
