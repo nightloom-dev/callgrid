@@ -51,7 +51,7 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
   await expect.poll(async () => (await knocking(robot)).length, { timeout: 30_000, message: 'инструменты Лиссабона не постучались' }).toBeGreaterThan(0);
   await robot.waitForTimeout(2_000);
   for (const n of await knocking(robot)) await act(robot, 'admit', n);
-  await expect.poll(async () => { const n = await names(); return n.includes('Бюджет') && noTools(n) && wire.some((m) => m.t === 'poll.open'); },
+  await expect.poll(async () => { const n = await names(); return n.includes('Budget') && noTools(n) && wire.some((m) => m.t === 'poll.open'); },
     { timeout: 60_000, message: 'UI Лиссабона или Poll не появились' }).toBe(true);
   await robot.waitForTimeout(4_000);
   const calls2 = live.llmCalls();
@@ -59,7 +59,7 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
   async function step2() {
     const from = wire.length;
     // ответ — нативным опросом Jitsi (kqg.46); чат (R-10) остаётся запасным путём продукта
-    const native = await robot.evaluate(() => (window as any).robot.api.answer('culture').then(() => true, () => false)); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const native = await robot.evaluate(() => (window as any).robot.api.answer('museums').then(() => true, () => false)); // eslint-disable-line @typescript-eslint/no-explicit-any
     expect(native, 'poll: нативный опрос Jitsi дошёл до robot').toBe(true);
     await expect.poll(() => wire.slice(from).some((m) => m.t === 'poll.answered'), { timeout: 10_000 }).toBe(true);
     await robot.waitForTimeout(2_500);

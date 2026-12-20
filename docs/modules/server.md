@@ -21,11 +21,12 @@ HTTP-статика движка и шрифтов, WS-хаб «одно сое�
 - `run(argv, brain?)` (`cli.ts`): `PORT`, `JOURNAL_PATH` (по умолчанию `logs/events.jsonl`),
   `--replay <сценарий>` (при `NODE_ENV=production` — ошибка). `brain(hub)` возвращает `auth`/`onEvent`/`onConnect`/`audio`/`handle` и `onStart(hub)`,
   связывание — в `src/main.ts`.
-- `createSessions(SessionsOpts)` (`sessions.ts`): порт `Sessions` (`create`/`get`/`end`) плюс `auth` и
-  `onEvent` для `ServerOpts`. Лимит `max`, TTL `ttlMs`, `session.end` от brain завершает сессию,
-  `end` вызывает `brain.dispose`.
+- `createSessions(SessionsOpts)` (`sessions.ts`): порт `Sessions` (`create`/`get`/`end`) плюс `auth`,
+  `onEvent` и `connect(id)` для `ServerOpts`. Лимит `max`, TTL `ttlMs` (единственный таймер TTL, 0fi.64),
+  `session.end` от brain завершает сессию, `end` вызывает `brain.dispose`. `connect` зовёт `brain.connected?.()`.
 - `bootstrap(handle, auth, {domain, jitsiUrl})` (`bootstrap.ts`): первое сообщение движку на `onConnect` —
-  `session.init` (JWT operator/view/tool, `libUrl`). Плитку Switchboard шлёт brain на `engine.ready`.
+  `session.init` (JWT operator/view/tool, `libUrl`). Следом `main.ts` зовёт `sessions.connect`, и brain шлёт
+  плитку Switchboard (kqg.59). `engine.ready` движок шлёт, когда вошёл её бот-оператор.
 
 ## Зависит от
 

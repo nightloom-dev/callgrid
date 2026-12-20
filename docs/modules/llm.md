@@ -12,15 +12,20 @@
 
 ## Публичный API
 
-- `LlmProvider.stream({system, user, model?, schema?, maxTokens?})` возвращает чанки текста (`provider.ts`).
+- `LlmProvider.stream({system, user, model?, schema?, maxTokens?, onUsage?})` возвращает чанки текста (`provider.ts`).
   `anthropicProvider(key)`: `LLM_MODEL_FAST` (по умолчанию Haiku 5.5), кеш системного промпта, `schema` →
-  structured output. `replayProvider(jsonl)`/`replayFile` и `recordStream` нужны для фикстур.
+  structured output; по концу стрима зовёт `onUsage(input + output)` из `finalMessage().usage` (счётчик токенов
+  Switchboard, kqg.56). `replayProvider(jsonl)`/`replayFile` и `recordStream` нужны для фикстур.
 - `llmFromEnv(argv, env)` (`fake.ts`): `--fake-llm` → записи `fixtures/llm/` (в проде запрещено), иначе
-  `ANTHROPIC_API_KEY`.
+  `ANTHROPIC_API_KEY`. Сценарий Б (probe[2]) идёт по записи на текущем промпте (`scenario-b-plan-2.jsonl`,
+  `scenario-b-ui-2.jsonl`), строки мест — с `kind` из вариантов опроса и координатами Лиссабона (hzf.18).
+- `LLM_MODEL_FAST`, `LLM_MODEL_UI` (запасной план R-17) модуль читает из env сам; в `.env.example` их нет.
 - `plan(llm, query, tileNames)` (`planner.ts`): один вызов со structured output, при невалидном ответе один
   повтор, результат — `Plan | null`.
 - `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output, args?)` (`extract.ts`, A-12): mapArgs работает
-  без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`.
+  без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`. `collect` берёт JSON
+  от первой `{` до последней `}`: проза вокруг не ломает ответ (hzf.19); не разобрали — mapArgs → `null`,
+  extractRows бросает (лобби уходит в failover).
 - `warmPlanner(llm)` (`planner.ts`): прогрев соединения и схемы structured output на старте (не с `--fake-llm`).
 - `generateUi(llm, UiRequest, maxTokens?)`/`uiPrompt` (`ui.ts`): стрим программы или патча; системный промпт
   приходит строкой от openui через `main.ts`.
