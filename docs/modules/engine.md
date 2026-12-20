@@ -62,5 +62,5 @@ Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, 
 `wire` — kqg.42, approved), пауза → статус AC-20, Itinerary AC-10 (hzf.14). Списки «не проверено» выше — история M0.
 Хост-плитка: `newEntry` заводит view-бота на любую плитку role≠tool, привязанный tool-бот рисует ту же плитку —
 два участника на ключ; аллокатора «транзитных ≤ 1» (AC-21) нет: callgrid-kqg.55.
-ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false` (tiles — с 0fi.61); фолбэк `generic.ts`
-недостижим: все 11 видов в `tileRenderers` (callgrid-kqg.53).
+ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false` (tiles — с 0fi.61). Фолбэка `generic.ts` нет:
+без рендерера плитка не рисуется (callgrid-kqg.53).

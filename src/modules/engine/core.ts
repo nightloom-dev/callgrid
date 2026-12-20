@@ -4,7 +4,6 @@ import { parseBrainToBody } from '../../contracts/index.ts';
 import type { BodyToBrain, BrainToBody } from '../../contracts/index.ts';
 import type { TileRenderer } from '../../contracts/ports.ts';
 import type { TileSpec } from '../../contracts/tiles.ts';
-import { drawGeneric } from './generic.ts';
 import type { Voice } from './audio.ts';
 
 type Init = Extract<BrainToBody, { t: 'session.init' }>;
@@ -348,15 +347,15 @@ export function startEngine(d: EngineDeps): () => void {
       e.talking = talk;
       const spec = e.spec.kind === 'FilterToggle' && talk ? { ...e.spec, props: { ...e.spec.props, speaking: true } } as TileSpec : e.spec;
       const r = d.renderers[spec.kind] as TileRenderer | undefined;
-      // void (drawGeneric, старые рендереры) = анимация идёт; false — статика до следующего upsert
-      e.dirty = r ? r.draw(e.ctx, spec, now) !== false : (drawGeneric(e.ctx, spec), true);
+      // void = анимация идёт; false — статика до следующего upsert; нет рендерера — рисовать нечего
+      e.dirty = r ? r.draw(e.ctx, spec, now) !== false : false;
       drawn++;
     }
     // камеры tool-ботов — каждый тик: статичный canvas captureStream кадров не даёт
     for (const t of tools.values()) {
       const spec = entries.get(t.key)?.spec;
       const r = spec && d.renderers[spec.kind] as TileRenderer | undefined;
-      if (spec && r) r.draw(t.ctx, spec, now); else if (spec) drawGeneric(t.ctx, spec); else drawPrice(t.ctx, t.name);
+      if (spec && r) r.draw(t.ctx, spec, now); else if (!spec) drawPrice(t.ctx, t.name);
       if (t.badge) drawBadge(t.ctx, t.badge);
     }
     if (drawn) { frameMs = Math.max(frameMs, performance.now() - t0); frames++; }

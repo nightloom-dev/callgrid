@@ -12,7 +12,6 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { parseReplay, startServer } from '../../src/modules/server/server.ts';
 import type { Hub } from '../../src/modules/server/server.ts';
 import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
-import { headline } from '../../src/modules/engine/generic.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'cg-engine-'));
 const root = new URL('../../', import.meta.url).pathname;
@@ -60,7 +59,7 @@ beforeAll(async () => {
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1',
-        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — drawGeneric
+        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — только Tool
         renderers: location.search.includes('static') ? new Proxy({}, { get: () => ({ draw: (c) => { if (c.canvas.isConnected) window.draws++; return false; } }) })
           : { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
         container: document.body.appendChild(document.createElement('main')),
@@ -83,10 +82,6 @@ beforeAll(async () => {
 afterAll(async () => { await hub?.close(); await realHub?.close(); await browser?.close(); });
 
 const logOf = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { log: string[] }).log);
-
-it('headline: до 3 чисел, у массива — последнее значение', () => {
-  expect(headline({ title: 'x', values: [1, 2.5], total: 7, value: '$251', center: '9' })).toEqual([['values', '2.50'], ['total', '7'], ['value', '$251']]);
-});
 
 it('боты входят по tile.upsert, уходят по remove, kick одного не трогает остальных', async (ctx) => {
   if (!browser) return ctx.skip();
