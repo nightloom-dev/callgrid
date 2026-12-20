@@ -91,7 +91,7 @@ export async function extractRows(llm: LlmProvider, cap: Capability, output: unk
   // сбой LLM или невалидный JSON бросает: lobby ставит failed и идёт на failover; [] — только «данных нет»
   const out = (await collect(llm, {
     system:
-      'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
+      'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Текстовые поля (evidence, topComplaint и др.) — на языке текста ответа, без перевода. Нет данных — пустой rows.',
     user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}${kinds ? `Поле kind — ровно одно из: ${JSON.stringify(kinds)}; строки, не подходящие ни под один вид, не включай.\n` : ''}Ответ:\n${raw}`,
     schema: rowsSchema(cap),
   })) as { rows?: Row[] };
