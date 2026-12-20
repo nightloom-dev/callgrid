@@ -263,6 +263,13 @@ export function startEngine(d: EngineDeps): () => void {
     if (!t) return;
     t.key = m.key; t.bound = true;
     rename(t);
+    // участник ключа один (R-13): view-бот хост-плитки уступает место привязанному инструменту
+    const e = entries.get(m.key);
+    const view = e?.bot;
+    if (e && view) {
+      e.bot = undefined; e.voice = undefined;
+      void view.then(async (bot) => { if (!bot) return; await bot.leave(); send({ t: 'bot.left', key: m.key, participantId: bot.participantId }); }).catch(() => undefined);
+    }
   }
 
   // имя участника = displayName плитки, к которой привязан бот; плитка может прийти позже bind

@@ -302,6 +302,23 @@ it('повторный tool.knock, пока стук идёт, не даёт в�
   await page.close(); await h.close();
 }, 20_000);
 
+it('tool.bind к ключу с view-ботом: view-бот уходит, участник ключа один (R-13)', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const evs: BodyToBrain[] = [];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
+  h.send('s1', { ...toolTile('running'), tile: { ...(toolTile('running') as { tile: object }).tile, key: 'host1', role: 'view', displayName: 'Host One' } } as BrainToBody);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join host1'));
+  h.send('s1', { t: 'tool.knock', ts: 1, toolId: 't1', capability: 'c', displayName: 'T1 · $0.0010', priceUsd: 0.001, p50Ms: 1 });
+  await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.admitted')).toBe(true));
+  h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'host1' });
+  await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave host1']));
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ key: 'host1' }]));
+  await page.close(); await h.close();
+}, 20_000);
+
 it('tile.remove привязанной плитки и tool.leave выводят tool-бота; metrics несёт frameMs', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
