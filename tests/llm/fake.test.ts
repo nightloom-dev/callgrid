@@ -25,4 +25,17 @@ describe('--fake-llm', () => {
     await vi.advanceTimersByTimeAsync(probe.ttft_ms);
     expect(first).toBe(probe.text.slice(0, 40));
   });
+
+  it('сценарий Б: программа и план — записи текущего промпта (@Each со строкой), строки places с kind из Poll', async () => {
+    const llm = createFakeLlm();
+    const user = 'План на 3 дня в Лиссабоне';
+    const plan = JSON.parse(await all(llm.stream({ system: '', user, schema: { properties: { mode: {} } } } as never)));
+    expect(plan.needs.map((n: { capability: string }) => n.capability)).toContain('prices');
+    const ui = await all(llm.stream({ system: '', user } as never));
+    expect(ui).toContain('@Each(pool, "p",');
+    expect(ui).not.toMatch(/=>/);
+    const schema = { properties: { rows: { items: { properties: { name: { type: 'string' }, kind: { type: 'string' }, lat: { type: 'number' } } } } } };
+    const { rows } = JSON.parse(await all(llm.stream({ system: '', user: 'places', schema } as never)));
+    expect(rows.map((r: { kind: string }) => r.kind)).toEqual(['food', 'museums', 'nightlife']);
+  });
 });

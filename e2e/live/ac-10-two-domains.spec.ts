@@ -1,5 +1,5 @@
 // AC-10 (ACCEPTANCE.md), P0 — два домена в одной сессии на записях --fake-llm/--fake-monid: сценарий А (QUERY, probe[0]),
-// затем Б («План на 3 дня в Лиссабоне», probe[2]). Старые плитки уходят с прощанием (tile.remove farewell), новые входят,
+// затем Б («План на 3 дня в Лиссабоне», scenario-b-*-2 (текущий промпт; probe — старый)). Старые плитки уходят с прощанием (tile.remove farewell), новые входят,
 // наборы видов (TileSpec.kind) различаются ≥ 3 видами; ответ на Poll перестраивает MapView и Itinerary. «Ручная» часть — не здесь.
 import { expect, test } from '@playwright/test';
 import { act, ask, knocking, members, stand, streamEnd, type Wire } from './stand.ts';
@@ -71,19 +71,19 @@ test('AC-10: А → Б в одной комнате — старые плитк�
   // Poll перестраивает карту и маршрут
   await expect.poll(() => b.some((m) => m.t === 'poll.open'), { timeout: 10_000, message: 'опрос не открыт' }).toBe(true);
   const last = (key: string) => upserts(wire).filter((m) => m.tile.key === key).at(-1)!.tile.props;
-  const before = JSON.stringify(last('map'));
+  const pinsOf = () => JSON.stringify((last('map') as { pins?: unknown[] }).pins ?? []);
+  const before = pinsOf();
+  expect(JSON.parse(before).length, 'пины карты до ответа не пусты').toBeGreaterThan(0);
   const at = wire.length;
   // Jitsi-опрос (createPoll бота) на стенде может не дойти до robot — тогда ответ текстом чата (запасной план core.ts, SPEC §6.2)
-  await act(robot, 'answer', 'culture').catch(() => act(robot, 'say', 'culture'));
+  await act(robot, 'answer', 'museums').catch(() => act(robot, 'say', 'museums'));
   await expect.poll(() => wire.slice(at).some((m) => m.t === 'tile.upsert' && m.tile.key === 'map'), { timeout: 15_000, message: 'карта не перестроена' }).toBe(true);
   await robot.waitForTimeout(1_000);
-  console.log('карта до:', before, '| после:', JSON.stringify(last('map')));
-  expect(JSON.parse(JSON.stringify(last('map'))).title, 'карта перестроена под ответ опроса').toBe('Лиссабон: culture');
+  console.log('пины до:', before, '| после:', pinsOf());
+  expect((last('map') as { title: string }).title, 'карта перестроена под ответ опроса').toBe('Lisbon museums');
+  expect(JSON.parse(pinsOf()).length, 'пины после ответа не пусты').toBeGreaterThan(0);
+  expect(pinsOf(), 'пины изменились').not.toBe(before);
 });
-
-// Данные places в фейке Monid: нет run-фикстуры litescrape/apple-maps/places (и других places-эндпоинтов) → Query пуст,
-// pins карты = [], шаги Itinerary без названий; ответ Poll не меняет ни пины, ни шаги.
-test.fixme('AC-10: ответ Poll меняет пины MapView и шаги Itinerary (данные places)', () => {});
 
 // Itinerary «days» приходит tile.upsert, но бот в комнату не входит (нет bot.joined, нет участника «План по дням») — на кадре маршрута нет.
 test.fixme('AC-10: плитка Itinerary «days» входит в комнату (bot.joined, участник «План по дням»)', () => {});
