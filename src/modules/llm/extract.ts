@@ -9,7 +9,7 @@ const num = { type: 'number' };
 // поля строк — SPEC §5.5; `evidence` обязательна там, где она есть в схеме (R-28)
 const ROW: Record<Capability, Record<string, object>> = {
   prices: { item: str, price: num, currency: str, store: str, evidence: str },
-  opinions: { item: str, sentiment: num, mentions: num, topComplaint: str, evidence: str },
+  opinions: { item: str, sentiment: { type: 'number', description: 'шкала 0..10 (0 — ругают, 10 — хвалят)' }, mentions: num, topComplaint: str, evidence: str },
   weather: { day: str, tMax: num, tMin: num, summary: str, evidence: str },
   places: { name: str, kind: str, lat: num, lng: num, rating: num, price: num, evidence: str },
   search: { title: str, snippet: str, url: str },
@@ -51,17 +51,22 @@ export async function mapArgs(llm: LlmProvider, args: object, inputSchema: objec
   }
 }
 
-/** Сырой output → строки способности. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
-export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown): Promise<Row[]> {
+/** Сырой output → строки способности; `args.items` — канонические имена: `item` строки ровно одно из них, прочие строки отбрасываются. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
+export async function extractRows(llm: LlmProvider, cap: Capability, output: unknown, args?: object): Promise<Row[]> {
+  const list = (args as { items?: unknown } | undefined)?.items;
+  const items = 'item' in ROW[cap] && Array.isArray(list) && list.length ? (list as string[]) : null;
   const raw = (typeof output === 'string' ? output : JSON.stringify(output) ?? '').slice(0, MAX_OUTPUT);
   if (!raw) return [];
   // сбой LLM или невалидный JSON бросает: lobby ставит failed и идёт на failover; [] — только «данных нет»
   const out = (await collect(llm, {
     system:
       'Извлеки из ответа инструмента строки способности по схеме. Только то, что есть в тексте; evidence — короткая цитата-источник строки. Нет данных — пустой rows.',
-    user: `Способность: ${cap}\nОтвет:\n${raw}`,
+    user: `Способность: ${cap}\n${items ? `Поле item — ровно одно из: ${JSON.stringify(items)}; строки про другие товары не включай.\n` : ''}Ответ:\n${raw}`,
     schema: rowsSchema(cap),
   })) as { rows?: Row[] };
-  const rows = Array.isArray(out.rows) ? out.rows : [];
-  return 'evidence' in ROW[cap] ? rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim()) : rows;
+  let rows = Array.isArray(out.rows) ? out.rows : [];
+  if ('evidence' in ROW[cap]) rows = rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim());
+  if (items) rows = rows.filter((r) => items.includes(r.item as string));
+  if (cap === 'opinions') rows = rows.map((r) => (typeof r.sentiment === 'number' ? { ...r, sentiment: Math.min(10, Math.max(0, r.sentiment)) } : r));
+  return rows;
 }

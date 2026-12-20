@@ -73,6 +73,18 @@ describe('extractRows', () => {
     const prose = JSON.stringify({ t: 0, chunk: 'Вот строки:\n```json\n{"rows":[{"item":"a","price":1,"currency":"USD","store":"s","evidence":"e"}]}\n```' });
     expect((await extractRows(replayProvider(prose), 'prices', output)).map((r) => r.item)).toEqual(['a']);
   });
+  it('args.items: чужой товар отброшен, item из запроса попадает в промпт; sentiment зажат в 0..10', async () => {
+    let user = '';
+    const rows = [
+      { item: 'AirPods Max', sentiment: 0.6, mentions: 1, topComplaint: '', evidence: 'e' },
+      { item: 'AirPods Max', sentiment: 42, mentions: 1, topComplaint: '', evidence: 'e' },
+      { item: 'Чехол', sentiment: 5, mentions: 1, topComplaint: '', evidence: 'e' },
+    ];
+    const spy: LlmProvider = { stream: (r) => ((user = r.user), replayProvider(JSON.stringify({ t: 0, chunk: JSON.stringify({ rows }) })).stream(r)) };
+    const out = await extractRows(spy, 'opinions', output, { items: ['AirPods Max'] });
+    expect(user).toContain('["AirPods Max"]');
+    expect(out.map((r) => [r.item, r.sentiment])).toEqual([['AirPods Max', 0.6], ['AirPods Max', 10]]);
+  });
   it('сбой LLM или мусор бросает (lobby → failover); пустой output → []', async () => {
     await expect(extractRows(replayProvider('{"t":0,"chunk":"не json"}'), 'prices', output)).rejects.toThrow();
     const down: LlmProvider = { stream: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error('529')) }) }) };

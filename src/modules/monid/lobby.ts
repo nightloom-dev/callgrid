@@ -12,7 +12,7 @@ export interface LobbyDeps {
   /** маппинг args на схему входа (llm/extract.ts); null — не вышло */
   mapArgs(args: object, inputSchema: object): Promise<object | null>;
   /** сырой output → строки с evidence (llm/extract.ts) */
-  extractRows(cap: Capability, output: unknown): Promise<Row[]>;
+  extractRows(cap: Capability, output: unknown, args?: object): Promise<Row[]>;
   emit(m: Out): void;
   /** spend cap §5.4: можно ли тратить estimate сейчас */
   canSpend(estimateUsd: number): boolean;
@@ -90,7 +90,7 @@ export function createLobby(d: LobbyDeps) {
       }
       let rows: Row[] = [];
       if (o?.state === 'ok') {
-        rows = await d.extractRows(need.cap, o.output);
+        rows = await d.extractRows(need.cap, o.output, need.args);
       }
       clearInterval(tick);
       const cost = o?.costUsd ?? 0, ms = o?.ms ?? 0;
