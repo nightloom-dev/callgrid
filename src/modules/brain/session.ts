@@ -91,6 +91,7 @@ export function createSession(d: SessionDeps) {
       displayName: 'Monid Switchboard', role: 'operator',
       props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [...rows.values()], ticker, llmTokensLastAction: 0, status } } });
   };
+  let ttsRows = 0;
   const trackTool = (m: Out) => {
     if (m.t === 'tool.knock') rows.set(m.toolId, { tool: m.displayName.split(' · ')[0]!, capability: m.capability, state: 'knocking', priceUsd: m.priceUsd });
     else if (m.t === 'tool.status') {
@@ -174,6 +175,12 @@ export function createSession(d: SessionDeps) {
   return {
     get state() { return state; },
     end,
+    /** TTS — отдельная строка ledger без стука (§5.9, R-14): цену сообщает голос (onCost). */
+    ledger(label: string, costUsd: number): void {
+      if (dead || ended()) return;
+      rows.set(`tts:${++ttsRows}`, { tool: label, capability: 'tts', state: 'done', priceUsd: costUsd, costUsd });
+      board();
+    },
     /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
     dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
     /** События Body → Brain (§5.8). */

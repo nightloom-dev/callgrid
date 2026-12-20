@@ -71,3 +71,29 @@ it('Mute Switchboard → $0-only: реплика FilterToggle без TTS и бе
   expect(b.log.some((m) => m.t === 'speak')).toBe(false);
   expect(b.tts.mock.calls.some(([r]) => r.provider === 'stepfun')).toBe(false);
 });
+
+const ttsRows = (log: BrainToBody[]) => {
+  const sb = log.filter((m) => m.t === 'tile.upsert' && m.tile.key === 'switchboard').at(-1);
+  return ((sb as { tile: { props: { rows: { capability: string; costUsd?: number }[] } } }).tile.props.rows).filter((r) => r.capability === 'tts');
+};
+const admitAll = async (b: ReturnType<typeof body>) => {
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  for (const k of b.log.filter((m) => m.t === 'tool.knock')) void b.send({ t: 'lobby.admitted', toolId: (k as { toolId: string }).toolId });
+  await vi.advanceTimersByTimeAsync(2000);
+};
+
+it('paid: TTS — отдельная строка ledger на Switchboard с costUsd', async () => {
+  const b = body({});
+  await admitAll(b);
+  const rows = ttsRows(b.log);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.costUsd).toBeGreaterThan(0);
+});
+
+it('$0-only: строки TTS в ledger нет', async () => {
+  const b = body({});
+  await b.send({ t: 'tile.muted', key: 'switchboard', muted: true });
+  await admitAll(b);
+  expect(ttsRows(b.log)).toEqual([]);
+});

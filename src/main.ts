@@ -29,9 +29,9 @@ export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv 
   const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
     const spend = createSpend(limits, daily);
     const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Не получилось» / сбой запроса в лобби
-    const v = createVoice({ synth, paid: true, onCost: (c) => spend.settle(0, c.costUsd) });
+    const v = createVoice({ synth, paid: true, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
     voices.push(v);
-    return createSession({
+    const session = createSession({
     emit,
     // $0-only: реплика субтитром, TTS не зовём (AC-15)
     voice: { speak: async (key, text) => (spend.ttsAllowed() ? v.speak(key, text) : { type: 'subtitle', key, text } as const) },
@@ -54,6 +54,7 @@ export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv 
     }),
     makeHost: (o) => createHost({ library, ...o }),
     });
+    return session;
   };
   return { create, limits, audio: (id: string) => voices.reduce<ReturnType<ReturnType<typeof createVoice>['audio']>>((r, x) => r ?? x.audio(id), undefined) };
 }
