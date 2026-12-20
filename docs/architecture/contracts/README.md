@@ -1,5 +1,5 @@
-# Контракты между модулями
+# Contracts between modules
 
-API и типы на стыках модулей (OpenAPI, `.d.ts`, Rust traits). Фиксируются в M0.
-Изменение контракта = ADR + задачи владельцам всех затронутых модулей; ADR принимают оба лида.
-До готовности чужого модуля работаем против мока контракта.
+APIs and types at module boundaries (OpenAPI, `.d.ts`, Rust traits). Fixed in M0.
+A contract change = an ADR + tasks for the owners of all affected modules; both leads accept the ADR.
+Until another machine's module is ready, we work against a mock of the contract.

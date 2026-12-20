@@ -1,61 +1,61 @@
-# Модуль openui
+# Module openui
 
-- Владелец: naezo (см. OWNERS)
-- Пути: src/modules/openui/, tests/openui/, spec/
-- Контракты: нет
-- Связанные ADR: ADR-0005 (зависимость `@openuidev/lang-core`)
+- Owner: naezo (see OWNERS)
+- Paths: src/modules/openui/, tests/openui/, spec/
+- Contracts: none
+- Related ADRs: ADR-0005 (dependency `@openuidev/lang-core`)
 
-## Назначение
+## Purpose
 
-Библиотека OpenUI Lang CallGrid, промпт, runtime-хост и аллокатор плиток (SPEC §5.5–5.7).
+The CallGrid OpenUI Lang library, the prompt, the runtime host and the tile allocator (SPEC §5.5–5.7).
 
-## Публичный API
+## Public API
 
-- `library` (`library.ts`): `createLibrary` с root `Call`. В ней 9 видов плиток (без `MonidSwitchboard` и `Tool`:
-  их props собирает brain, SPEC §5.7), нативный `Poll` и функции `@Rank` и `@Without`.
+- `library` (`library.ts`): `createLibrary` with root `Call`. It has 9 tile kinds (without `MonidSwitchboard` and `Tool`:
+  brain builds their props, SPEC §5.7), the native `Poll` and the functions `@Rank` and `@Without`.
 - `buildSystemPrompt(caps = CAPABILITIES, editMode?)` (`prompt.ts`): `generateSystemPrompt` + `RULES` +
-  `COMPARE_EXAMPLE`/`PLAN_EXAMPLE`, `ToolSpec` только по выбранным способностям.
-- `createHost({library, toolProvider?, emit, onTicker?, warn?})` (`host.ts`) возвращает `push(chunk)`, `end()`,
+  `COMPARE_EXAMPLE`/`PLAN_EXAMPLE`, `ToolSpec` only for the selected capabilities.
+- `createHost({library, toolProvider?, emit, onTicker?, warn?})` (`host.ts`) returns `push(chunk)`, `end()`,
   `beginPatch()`, `newProgram()`, `bind(toolId, cap)`, `kick(key)`, `mute(key, muted)`, `answerPoll(key, option)`,
   `program`.
-  Стрим lang-core → аллокатор (≤ 7 плиток, стабильные ключи) → `tile.upsert`/`tile.remove` с троттлом 100 мс.
-  Mute и Poll — через `$state`, Kick — host-патч.
-- `gen-spec.ts`: `node src/modules/openui/gen-spec.ts` пишет `spec/openui-library.json` (LibrarySpec + промпт).
+  lang-core stream → allocator (≤ 7 tiles, stable keys) → `tile.upsert`/`tile.remove` with a 100 ms throttle.
+  Mute and Poll go through `$state`, Kick is a host patch.
+- `gen-spec.ts`: `node src/modules/openui/gen-spec.ts` writes `spec/openui-library.json` (LibrarySpec + prompt).
 
-`bind(toolId, capability)`: хост-плитка Query (§5.7: opinions → FilterToggle/Radar, prices → BarChart/LineChart,
-weather → LineChart, places → MapView/Itinerary; через `dataSources`) → `tool.bind`, нет хоста → `undefined`
-(brain ничего не шлёт, `tool.leave` — от лобби по done). Зовёт brain на `lobby.admitted` и после стрима
-программы: хосты ищутся только при `!streaming`, поэтому bind приходит после конца стрима (callgrid-kqg.55).
-Счётчик `llmTokensLastAction` ведёт brain (`SessionDeps.llmTokens`), в хосте его нет (kqg.61).
+`bind(toolId, capability)`: the Query host tile (§5.7: opinions → FilterToggle/Radar, prices → BarChart/LineChart,
+weather → LineChart, places → MapView/Itinerary; via `dataSources`) → `tool.bind`, no host → `undefined`
+(brain sends nothing, `tool.leave` comes from the lobby on done). brain calls it on `lobby.admitted` and after the program
+stream: hosts are looked up only when `!streaming`, so bind comes after the stream ends (callgrid-kqg.55).
+The `llmTokensLastAction` counter is kept by brain (`SessionDeps.llmTokens`), the host does not have it (kqg.61).
 
-## Зависит от
+## Depends on
 
-`@openuidev/lang-core` 1.3.1 (+ peer `zod` ^4), `src/contracts`. React не нужен.
+`@openuidev/lang-core` 1.3.1 (+ peer `zod` ^4), `src/contracts`. React is not needed.
 
-## Заметки для воркера
+## Notes for the worker
 
-- Тип `Out` в `host.ts` и `CAPABILITIES` в `prompt.ts` повторяются в других модулях: callgrid-0fi.21.
+- The `Out` type in `host.ts` and `CAPABILITIES` in `prompt.ts` are repeated in other modules: callgrid-0fi.21.
 
-## Спайк S5 (lang-core, AC-0.7) — итог: всё работает, запасной план не нужен
+## Spike S5 (lang-core, AC-0.7): result: everything works, no fallback plan needed
 
-Тесты: `tests/openui/probe.test.ts` (регрессия). Версии: lang-core 1.3.1, zod 4.6.7.
+Tests: `tests/openui/probe.test.ts` (regression). Versions: lang-core 1.3.1, zod 4.6.7.
 
-| Пункт | Результат | Как |
+| Item | Result | How |
 | --- | --- | --- |
-| LibrarySpec без React | работает | `createLibrary` / `defineComponent` / `defineFunction` экспортируются из `@openuidev/lang-core` (не react-lang); `component: null`. `library.toSpec()` → LibrarySpec, `library.toJSONSchema()` → схема парсера |
-| `generateSystemPrompt` | работает | `{library: lib.toSpec(), promptOptions: {tools: ToolSpec[], toolCalls, bindings, additionalRules, examples}}`; в промпте сигнатуры, `$binding<boolean>`, `@Rank`, Query по ToolSpec, правила и примеры |
-| Стрим compare по 20 символов | работает | `createStreamingParser(schema, 'Call')`, `push(chunk)`, `getResult().root`; первая плитка появляется ≤ 50 % текста; ключ `props.id ?? statementId ?? componentId` стабилен, ошибок нет |
-| `mergeStatements(p, "sony = null")` | работает | убирает только sony; `bars/airpods/bose/…` остаются |
-| Query + `toolProvider` | работает | `createRendererRuntime({library, toolProvider: () => ({prices: fn})})`; `mount()`, `render(text, false)`, `commit()`; до ответа — defaults, после резолва отложенного промиса сработал `rt.subscribe`, props пересчитаны |
-| `@Rank`, `@Without` | работают | `defineFunction({name, params: z.object, fn})`; порядок ключей params = порядок аргументов |
-| `store.set('$reddit', false)` | работает | `rt.render(...).view.store.set`; бары пересчитались (score 5 у всех, порядок по цене) |
+| LibrarySpec without React | works | `createLibrary` / `defineComponent` / `defineFunction` are exported from `@openuidev/lang-core` (not react-lang); `component: null`. `library.toSpec()` → LibrarySpec, `library.toJSONSchema()` → parser schema |
+| `generateSystemPrompt` | works | `{library: lib.toSpec(), promptOptions: {tools: ToolSpec[], toolCalls, bindings, additionalRules, examples}}`; the prompt has signatures, `$binding<boolean>`, `@Rank`, Query by ToolSpec, rules and examples |
+| compare stream in 20-character chunks | works | `createStreamingParser(schema, 'Call')`, `push(chunk)`, `getResult().root`; the first tile appears at ≤ 50 % of the text; the key `props.id ?? statementId ?? componentId` is stable, no errors |
+| `mergeStatements(p, "sony = null")` | works | removes only sony; `bars/airpods/bose/…` stay |
+| Query + `toolProvider` | works | `createRendererRuntime({library, toolProvider: () => ({prices: fn})})`; `mount()`, `render(text, false)`, `commit()`; before the answer: defaults; after the deferred promise resolved, `rt.subscribe` fired and props were recomputed |
+| `@Rank`, `@Without` | work | `defineFunction({name, params: z.object, fn})`; the order of params keys = the order of arguments |
+| `store.set('$reddit', false)` | works | `rt.render(...).view.store.set`; the bars were recomputed (score 5 for all, ordered by price) |
 
-Найденные API и подводные камни:
+APIs found and pitfalls:
 
-- Runtime: `@openuidev/lang-core/runtime` (`createRendererRuntime`, `reactive`). Без `mount()` + `commit()` Query не стартуют.
-- `toolProvider` в `createRendererRuntime` — геттер `() => ({...})`, а не объект.
-- Биндинг: `on: reactive(z.boolean())` (в промпте `$binding<boolean>`). **`reactive()` помечает свой
-  аргумент на месте** — общий экземпляр `z.string()` для других props получит `$binding<string>` в сигнатурах. Для каждого
-  биндинга создавать свежий `z.xxx()`.
-- Плитки: `root.props.tiles` — массив `ElementNode`; неразрешённые ссылки выпадают из массива (hoisting).
-- Телеметрия postinstall: `DO_NOT_TRACK=1` (выбор ADR-0005; `OPENUI_TELEMETRY_DISABLED=1` тоже работает).
+- Runtime: `@openuidev/lang-core/runtime` (`createRendererRuntime`, `reactive`). Without `mount()` + `commit()` Queries do not start.
+- `toolProvider` in `createRendererRuntime` is a getter `() => ({...})`, not an object.
+- Binding: `on: reactive(z.boolean())` (in the prompt `$binding<boolean>`). **`reactive()` marks its
+  argument in place**: a shared `z.string()` instance for other props will get `$binding<string>` in the signatures. Create a fresh
+  `z.xxx()` for each binding.
+- Tiles: `root.props.tiles` is an array of `ElementNode`; unresolved references drop out of the array (hoisting).
+- postinstall telemetry: `DO_NOT_TRACK=1` (the ADR-0005 choice; `OPENUI_TELEMETRY_DISABLED=1` also works).

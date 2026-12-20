@@ -1,134 +1,134 @@
 # CallGrid (Kick to Cancel)
 
-> **Один-строчный питч:**  
+> **One-line pitch:**  
 > *Burn the chat inside a real Jitsi Meet call: every OpenUI component joins as a live video participant, Monid tools knock in the Waiting Room with their price tags before you Admit or Deny them, Mute toggles reactive filters, and Kick deletes options live.*
 
-- **Основной трек:** Wildcard — *«Playing with Fire»* (Apple Vision Pro M5)
-- **Дополнительный приз:** Best Use of Monid ($1,500 кэшем, суммируется с трековым)
-- **Платформа:** настоящий, немодифицированный **Jitsi Meet** (реальная видеокомната в режиме сетки Tile View)
+- **Main track:** Wildcard — *"Playing with Fire"* (Apple Vision Pro M5)
+- **Extra prize:** Best Use of Monid ($1,500 in cash, stacks with the track prize)
+- **Platform:** a real, unmodified **Jitsi Meet** (a real video room in Tile View grid mode)
 
 ---
 
-## 1. Главная идея и анти-чат манифест
+## 1. Main idea and anti-chat manifesto
 
-**CallGrid — это НЕ ассистент для рабочих созвонов.**  
-Ты заходишь в пустой видеозвонок **Jitsi Meet** один — потому что **сам видеозвонок и есть твой интерфейс вместо окна чата**.
+**CallGrid is NOT an assistant for work calls.**  
+You join an empty **Jitsi Meet** video call alone — because **the video call itself is your interface instead of a chat window**.
 
-Вместо того чтобы читать стену текста в чате, ты разговариваешь со звонком, а ИИ отвечает на **OpenUI Lang** — и каждый элемент интерфейса буквально **подключается к тебе на созвон отдельной плиткой**. Графики, карточки, карты, фильтры и живые источники данных становятся «участниками встречи», которыми ты управляешь **исключительно штатными кнопками видеозвонка**: впустить из зала ожидания, замьютить, кикнуть, проголосовать в опросе, поставить эмодзи-реакцию.
+Instead of reading a wall of text in a chat, you talk to the call, and the AI answers in **OpenUI Lang** — and each interface element literally **joins your call as a separate tile**. Charts, cards, maps, filters and live data sources become "meeting participants" that you control **only with the standard video call buttons**: admit from the Lobby, mute, kick, vote in a poll, send an emoji reaction.
 
 ---
 
-## 2. Как штатные кнопки Jitsi Meet управляют OpenUI и Monid
+## 2. How the standard Jitsi Meet buttons control OpenUI and Monid
 
-Никаких кастомных панелей управления поверх звонка — весь интерактив построен на родных действиях Jitsi Meet:
+No custom control panels on top of the call — all interaction is built on native Jitsi Meet actions:
 
-| Родное действие в Jitsi Meet | Что происходит в OpenUI + Monid |
+| Native Jitsi Meet action | What happens in OpenUI + Monid |
 |---|---|
-| **Зал ожидания (Lobby): `Admit` / `Deny`** | **Платный шлюз Monid (`discover → inspect → run`).** Бесплатный поиск и инспекция выводят найденные API-инструменты в Зал ожидания с их точной ценой и задержкой. `Deny` отклоняет дорогой инструмент за `$0.00`. `Admit` одобряет цену и запускает реальный `run` (OpenUI `Mutation`) — эксперт заходит в звонок с живыми данными. |
-| **`Mute` / `Ask to Unmute` на плитке** | **Реактивные фильтры OpenUI (`$state`) и Spend Cap.** Замьютил плитку-фильтр (например, *«Жалобы с Reddit»*) → тумблер в её «вебкамере» щёлкает в `MUTED`, эксперт замолкает на полуслове, а графики и победитель на соседних плитках мгновенно перестраиваются **без нового запроса к модели**. Замьютил плитку `Paid Tools` → включается жёсткий режим `$0-only`. |
-| **`Kick / Remove` на плитке** | **Удаление узла (`mergeStatements`) и живой Auto-Failover Monid.** Кикнул карточку-вариант (например, слишком дорогой товар) → участник вылетает из звонка, графики и итог пересчитываются. Кикнул медленного/бесполезного API-эксперта Monid → рекрутер на лету ищет альтернативный инструмент в каталоге 4,500+ API и стучится им в Lobby на замену. |
-| **Встроенный опрос (Jitsi Native Poll)** | **Вкладки и выбор (`Tabs` / `Select`).** Переключает режим сразу на всех плитках звонка (например, *Еда / Музеи / Ночная жизнь* на карте и в маршруте). |
-| **Голос в микрофон / Чат звонка / Реакция `🔥`** | **Промпт и точечный патч (`@ToAssistant`).** Просишь углубиться в победителя или меняешь тему — ненужные плитки вежливо прощаются и выходят из звонка, новые заходят на их место. |
-| **Твоя вебкамера / `Share Screen`** | **Визуальный промпт без единого набранного слова.** Подносишь предмет к камере (наушники, гаджет, чек) или шаришь страницу — звонок распознаёт объект и собирает живой консилиум и дашборд вокруг него. |
-| **Приглашение 2-го человека по ссылке** | **Настоящий мультиплеер из коробки.** Второй живой человек заходит в ту же комнату Jitsi Meet и наравне с тобой мьютит фильтры и кикает варианты. |
+| **Lobby: `Admit` / `Deny`** | **Monid paid gateway (`discover → inspect → run`).** Free search and inspection bring the API tools found into the Lobby with their exact price and latency. `Deny` rejects an expensive tool for `$0.00`. `Admit` approves the price and starts a real `run` (OpenUI `Mutation`) — the expert joins the call with live data. |
+| **`Mute` / `Ask to Unmute` on a tile** | **OpenUI reactive filters (`$state`) and Spend Cap.** Mute a filter tile (for example, *"Reddit complaints"*) → the toggle in its "webcam" clicks to `MUTED`, the expert goes silent mid-word, and the charts and the winner on the neighbouring tiles rebuild instantly **without a new request to the model**. Mute the `Paid Tools` tile → strict `$0-only` mode turns on. |
+| **`Kick / Remove` on a tile** | **Node removal (`mergeStatements`) and live Monid Auto-Failover.** Kick an option card (for example, a product that is too expensive) → the participant drops out of the call, the charts and the result are recalculated. Kick a slow/useless Monid API expert → the recruiter searches on the fly for an alternative tool in the catalog of 4,500+ APIs and knocks on the Lobby with it as a replacement. |
+| **Built-in poll (Jitsi Native Poll)** | **Tabs and selection (`Tabs` / `Select`).** Switches the mode on all call tiles at once (for example, *Food / Museums / Nightlife* on the map and in the itinerary). |
+| **Voice into the mic / Call chat / `🔥` reaction** | **Prompt and targeted patch (`@ToAssistant`).** Ask to dig deeper into the winner or change the topic — unneeded tiles politely say goodbye and leave the call, new ones join in their place. |
+| **Your webcam / `Share Screen`** | **A visual prompt without a single typed word.** Hold an object up to the camera (headphones, a gadget, a receipt) or share a page — the call recognizes the object and assembles a live panel of experts and a dashboard around it. |
+| **Inviting a 2nd person by link** | **Real multiplayer out of the box.** A second live person joins the same Jitsi Meet room and mutes filters and kicks options on equal terms with you. |
 
 ---
 
-## 3. Визуализация: 75% экрана — живой, богатый OpenUI-интерфейс
+## 3. Visuals: 75% of the screen is a live, rich OpenUI interface
 
-Чтобы побеждать именно в **Wildcard** (а не выглядеть админкой API), **7 из 9 плиток в сетке 3×3 — это яркие, анимированные визуальные компоненты OpenUI**, а не сухие логи.
+To win specifically in **Wildcard** (and not look like an API admin panel), **7 of the 9 tiles in the 3×3 grid are bright, animated OpenUI visual components**, not dry logs.
 
-### Пример сетки 3×3 в разгаре звонка
+### Example 3×3 grid in the middle of a call
 ```text
 ┌──────────────────────┬──────────────────────┬──────────────────────┐
-│ 1. ТЫ (вебкамера)    │ 2. BarChart (живой)  │ 3. Card: Sony XM5    │
-│ Реальный человек в   │ Светящиеся столбцы,  │ Фото, $298, кольцо   │
-│ настоящем Jitsi Meet │ плавная сортировка   │ 9.1/10, бейдж TOP    │
+│ 1. YOU (webcam)      │ 2. BarChart (live)   │ 3. Card: Sony XM5    │
+│ A real person in     │ Glowing bars,        │ Photo, $298, ring    │
+│ a real Jitsi Meet    │ smooth sorting       │ 9.1/10, TOP badge    │
 ├──────────────────────┼──────────────────────┼──────────────────────┤
 │ 4. Card: AirPods Max │ 5. Sentiment Radar   │ 6. FilterToggle      │
-│ Фото, $549, 7.8/10   │ Радар/гейджи: звук,  │ Тумблер "Reddit" +   │
-│ (кикаем из звонка!)  │ комфорт, поломки     │ живая голосовая волна│
+│ Photo, $549, 7.8/10  │ Radar/gauges: sound, │ "Reddit" toggle +    │
+│ (we kick it out!)    │ comfort, breakage    │ live voice waveform  │
 ├──────────────────────┼──────────────────────┼──────────────────────┤
 │ 7. Price Timeline /  │ 8. Verdict Banner    │ 9. Monid Switchboard │
-│    MapView (под тему)│ Главный вывод:       │ Компактный чек $0.004│
-│ Линия цен или карта  │ «Экономия $251»      │ + пульс OpenUI AST   │
+│    MapView (by topic)│ Main takeaway:       │ Compact bill $0.004  │
+│ Price line or map    │ "Saved $251"         │ + OpenUI AST pulse   │
 └──────────────────────┴──────────────────────┴──────────────────────┘
 ```
 
-### Визуальный язык и 10 типов плиток-компонентов
-Каждая плитка оформлена в стиле **спортивного ТВ-табло / Bloomberg / Apple Keynote**: тёмный контрастный фон, гигантские цифры и заголовки (читаемые даже в маленьком квадрате видеозвонка), цветовые статусы и плавные анимации:
+### Visual language and 10 types of component tiles
+Each tile is styled like a **sports TV scoreboard / Bloomberg / Apple Keynote**: a dark high-contrast background, giant numbers and headings (readable even in a small video call square), colour-coded statuses and smooth animations:
 
-1. **`BarChart`** — анимированные столбцы, которые плавно меняют высоту и порядок в ту же долю секунды, когда ты мьютишь или кикаешь соседнюю плитку.
-2. **`LineChart / Sparkline`** — кривая динамики (цены, прогноз, бюджет) с дельта-бейджем.
-3. **`DonutChart / Gauge`** — радиальные кольца (структура бюджета, скоринг 0–100).
-4. **`Sentiment Radar / Breakdown`** — многомерное сравнение по ключевым критериям (звук, комфорт, надёжность и т. п.).
-5. **`ComparisonCard`** — карточка варианта с изображением, крупной ценой, кольцом оценки, чипами плюсов/минусов и бейджем лидера/аутсайдера.
-6. **`MapView`** — стилизованная тёмная карта с горящими пинами и маршрутом (подключается в сценариях про места/поездки).
-7. **`Timeline / Itinerary`** — пошаговые карточки расписания или этапов.
-8. **`FilterToggle` (говорящий эксперт-контрол)** — крупный светящийся тумблер `ON/OFF` и живая аудио-волна. При входе в звонок эксперт **2 секунды вслух** докладывает главный инсайт, а когда ты жмёшь `Mute`, он смешно обрывается на полуслове, тумблер гаснет, и соседние графики пересчитываются.
-9. **`VerdictBanner`** — итоговый экран-победитель с главным числом и рекомендацией.
-10. **`MonidSwitchboard`** — всего **одна** компактная плитка со статусом активных API-инструментов, латентностью, `$0`-рефандами, суммарным чеком встречи и компактным индикатором живого потока OpenUI Lang (чтобы судьи видели реальную работу спеки).
+1. **`BarChart`** — animated bars that smoothly change height and order in the same split second you mute or kick a neighbouring tile.
+2. **`LineChart / Sparkline`** — a trend curve (prices, forecast, budget) with a delta badge.
+3. **`DonutChart / Gauge`** — radial rings (budget breakdown, 0–100 scoring).
+4. **`Sentiment Radar / Breakdown`** — multi-dimensional comparison on key criteria (sound, comfort, reliability, etc.).
+5. **`ComparisonCard`** — an option card with an image, a large price, a score ring, pros/cons chips and a leader/underdog badge.
+6. **`MapView`** — a stylized dark map with glowing pins and a route (joins in scenarios about places/trips).
+7. **`Timeline / Itinerary`** — step-by-step schedule or stage cards.
+8. **`FilterToggle` (talking expert control)** — a large glowing `ON/OFF` toggle and a live audio waveform. When it joins the call, the expert reports the main insight **out loud for 2 seconds**, and when you press `Mute`, it is cut off mid-word in a funny way, the toggle goes dark, and the neighbouring charts are recalculated.
+9. **`VerdictBanner`** — the final winner screen with the main number and a recommendation.
+10. **`MonidSwitchboard`** — just **one** compact tile with the status of active API tools, latency, `$0` refunds, the meeting's total bill and a compact indicator of the live OpenUI Lang stream (so the judges see the spec doing real work).
 
-### Три главных визуальных эффекта
-- **Стриминг прямо на глазах:** с первой строки ответа OpenUI Lang в звонок залетают плитки-слоты, а затем внутри «вебкамер» в реальном времени прорисовываются рамки, печатаются заголовки, вырастают столбцы графиков и заполняются кольца.
-- **Кросс-плиточная хореография:** клик `Mute` или `Kick` в одной плитке запускает синхронную волну перестройки во всех остальных плитках за доли секунды (локальная реактивность OpenUI без обращения к ИИ).
-- **Полное перерождение интерфейса в том же звонке:** второй промпт из совершенно другой сферы заставляет старые плитки попрощаться и выйти, а на их место заходит абсолютно новый набор визуализаций (карта, donut бюджета, погода, маршрут).
-
----
-
-## 4. Почему Monid здесь — главный претендент на $1,500
-
-Вместо «подтянули данные из веба и приписали цену в углу», **экономика и механика Monid превращены в живой театр внутри звонка**:
-
-- **Настоящий динамический цикл `discover → inspect → run`:** на любой запрос пользователя агент сам ищет подходящие инструменты среди 4,500+ API каталога, а не дёргает один захардкоженный сервис.
-- **Зал ожидания = бесплатный `inspect` до списания денег:** пользователь буквально видит прайс-лист каждого инструмента на двери звонка и сам решает, кого впустить (`Admit`), а кому отказать (`Deny` — `$0.00` сэкономлено).
-- **Живой Auto-Failover и `$0-on-empty` в кадре:** пустой или отклонённый киком инструмент вспыхивает бейджем `$0.00 REFUNDED`, уходит из комнаты, и в Lobby тут же стучится резервный провайдер.
-- **Управление бюджетом через `Mute`:** замьютил `Paid Tools` — остались только бесплатные `$0`-эндпоинты.
-- **Мультимодальный маркетплейс:** параллельно работают разные классы инструментов (поиск, соцсети/отзывы, цены, погода/места, голос экспертов).
-- **Ударный финальный аргумент для спонсора:** *«Собрал живой консилиум из 6 API-экспертов в настоящем видеозвонке, отсёк дорогого, пережил failover — счёт за всё совещание: `$0.0049`»*.
+### Three main visual effects
+- **Streaming right before your eyes:** from the first line of the OpenUI Lang answer, slot tiles fly into the call, and then inside the "webcams" frames are drawn, headings are typed, chart bars grow and rings fill in real time.
+- **Cross-tile choreography:** a `Mute` or `Kick` click on one tile triggers a synchronized wave of rebuilding across all other tiles in a split second (local OpenUI reactivity without calling the AI).
+- **Full rebirth of the interface in the same call:** a second prompt from a completely different area makes the old tiles say goodbye and leave, and a completely new set of visualizations joins in their place (map, budget donut, weather, itinerary).
 
 ---
 
-## 5. Два контрастных демо-сценария (в одном звонке)
+## 4. Why Monid here is the main contender for the $1,500
 
-### Сценарий А: Покупка с живыми жалобами, ценами и голосовым Mute
-1. **Запрос:** голосом (или показав наушники в камеру): *«Сравни Sony XM5, AirPods Max и Bose QC Ultra по живым ценам и главным жалобам с Reddit и YouTube»*.
-2. **Lobby Monid:** стучатся 4 инструмента с ценами (`$0.0010`, `$0.0008`, `$0.0015`, `$0.0800`). Жмём `Deny` на `$0.08`, `Admit` на 3 дешёвых.
-3. **Стриминг UI:** в звонок влетают `BarChart`, 3 `ComparisonCard`, `Sentiment Radar`, `Price Timeline`, `FilterToggle: Reddit` (начинает вслух озвучивать жалобу на дужку), `VerdictBanner`, `MonidSwitchboard`.
-4. **Интерактив:**
-   - **`Mute`** по `FilterToggle: Reddit` → голос обрывается на полуслове, тумблер гаснет, на `Radar` и `BarChart` показатели мгновенно пересчитываются без LLM.
-   - **`Kick`** по `Card: AirPods Max ($549)` → плитка вылетает из звонка, график масштабируется, `VerdictBanner` коронует победителя.
-   - **Failover:** кикаем медленный/пустой источник (`$0.00 refunded`) → в Lobby стучится резервный API → `Admit` → график цен обновляется.
+Instead of "pulled data from the web and wrote a price in the corner", **Monid's economics and mechanics are turned into live theatre inside the call**:
 
-### Сценарий Б: Мгновенное перерождение звонка под другую задачу
-1. **Запрос:** голосом в том же звонке: *«Хватит про наушники — спланируй 3 дня в Лиссабоне до $1,200 с живой погодой и идеями»*.
-2. **Патч состава комнаты:** плитки наушников выходят из звонка; заходят `MapView` (карта Лиссабона с пинами), `DonutChart` бюджета, `Weather` по дням, `Itinerary`.
-3. **Нативный Poll Jitsi:** появляется опрос-вкладка `Food / Museums / Nightlife` → клик по `Nightlife` мгновенно перестраивает пины на карте и расписание.
+- **A real dynamic `discover → inspect → run` loop:** for any user request, the agent itself searches for suitable tools among the 4,500+ APIs in the catalog, instead of calling one hard-coded service.
+- **The Lobby = a free `inspect` before any money is charged:** the user literally sees each tool's price list at the call's door and decides who to let in (`Admit`) and who to turn away (`Deny` — `$0.00` saved).
+- **Live Auto-Failover and `$0-on-empty` on screen:** an empty tool, or one rejected by a kick, flashes a `$0.00 REFUNDED` badge, leaves the room, and a backup provider immediately knocks on the Lobby.
+- **Budget control via `Mute`:** mute `Paid Tools` — only the free `$0` endpoints remain.
+- **A multimodal marketplace:** different classes of tools work in parallel (search, social media/reviews, prices, weather/places, expert voices).
+- **A strong closing argument for the sponsor:** *"Assembled a live panel of 6 API experts in a real video call, cut off the expensive one, survived a failover — the bill for the whole meeting: `$0.0049`"*.
 
 ---
 
-## 6. Интерактивный опыт для судей («Попробуй сам за 10 секунд»)
+## 5. Two contrasting demo scenarios (in one call)
 
-Помимо 60-секундного видео, в описании проекта даётся **публичная ссылка-лаунчер**:
-- Судья нажимает одну кнопку → открывается его личная комната в **Jitsi Meet**.
-- Судья сам задаёт любой вопрос, сам нажимает `Admit`/`Deny` в Зале ожидания, сам мьютит и кикает компоненты.
-- На каждую публичную сессию действует **жёсткий защитный лимит бюджета Monid (spend cap)**, видимый прямо на плитке `MonidSwitchboard`, чтобы баланс не истощился до окончания судейства.
+### Scenario A: A purchase with live complaints, prices and voice Mute
+1. **Request:** by voice (or by showing headphones to the camera): *"Compare Sony XM5, AirPods Max and Bose QC Ultra by live prices and the main complaints from Reddit and YouTube"*.
+2. **Monid Lobby:** 4 tools knock with prices (`$0.0010`, `$0.0008`, `$0.0015`, `$0.0800`). We press `Deny` on `$0.08`, `Admit` on the 3 cheap ones.
+3. **UI streaming:** into the call fly `BarChart`, 3 `ComparisonCard`, `Sentiment Radar`, `Price Timeline`, `FilterToggle: Reddit` (starts voicing a complaint about the headband out loud), `VerdictBanner`, `MonidSwitchboard`.
+4. **Interaction:**
+   - **`Mute`** on `FilterToggle: Reddit` → the voice is cut off mid-word, the toggle goes dark, the figures on `Radar` and `BarChart` are recalculated instantly without the LLM.
+   - **`Kick`** on `Card: AirPods Max ($549)` → the tile drops out of the call, the chart rescales, `VerdictBanner` crowns the winner.
+   - **Failover:** we kick a slow/empty source (`$0.00 refunded`) → a backup API knocks on the Lobby → `Admit` → the price chart updates.
 
----
-
-## 7. Раскадровка 60-секундного демо-видео
-
-- **`0:00–0:04` — Хук (ноль заставок):** ты один в реальном Jitsi Meet (видна адресная строка/интерфейс), задаёшь Сценарий А (или показываешь предмет в камеру).
-- **`0:04–0:11` — Monid в Зале ожидания:** 4 инструмента стучатся с ценами → `Deny` на `$0.08` (`$0.00 saved`) → `Admit` на 3 дешёвых.
-- **`0:11–0:22` — Визуальный взрыв OpenUI:** 7 ярких анимированных плиток врываются в сетку 3×3, графики растут по мере стриминга, эксперт `Reddit` начинает вслух жаловаться.
-- **`0:22–0:35` — Комедия `Mute` / `Kick` + Failover:** `Mute` обрывает голос и мгновенно перестраивает `Radar`/`BarChart` (0 LLM); `Kick` выкидывает карточку `AirPods Max` из звонка; 4-сек сцена с пустым/кикнутым API (`$0.00 refunded`) и резервным инструментом в Lobby.
-- **`0:35–0:52` — Сценарий Б (перерождение звонка):** старые плитки выходят → заходят `MapView`, `DonutChart`, погода, маршрут → клик по нативному `Poll` перестраивает карту.
-- **`0:52–1:00` — Финальный нокаут:** крупный план `MonidSwitchboard` + живой поток OpenUI Lang (*«6 live tools · 1 denied · 1 failover · Total: $0.0049 · Zero chat bubbles»*) и ссылка для судей, чтобы зайти и покикать самим.
+### Scenario B: Instant rebirth of the call for another task
+1. **Request:** by voice in the same call: *"Enough about headphones — plan 3 days in Lisbon under $1,200 with live weather and ideas"*.
+2. **Patch of the room's line-up:** the headphone tiles leave the call; `MapView` (a map of Lisbon with pins), a budget `DonutChart`, daily `Weather`, `Itinerary` join.
+3. **Native Jitsi Poll:** a tab poll `Food / Museums / Nightlife` appears → a click on `Nightlife` instantly rebuilds the pins on the map and the schedule.
 
 ---
 
-## 8. Почему это радикально отличается от всех 301 проектов
+## 6. Interactive experience for the judges ("Try it yourself in 10 seconds")
 
-- **Против `PyroCam`, `Cue`, `Snowball`:** у них — оверлей/помощник поверх обычной встречи или твоей вебкамеры. У нас **нет встречи с людьми** — сами участники видеозвонка и есть разобранное на плитки дерево OpenUI, а кнопки модерации (`Lobby`, `Mute`, `Kick`, `Poll`) стали системными контролами интерфейса.
-- **Против `Flock`:** вместо абстрактных окон ОС на одном экране — универсальный, сверхчитаемый мультиплеерный видеозвонок, в который судья может зайти по ссылке с любого устройства.
-- **Против `Unsubscribe` и `Patchbay` (в борьбе за Monid):** у них — веб-дашборд и синт; у нас `discover → inspect → run`, отказ от дорогого API, `$0-on-empty` и `auto-failover` превращены в запоминающееся комедийное шоу с Залом ожидания и вылетающими из звонка экспертами.
+Besides the 60-second video, the project description gives a **public launcher link**:
+- The judge presses one button → their own room opens in **Jitsi Meet**.
+- The judge asks any question themselves, presses `Admit`/`Deny` in the Lobby themselves, mutes and kicks components themselves.
+- Each public session has a **strict protective Monid budget limit (spend cap)**, visible right on the `MonidSwitchboard` tile, so the balance does not run out before judging ends.
+
+---
+
+## 7. Storyboard of the 60-second demo video
+
+- **`0:00–0:04` — Hook (zero intros):** you alone in a real Jitsi Meet (the address bar/interface is visible), you ask Scenario A (or show an object to the camera).
+- **`0:04–0:11` — Monid in the Lobby:** 4 tools knock with prices → `Deny` on `$0.08` (`$0.00 saved`) → `Admit` on the 3 cheap ones.
+- **`0:11–0:22` — OpenUI visual explosion:** 7 bright animated tiles burst into the 3×3 grid, charts grow as the stream arrives, the `Reddit` expert starts complaining out loud.
+- **`0:22–0:35` — `Mute` / `Kick` comedy + Failover:** `Mute` cuts off the voice and instantly rebuilds `Radar`/`BarChart` (0 LLM); `Kick` throws the `AirPods Max` card out of the call; a 4-second scene with an empty/kicked API (`$0.00 refunded`) and a backup tool in the Lobby.
+- **`0:35–0:52` — Scenario B (rebirth of the call):** old tiles leave → `MapView`, `DonutChart`, weather, itinerary join → a click on the native `Poll` rebuilds the map.
+- **`0:52–1:00` — Final knockout:** close-up of `MonidSwitchboard` + the live OpenUI Lang stream (*"6 live tools · 1 denied · 1 failover · Total: $0.0049 · Zero chat bubbles"*) and a link for the judges to join and kick things themselves.
+
+---
+
+## 8. Why this is radically different from all 301 projects
+
+- **Versus `PyroCam`, `Cue`, `Snowball`:** theirs is an overlay/assistant on top of a regular meeting or your webcam. We have **no meeting with people** — the video call participants themselves are the OpenUI tree split into tiles, and the moderation buttons (`Lobby`, `Mute`, `Kick`, `Poll`) became the interface's system controls.
+- **Versus `Flock`:** instead of abstract OS windows on one screen — a universal, highly readable multiplayer video call that a judge can join by link from any device.
+- **Versus `Unsubscribe` and `Patchbay` (competing for Monid):** theirs is a web dashboard and a synth; we turned `discover → inspect → run`, refusing an expensive API, `$0-on-empty` and `auto-failover` into a memorable comedy show with a Lobby and experts dropping out of the call.

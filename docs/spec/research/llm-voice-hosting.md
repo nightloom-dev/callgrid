@@ -1,49 +1,49 @@
-# Исследование: LLM, голос, зрение, хостинг
+# Research: LLM, voice, vision, hosting
 
-Снято 2026-12-19. **[П]** — по источнику, **[Д]** — допущение (спайк S6/S7 или ручная проверка).
+Taken 2026-12-19. **[V]** — from a source, **[A]** — assumption (spike S6/S7 or manual check).
 
-## 1. LLM для OpenUI Lang
+## 1. LLM for OpenUI Lang
 
-| Провайдер | Факты | Роль |
+| Provider | Facts | Role |
 | --- | --- | --- |
-| Anthropic | [П] `claude-haiku-5-5` $0.10/$0.50 за 1M (до 100K промпта), `claude-sonnet-5-5` $2/$10, `claude-opus-5-5` $4/$20; стриминг, vision, structured outputs `output_config.format`; префилл запрещён (400). Haiku 5.5: мышление адаптивное по умолчанию, `{type:"disabled"}` допустим при effort ≤ high, effort по умолчанию medium. Sonnet 5.5: выключение мышления — `{type:"between_tools"}`. https://platform.claude.com/docs/en/about-claude/models/overview . Ключ у команды есть (openui-rive ADR-0010, `@anthropic-ai/sdk`). | **по умолчанию**: Haiku 5.5 на всё, Sonnet 5.5 для UI, если Haiku не держит валидность (S6) |
-| Nebius Token Factory | [П] OpenAI-совместимый `https://api.tokenfactory.nebius.com/v1/`; cookbook trip-planner берёт `deepseek-ai/DeepSeek-V4.1-Flash-1017`. $50 участникам — по README хакатона. https://docs.tokenfactory.nebius.com/api-reference/introduction.md | запасной, только если Anthropic недоступен |
-| Groq / Cerebras | [П] Groq gpt-oss-120b ~500 ток/с, 20B ~1000 ток/с; Cerebras gpt-oss-120b ~3000 ток/с. https://console.groq.com/docs/models , https://inference-docs.cerebras.ai/models/overview | не берём (ключей нет) |
-| OpenUI Gateway (Thesys) | [П] free 3K вызовов/мес, ~100 в день; `https://api.thesys.dev/v1`. https://www.thesys.dev/pricing | не берём: 100/день мало |
+| Anthropic | [V] `claude-haiku-5-5` $0.10/$0.50 per 1M (up to 100K prompt), `claude-sonnet-5-5` $2/$10, `claude-opus-5-5` $4/$20; streaming, vision, structured outputs `output_config.format`; prefill is forbidden (400). Haiku 5.5: adaptive thinking by default, `{type:"disabled"}` is allowed at effort ≤ high, default effort is medium. Sonnet 5.5: turning thinking off — `{type:"between_tools"}`. https://platform.claude.com/docs/en/about-claude/models/overview . The team has a key (openui-rive ADR-0010, `@anthropic-ai/sdk`). | **default**: Haiku 5.5 for everything, Sonnet 5.5 for UI if Haiku does not keep the output valid (S6) |
+| Nebius Token Factory | [V] OpenAI-compatible `https://api.tokenfactory.nebius.com/v1/`; the trip-planner cookbook uses `deepseek-ai/DeepSeek-V4.1-Flash-1017`. $50 for participants — per the hackathon README. https://docs.tokenfactory.nebius.com/api-reference/introduction.md | fallback, only if Anthropic is unavailable |
+| Groq / Cerebras | [V] Groq gpt-oss-120b ~500 tok/s, 20B ~1000 tok/s; Cerebras gpt-oss-120b ~3000 tok/s. https://console.groq.com/docs/models , https://inference-docs.cerebras.ai/models/overview | not used (no keys) |
+| OpenUI Gateway (Thesys) | [V] free 3K calls/month, ~100 per day; `https://api.thesys.dev/v1`. https://www.thesys.dev/pricing | not used: 100/day is too few |
 
-Замер прошлого проекта (Sonnet 5.5, промпт 82 компонентов, с мышлением): TTFT медиана 5,4 с (0,9–12,9 с) — слишком
-медленно для «≤1–2 с»; отсюда маленький промпт, мышление выключено, prompt caching, Haiku.
+Measurement from the previous project (Sonnet 5.5, prompt of 82 components, with thinking): TTFT median 5.4 s (0.9–12.9 s) — too
+slow for "≤1–2 s"; hence a small prompt, thinking off, prompt caching, Haiku.
 
-## 2. STT (голосовой промпт, P1)
+## 2. STT (voice prompt, P1)
 
-- [П] `SpeechRecognition.start(audioTrack)` принимает `MediaStreamTrack` (Chrome 133+ desktop, заявлены и
-  remote-треки), распознавание серверное у Google. https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/start ,
+- [V] `SpeechRecognition.start(audioTrack)` accepts a `MediaStreamTrack` (Chrome 133+ desktop, remote tracks are
+  claimed too), recognition runs on Google's servers. https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition/start ,
   https://groups.google.com/a/chromium.org/g/blink-dev/c/4ibjEVQ-i0s
-- [Д] В headless Chromium из Playwright (сборка Chromium, не Chrome) нет ключей Google Speech → не работает на
-  сервере. Поэтому на сервере STT — через Monid (ElevenLabs STT $0.22–0.34/ч) по фразам с VAD.
-- Альтернативы с ключом: Deepgram Nova-3 $0.0048/мин ($200 кредитов без карты, https://deepgram.com/pricing), Groq
-  Whisper v3 Turbo $0.04/ч.
+- [A] Headless Chromium from Playwright (a Chromium build, not Chrome) has no Google Speech keys → it does not work on the
+  server. So on the server STT goes through Monid (ElevenLabs STT $0.22–0.34/h) per phrase with VAD.
+- Alternatives with a key: Deepgram Nova-3 $0.0048/min ($200 of credits without a card, https://deepgram.com/pricing), Groq
+  Whisper v3 Turbo $0.04/h.
 
-## 3. TTS (голос эксперта 2–3 с в аудиотрек бота)
+## 3. TTS (a 2–3 s expert voice into the bot's audio track)
 
-- [П] Вывод `speechSynthesis.speak()` в MediaStream не захватывается (запросы WICG висят).
+- [V] The output of `speechSynthesis.speak()` cannot be captured into a MediaStream (the WICG requests are stalled).
   https://lists.w3.org/Archives/Public/public-webrtc-logs/2020Aug/0228.html
-- Путь: байты аудио (API) → `AudioContext.decodeAudioData` → `MediaStreamAudioDestinationNode` → трек бота.
-- Источники: Monid (ElevenLabs/HeyGen/Fish/MiniMax, SPEC §5.9 — по умолчанию самый дешёвый из discover), Deepgram
-  Aura $0.015–0.03/1K символов; `mespeak`/`espeak-ng` WASM — GPL-3 (не берём); Kokoro-82M ONNX 86 МБ — тяжело.
-- Фолбэк без TTS: тихий трек + субтитр и анимированная волна на плитке (Mute всё равно обрывает).
+- Path: audio bytes (API) → `AudioContext.decodeAudioData` → `MediaStreamAudioDestinationNode` → the bot's track.
+- Sources: Monid (ElevenLabs/HeyGen/Fish/MiniMax, SPEC §5.9 — by default the cheapest one from discover), Deepgram
+  Aura $0.015–0.03/1K characters; `mespeak`/`espeak-ng` WASM — GPL-3 (not used); Kokoro-82M ONNX 86 MB — too heavy.
+- Fallback without TTS: a silent track + a subtitle and an animated wave on the tile (Mute still cuts it off).
 
-## 4. Зрение (предмет с камеры, P2)
+## 4. Vision (an object on the camera, P2)
 
-Кадр JPEG ~512 px → Haiku 5.5 («назови предмет одним-тремя словами»). Вне скоупа до M3.
+A JPEG frame of ~512 px → Haiku 5.5 ("name the object in one to three words"). Out of scope until M3.
 
-## 5. Хостинг
+## 5. Hosting
 
-| Что | Варианты | Вывод |
+| What | Options | Conclusion |
 | --- | --- | --- |
-| Node-сервер + WS + секреты | [П] Fly.io shared-cpu-1x $2.19/мес (https://docs.fly.io/about/pricing); Render free засыпает через 15 мин, подъём ~1 мин (https://render.com/docs/free); Cloudflare DO — переписывание; Vercel рвёт WS по длительности функции | запасной режим (движок в браузере судьи) |
-| VM под Jitsi (UDP 10000) + сервер + headless Chromium | [П] DigitalOcean $0.00595/ч минимальная, создание < 1 мин (https://www.digitalocean.com/pricing/droplets); Hetzner от €5.49/мес (https://www.hetzner.com/cloud/) | **по умолчанию**: одна почасовая VM 8 vCPU/16 ГБ на 2026-12-20…22 (≈$5–10), создают люди |
-| Командный VPS (longhaul-vps) | живая инфраструктура, трогать нельзя | не используем без явного решения людей (CONFLICTS R-3) |
+| Node server + WS + secrets | [V] Fly.io shared-cpu-1x $2.19/month (https://docs.fly.io/about/pricing); Render free sleeps after 15 min, wake-up ~1 min (https://render.com/docs/free); Cloudflare DO — a rewrite; Vercel drops WS at the function duration limit | fallback mode (the engine in the judge's browser) |
+| VM for Jitsi (UDP 10000) + server + headless Chromium | [V] DigitalOcean $0.00595/h minimum, created in < 1 min (https://www.digitalocean.com/pricing/droplets); Hetzner from €5.49/month (https://www.hetzner.com/cloud/) | **default**: one hourly VM 8 vCPU/16 GB for 2026-12-20…22 (≈$5–10), created by the humans |
+| Team VPS (longhaul-vps) | live infrastructure, must not be touched | not used without an explicit decision by the humans (CONFLICTS R-3) |
 
-TLS: Let's Encrypt внутри docker-jitsi-meet; домен — поддомен своего домена или бесплатный DuckDNS ([Д]: у
-sslip.io/nip.io общие лимиты LE).
+TLS: Let's Encrypt inside docker-jitsi-meet; domain — a subdomain of our own domain or free DuckDNS ([A]: sslip.io/nip.io
+have shared LE limits).

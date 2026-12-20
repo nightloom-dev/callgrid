@@ -1,3 +1,3 @@
 /* global interfaceConfig */
-// Дописывается web-образом в interface_config.js. Водяной знак налезает на заголовок плиток.
+// Appended to interface_config.js by the web image. The watermark overlaps the tile titles.
 interfaceConfig.SHOW_JITSI_WATERMARK = false;

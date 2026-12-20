@@ -1,95 +1,95 @@
 # BRIEF: CallGrid
 
-> **Изменение 2026-12-19 13:30Z: всё делает одна машина `naezo`.** unwinned в проекте не участвует. Где в ТЗ
-> написано `unwinned` — читать `naezo`: модули engine, tiles, launcher, jitsi, задачи U*, спайки S0–S4 и S8, ручная
-> работа (docker, VM и домен, ручные проверки UI, запись экрана). `OWNERS` — одна машина, approve контракта соседом
-> не нужен. Monid — один аккаунт naezo (dev и prod), spend cap обязателен. Объём ≈ 67 агент-часов на одного лида:
-> критический путь — сторона Jitsi (S0–S3) первой, P2 не делаем, P1 — только после P0 своей вехи; не успеваем к
-> вехе — режем по запасным планам PHASE0/CONFLICTS, freeze 2026-12-20 16:00Z не двигаем.
+> **Change 2026-12-19 13:30Z: one machine, `naezo`, does everything.** unwinned is not part of the project. Wherever the spec
+> says `unwinned`, read `naezo`: modules engine, tiles, launcher, jitsi, U* tasks, spikes S0–S4 and S8, manual
+> work (docker, VM and domain, manual UI checks, screen recording). `OWNERS` is one machine; contract approval by a neighbour
+> is not needed. Monid is one naezo account (dev and prod), spend cap is mandatory. Scope ≈ 67 agent-hours for a single lead:
+> critical path is the Jitsi side (S0–S3) first, P2 is not done, P1 only after P0 of its milestone; if a
+> milestone is at risk, cut per the fallback plans in PHASE0/CONFLICTS; the 2026-12-20 16:00Z freeze does not move.
 
-> Читается вместо SPEC. Детали — через `INDEX.md` в раздел `SPEC.md`; противоречия и решения по умолчанию —
-> `CONFLICTS.md`; приёмка — `ACCEPTANCE.md`; модули, деление, спайки, вехи и работа людей — `PHASE0.md`.
+> Read instead of SPEC. Details: via `INDEX.md` into a `SPEC.md` section; contradictions and default decisions:
+> `CONFLICTS.md`; acceptance: `ACCEPTANCE.md`; modules, split, spikes, milestones and human work: `PHASE0.md`.
 
-## Что делаем (SPEC §1.1)
+## What we build (SPEC §1.1)
 
-Видеозвонок вместо окна чата: человек один в настоящем **Jitsi Meet** пишет в чат звонка запрос, модель отвечает на
-**OpenUI Lang**, и каждый компонент входит в звонок отдельным участником — его «камера» показывает график, карточку,
-карту. Данные приносят инструменты **Monid**: стучатся в Lobby с ценой из бесплатного `inspect`; `Admit` = реальный
-run, `Deny` = $0. `Mute` фильтра пересчитывает соседей через `$state` без LLM и обрывает голос эксперта; `Kick`
-карточки — локальный `mergeStatements`; `Kick` инструмента — failover; `Poll` — `$binding`; `Mute` Switchboard —
-`$0-only`. Трек **Wildcard** + приз **Best Use of Monid**. Не «помощник на встрече»: людей нет, звонок и есть UI.
+A video call instead of a chat window: a person alone in a real **Jitsi Meet** types a request in the call chat, the model answers in
+**OpenUI Lang**, and each component joins the call as a separate participant: its "camera" shows a chart, a card, a
+map. Data comes from **Monid** tools: they knock on the Lobby with a price from the free `inspect`; `Admit` = a real
+run, `Deny` = $0. `Mute` on a filter recomputes neighbours via `$state` without the LLM and cuts the expert's voice; `Kick`
+on a card is a local `mergeStatements`; `Kick` on a tool is failover; `Poll` is `$binding`; `Mute` on Switchboard is
+`$0-only`. Track **Wildcard** + prize **Best Use of Monid**. Not a "meeting helper": there are no people, the call is the UI.
 
-## Как выигрываем (SPEC §1.2, §1.4)
+## How we win (SPEC §1.2, §1.4)
 
-Wildcard: Originality, Real demo, Audience reaction. Критерии: **K1** стоковый Jitsi, плитки = участники; **K2**
-судья по ссылке в комнате ≤ 15 с; **K3** плитки входят по ходу стрима; **K4** Mute/Poll/Kick → кадр ≤ 150 мс в движке,
-≤ 300 мс на экране, 0 LLM; **K5** Kick/патч не переподключают остальных; **K6** два домена (≥ 3 разных вида плиток);
-**K7** строки OpenUI Lang видны на Switchboard; **K8** discover→inspect→run, Lobby с ценами, failover, cap, `$0-only`,
-встреча ≤ $0.01; **K9** голос 2–3 с, обрыв по Mute; **K10** текст ≥ 24 px на 640×360; **K11** Admit → плитка ≤ 2 с,
-паузы > 1 с со статусом; **K12** постоянная Monid-плитка одна.
+Wildcard: Originality, Real demo, Audience reaction. Criteria: **K1** stock Jitsi, tiles = participants; **K2**
+a judge from a link is in the room in ≤ 15 s; **K3** tiles join as the stream goes; **K4** Mute/Poll/Kick → frame ≤ 150 ms in the engine,
+≤ 300 ms on screen, 0 LLM; **K5** Kick/patch does not reconnect the others; **K6** two domains (≥ 3 different tile kinds);
+**K7** OpenUI Lang lines are visible on Switchboard; **K8** discover→inspect→run, Lobby with prices, failover, cap, `$0-only`,
+meeting ≤ $0.01; **K9** voice 2–3 s, cut on Mute; **K10** text ≥ 24 px at 640×360; **K11** Admit → tile ≤ 2 s,
+pauses > 1 s show a status; **K12** exactly one permanent Monid tile.
 
-## Архитектура (SPEC §3)
+## Architecture (SPEC §3)
 
-1. **Brain** (Node 24, naezo): сессия, planner (LLM, JSON), Monid (discover/inspect, стук, run на Admit, извлечение
-   в строки способности, failover, ledger, cap), OpenUI runtime (`@openuidev/lang-core`: стрим, `$state`, Query через
-   `toolProvider`, `mergeStatements`), аллокатор плиток (ключ = `id ?? statementId ?? componentId`, дифф), TTS/STT
-   через Monid. Ключи только здесь.
-2. **Body** (unwinned): движок — веб-страница в headless Chromium на сервере: боты lib-jitsi-meet (оператор =
-   Switchboard, view-плитки, tool-боты в Lobby), canvas 640×360@15 → `captureStream`, аудио TTS; плитки — свои
-   Canvas 2D рендереры; лаунчер (`/`, `POST /api/sessions`, JWT, лимиты, Playwright); docker-jitsi-meet (dev — локально,
-   прод — почасовая VM, ставят люди).
-3. Стык — WS JSON (SPEC §4.2): Brain→Body `tile.upsert/remove`, `tool.knock/status/bind/leave`, `speak`, `poll.open`;
+1. **Brain** (Node 24, naezo): session, planner (LLM, JSON), Monid (discover/inspect, knock, run on Admit, extraction
+   into capability rows, failover, ledger, cap), OpenUI runtime (`@openuidev/lang-core`: stream, `$state`, Query via
+   `toolProvider`, `mergeStatements`), tile allocator (key = `id ?? statementId ?? componentId`, diff), TTS/STT
+   via Monid. Keys live only here.
+2. **Body** (unwinned): engine is a web page in headless Chromium on the server: lib-jitsi-meet bots (operator =
+   Switchboard, view tiles, tool bots in the Lobby), canvas 640×360@15 → `captureStream`, TTS audio; tiles are our own
+   Canvas 2D renderers; launcher (`/`, `POST /api/sessions`, JWT, limits, Playwright); docker-jitsi-meet (dev: local,
+   prod: hourly VM, set up by humans).
+3. The seam is WS JSON (SPEC §4.2): Brain→Body `tile.upsert/remove`, `tool.knock/status/bind/leave`, `speak`, `poll.open`;
    Body→Brain `lobby.admitted/denied`, `tile.muted/kicked`, `poll.answered`, `chat.received`, `metrics`.
-4. Впущенный инструмент «становится» своей хост-плиткой (FilterToggle, BarChart, MapView…); без хоста уходит с
-   бейджем. Данные — Query по способностям (`prices`, `opinions`, `weather`, `places`, `search`), инструменты под
-   них — discover на каждый запрос. Mutation не используем (R-7).
-5. Режимы: `--replay`, `--fake-llm`, `--fake-monid` (dev/CI, в проде запрещены); `engine.html?mirror=1` — плитки без
-   Jitsi; движок в браузере судьи (IFrame API) — запасной.
+4. An admitted tool "becomes" its host tile (FilterToggle, BarChart, MapView…); without a host it leaves with
+   a badge. Data is a Query by capability (`prices`, `opinions`, `weather`, `places`, `search`); tools for
+   them are discovered on every request. Mutation is not used (R-7).
+5. Modes: `--replay`, `--fake-llm`, `--fake-monid` (dev/CI, forbidden in prod); `engine.html?mirror=1` shows tiles without
+   Jitsi; the engine in the judge's browser (IFrame API) is the fallback.
 
-## Контракт (SPEC §4)
+## Contract (SPEC §4)
 
-`src/contracts/` — владелец **naezo**: `TileKind`/`TileSpec`/`TileProps` (10 видов + `Tool`), протокол WS, порты
-`JitsiAuth`, `EngineHost`, `Sessions`, `TileRenderer`, фикстуры `scenario-a/b.jsonl`, `events.jsonl`. v0 к 2026-12-19
-15:00Z, дальше — ADR naezo + approve unwinned.
+`src/contracts/`, owner **naezo**: `TileKind`/`TileSpec`/`TileProps` (10 kinds + `Tool`), WS protocol, ports
+`JitsiAuth`, `EngineHost`, `Sessions`, `TileRenderer`, fixtures `scenario-a/b.jsonl`, `events.jsonl`. v0 by 2026-12-19
+15:00Z, after that: a naezo ADR + unwinned approval.
 
-## Модули и деление (PHASE0 §1–2)
+## Modules and split (PHASE0 §1–2)
 
-| Машина | Модули | ач |
+| Machine | Modules | agent-h |
 | --- | --- | --- |
-| naezo — «мозг» | root, contract, server, brain, openui, llm, monid | 33 |
-| unwinned — «тело» | engine, tiles, launcher, jitsi | 34 |
+| naezo — "brain" | root, contract, server, brain, openui, llm, monid | 33 |
+| unwinned — "body" | engine, tiles, launcher, jitsi | 34 |
 
-Стартуют параллельно на фейках: Body — по `--replay`, Brain — с фейком Body и `mirror`.
+They start in parallel on fakes: Body on `--replay`, Brain with a fake Body and `mirror`.
 
-## Приоритеты (SPEC §1.5)
+## Priorities (SPEC §1.5)
 
-**P0**: всё K1–K12, чат как ввод, сценарии А и Б, лаунчер с лимитами, голос эксперта. **P1**: голосовой ввод (STT),
-🔥/приватный чат → `@ToAssistant`, уточняющие патчи модели, unmute фильтра. **P2**: камера, Share Screen. Не делаем:
-правки Jitsi, свой UI поверх звонка, аккаунты, мобильные приложения.
+**P0**: all of K1–K12, chat as input, scenarios A and B, launcher with limits, expert voice. **P1**: voice input (STT),
+🔥/private chat → `@ToAssistant`, clarifying model patches, filter unmute. **P2**: camera, Share Screen. Not doing:
+Jitsi changes, our own UI on top of the call, accounts, mobile apps.
 
-## Только люди (PHASE0 §7)
+## Humans only (PHASE0 §7)
 
-naezo: ключ Anthropic и Monid (dev) к 14:00Z, живые проверки, видео (сценарий, голос, монтаж), README, форма и пост
-(team lead). unwinned: второй Monid (prod), docker для агентов, VM + домен + `deploy/vm/setup.sh` к 2026-12-20 06:00Z,
-ручные проверки UI Jitsi, запись экрана. naezo ≈ 9 ч, unwinned ≈ 8 ч.
+naezo: Anthropic and Monid (dev) keys by 14:00Z, live checks, video (script, voice, editing), README, form and post
+(team lead). unwinned: second Monid (prod), docker for agents, VM + domain + `deploy/vm/setup.sh` by 2026-12-20 06:00Z,
+manual Jitsi UI checks, screen recording. naezo ≈ 9 h, unwinned ≈ 8 h.
 
-## Сроки (UTC)
+## Deadlines (UTC)
 
-| Точка | Срок |
+| Point | Deadline |
 | --- | --- |
-| Спайки S0–S8, go/no-go | 2026-12-19 16:00Z (контракт v0 — 15:00Z) |
-| M0 сквозной путь на записях в реальном Jitsi | 2026-12-19 19:00Z |
-| M1 живой А-лайт (LLM + Monid + Lobby + Mute/Kick + failover) | 2026-12-20 01:00Z |
-| M2 сценарий А полностью, голос, cap, e2e-live | 2026-12-20 09:00Z |
-| M3 / freeze: сценарий Б, лаунчер на VM | 2026-12-20 16:00Z |
-| Видео | 2026-12-20 16:00–21:00Z |
-| Подача | 2026-12-21 04:00Z (жёстко 07:59Z) |
+| Spikes S0–S8, go/no-go | 2026-12-19 16:00Z (contract v0 at 15:00Z) |
+| M0 end-to-end path on recordings in real Jitsi | 2026-12-19 19:00Z |
+| M1 live A-lite (LLM + Monid + Lobby + Mute/Kick + failover) | 2026-12-20 01:00Z |
+| M2 scenario A in full, voice, cap, e2e-live | 2026-12-20 09:00Z |
+| M3 / freeze: scenario B, launcher on the VM | 2026-12-20 16:00Z |
+| Video | 2026-12-20 16:00–21:00Z |
+| Submission | 2026-12-21 04:00Z (hard 07:59Z) |
 
-## Главные риски (CONFLICTS)
+## Main risks (CONFLICTS)
 
-- Canvas-камеры и 8 ботов в одном headless-движке (S1, S2, S8) → iframes/страницы, 6 плиток, движок в браузере судьи.
-- Лобби: обход для view-ботов, Mute/Kick модератора, вид 4 стуков (S3, R-8, R-11) → «Kick = Deny».
-- VM, домен и деньги — только люди (R-3); командный VPS не трогаем; запасной — JaaS + Fly/Render.
-- Скорость и валидность LLM (S6, R-17) → Sonnet 5.5, малый промпт, старт UI на первом Admit.
-- «$0 на пустом» не документирован (R-5) → показываем фактический `cost`; кредиты Monid (R-6) → два аккаунта.
-- Слова assistant/copilot запрещены в текстах для людей (R-18).
+- Canvas cameras and 8 bots in one headless engine (S1, S2, S8) → iframes/pages, 6 tiles, engine in the judge's browser.
+- Lobby: bypass for view bots, moderator Mute/Kick, how 4 knocks look (S3, R-8, R-11) → "Kick = Deny".
+- VM, domain and money are humans only (R-3); the team VPS is not touched; fallback is JaaS + Fly/Render.
+- LLM speed and validity (S6, R-17) → Sonnet 5.5, small prompt, start the UI on the first Admit.
+- "$0 on empty" is not documented (R-5) → show the actual `cost`; Monid credits (R-6) → two accounts.
+- The words assistant/copilot are forbidden in human-facing texts (R-18).

@@ -1,125 +1,125 @@
-# Исследование: Jitsi Meet — «компоненты = живые участники»
+# Research: Jitsi Meet — "components = live participants"
 
-Снято 2026-12-19 по исходникам `jitsi/lib-jitsi-meet` (master), `jitsi/jitsi-meet` (master), handbook и докам JaaS.
-Метки: **[П]** — проверено по источнику (ссылка рядом), **[Д]** — допущение или память, проверяется спайком (PHASE0 §3).
+Taken 2026-12-19 from the sources of `jitsi/lib-jitsi-meet` (master), `jitsi/jitsi-meet` (master), the handbook and the JaaS docs.
+Tags: **[V]** — verified against a source (link next to it), **[A]** — assumption or memory, checked by a spike (PHASE0 §3).
 
-## 1. Бот публикует canvas как камеру
+## 1. A bot publishes a canvas as a camera
 
-- [П] `JitsiMeetJS.createLocalTracksFromMediaStreams(tracksInfo): JitsiLocalTrack[]`, синхронный. Элемент:
-  `{ mediaType, sourceType, stream, track, videoType? }`; из `stream` берётся ровно один трек нужного `mediaType`
-  (0 или >1 — `JitsiTrackError`). Видео: `canvas.captureStream(15)`, аудио:
-  `AudioContext.createMediaStreamDestination().stream`. Дальше `conference.addTrack(t)`.
+- [V] `JitsiMeetJS.createLocalTracksFromMediaStreams(tracksInfo): JitsiLocalTrack[]`, synchronous. Element:
+  `{ mediaType, sourceType, stream, track, videoType? }`; exactly one track of the needed `mediaType` is taken from `stream`
+  (0 or >1 — `JitsiTrackError`). Video: `canvas.captureStream(15)`, audio:
+  `AudioContext.createMediaStreamDestination().stream`. Then `conference.addTrack(t)`.
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/JitsiMeetJS.ts
-- [Д] Рабочие `sourceType`/`videoType` (`camera`) — спайк S1.
-- [П] Ничего не принимать: `conference.setLastN(0)` и `setReceiverConstraints({ lastN: 0 })`.
+- [A] Working `sourceType`/`videoType` (`camera`) — spike S1.
+- [V] Receive nothing: `conference.setLastN(0)` and `setReceiverConstraints({ lastN: 0 })`.
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/JitsiConference.ts
-- [Д] Аудио чужих всё равно приходит — не создавать `<audio>` для remote-треков.
+- [A] Other participants' audio still arrives — do not create `<audio>` for remote tracks.
 
-## 2. Несколько участников из одного процесса
+## 2. Several participants from one process
 
-- [П] Запрета нет, но есть модульные синглтоны: `JitsiMeetJS.init` → `Settings.init`, `Statistics.init`,
-  `RTC.init`; глобальные `mediaDevices`, `window.connectionTimes`. Подтверждения «8 `JitsiConnection` в одном
-  JS-контексте работают» не найдено. (там же, `JitsiMeetJS.ts`)
-- [Д] Риск: общий `Settings` (localStorage, id) у всех ботов. Запасные схемы: same-origin iframe на бота (свой
-  realm и глобалы lib-jitsi-meet), затем страница Playwright на бота. Решает спайк S2.
+- [V] It is not forbidden, but there are module singletons: `JitsiMeetJS.init` → `Settings.init`, `Statistics.init`,
+  `RTC.init`; global `mediaDevices`, `window.connectionTimes`. No confirmation found that "8 `JitsiConnection` in one
+  JS context work". (same source, `JitsiMeetJS.ts`)
+- [A] Risk: a shared `Settings` (localStorage, id) for all bots. Fallback schemes: a same-origin iframe per bot (its own
+  realm and lib-jitsi-meet globals), then a Playwright page per bot. Spike S2 decides.
 
-## 3. Lobby (зал ожидания)
+## 3. Lobby (waiting room)
 
-- [П] Стучащийся: `conference.join()` падает с `conference.connectionError.membersOnly` (`MEMBERS_ONLY_ERROR`),
-  затем `conference.joinLobby(displayName, email): Promise<void>`.
+- [V] The knocking side: `conference.join()` fails with `conference.connectionError.membersOnly` (`MEMBERS_ONLY_ERROR`),
+  then `conference.joinLobby(displayName, email): Promise<void>`.
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/JitsiConferenceErrors.ts
-- [П] `Lobby.js`: `displayName` уходит в presence как `nick` — строка «Reddit · $0.0010 · ~1.2s» передаётся.
-  Как её покажет UI модератора — [Д], S3. https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/modules/xmpp/Lobby.js
-- [П] Admit: модератор шлёт invite; стучащийся получает `INVITE_MESSAGE_RECEIVED` и сам входит
-  `mainRoom.join(invitePassword)`. Отдельного «admitted» нет — успех = `CONFERENCE_JOINED`.
-- [П/Д] Deny: стучащегося выкидывают из lobby-комнаты (`MUC_DENIED_ACCESS`), в ошибках конференции —
-  `CONFERENCE_ACCESS_DENIED` (`conference.connectionError.accessDenied`). Соответствие двух имён — [Д].
-- [П] Модератор-бот: `conference.enableLobby()` (только модератор), `lobbyApproveAccess(id | id[])`,
-  `lobbyDenyAccess(id)`; события `LOBBY_USER_JOINED/LEFT/UPDATED`.
+- [V] `Lobby.js`: `displayName` goes into presence as `nick` — the string "Reddit · $0.0010 · ~1.2s" is passed through.
+  How the moderator UI will show it — [A], S3. https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/modules/xmpp/Lobby.js
+- [V] Admit: the moderator sends an invite; the knocking side gets `INVITE_MESSAGE_RECEIVED` and joins by itself with
+  `mainRoom.join(invitePassword)`. There is no separate "admitted" — success = `CONFERENCE_JOINED`.
+- [V/A] Deny: the knocking side is thrown out of the lobby room (`MUC_DENIED_ACCESS`); in the conference errors it is
+  `CONFERENCE_ACCESS_DENIED` (`conference.connectionError.accessDenied`). That the two names correspond — [A].
+- [V] Moderator bot: `conference.enableLobby()` (moderator only), `lobbyApproveAccess(id | id[])`,
+  `lobbyDenyAccess(id)`; events `LOBBY_USER_JOINED/LEFT/UPDATED`.
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/JitsiConferenceEvents.ts
-- [П] Нюанс `Lobby.js`: approve/deny падают, пока модератор не вошёл в lobby-комнату (она подключается сама,
-  когда пользователь модератор и включён members-only).
-- [Д] Как UI модератора показывает 4 одновременных стука (группировка уведомлений, панель участников) — S3.
-- [Д] Обход лобби для ботов-плиток: модератор по JWT входит без стука (JaaS FAQ:
-  https://developer.8x8.com/jaas/docs/faq); пароль комнаты; `muc_lobby_whitelist` (self-hosted) — S3.
+- [V] A `Lobby.js` detail: approve/deny fail until the moderator has joined the lobby room (it connects by itself
+  when the user is a moderator and members-only is on).
+- [A] How the moderator UI shows 4 simultaneous knocks (notification grouping, participants panel) — S3.
+- [A] Lobby bypass for tile bots: a moderator with a JWT joins without knocking (JaaS FAQ:
+  https://developer.8x8.com/jaas/docs/faq); room password; `muc_lobby_whitelist` (self-hosted) — S3.
 
 ## 4. Remote mute, kick, ask to unmute
 
-- [П] `TRACK_MUTE_CHANGED(track, participantThatMutedUs | null)` — у замьюченного бота есть актор.
-- [П] `conference.muteParticipant(id, mediaType='audio')` — технически и видео. Есть ли у модератора в UI «Stop
-  video» на чужой плитке — [Д].
-- [П] AV moderation: `AV_MODERATION_APPROVED/REJECTED(mediaType)` для локального пользователя. Отдельного события
-  «ask to unmute» без AV moderation не найдено — [Д].
-- [Д] Кнопка Mute в меню плитки есть только при наличии у участника аудиотрека → каждому боту тихий аудиотрек.
-- [П] Kick: `KICKED(actorParticipant, reason)`, `PARTICIPANT_KICKED(initiator, kicked)`.
-- [Д] Может ли модератор кикнуть/замьютить другого модератора в текущем UI — не найдено, S3 (важно, если боты-плитки
-  входят модераторами ради обхода лобби).
+- [V] `TRACK_MUTE_CHANGED(track, participantThatMutedUs | null)` — the muted bot knows the actor.
+- [V] `conference.muteParticipant(id, mediaType='audio')` — technically video too. Whether the moderator has "Stop
+  video" on someone else's tile in the UI — [A].
+- [V] AV moderation: `AV_MODERATION_APPROVED/REJECTED(mediaType)` for the local user. No separate "ask to unmute"
+  event without AV moderation was found — [A].
+- [A] The Mute button in the tile menu exists only if the participant has an audio track → every bot gets a silent audio track.
+- [V] Kick: `KICKED(actorParticipant, reason)`, `PARTICIPANT_KICKED(initiator, kicked)`.
+- [A] Whether a moderator can kick/mute another moderator in the current UI — not found, S3 (matters if tile bots
+  join as moderators to bypass the lobby).
 
-## 5. Опросы (Polls)
+## 5. Polls
 
-- [П] Не JSON в чате. `modules/xmpp/Polls.ts`: `createPoll(pollId, question, answers, options)`,
+- [V] Not JSON in the chat. `modules/xmpp/Polls.ts`: `createPoll(pollId, question, answers, options)`,
   `answerPoll(pollId, answers)`, `closePoll(pollId)` — JSON `{type:'polls', command:'new-poll'|'answer-poll'|...}`
-  приватным сообщением на `pollsComponentAddress` (Prosody-компонент).
+  as a private message to `pollsComponentAddress` (a Prosody component).
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/modules/xmpp/Polls.ts
-- [П] События `POLL_RECEIVED`, `POLL_ANSWER_RECEIVED`, `POLL_CLOSED`; поля `pollId, answers, senderId, question,
-  history, closed, singleAnswer`; доступ `conference.getPolls()`. `isSupported()` = есть адрес компонента.
+- [V] Events `POLL_RECEIVED`, `POLL_ANSWER_RECEIVED`, `POLL_CLOSED`; fields `pollId, answers, senderId, question,
+  history, closed, singleAnswer`; access via `conference.getPolls()`. `isSupported()` = the component address exists.
   https://raw.githubusercontent.com/jitsi/jitsi-meet/master/react/features/polls/middleware.ts
-- [Д] Есть ли компонент polls в docker-jitsi-meet/JaaS по умолчанию — S4.
+- [A] Whether the polls component is in docker-jitsi-meet/JaaS by default — S4.
 
-## 6. Чат и реакции
+## 6. Chat and reactions
 
-- [П] `sendTextMessage` помечен deprecated → `sendMessage`; приём `MESSAGE_RECEIVED`.
-- [П] Эмодзи-реакции (🔥 и т. п.) — endpoint message `{name: ENDPOINT_REACTION_NAME, reactions, timestamp}`,
-  приём `ENDPOINT_MESSAGE_RECEIVED`; значение константы не найдено — [Д].
+- [V] `sendTextMessage` is marked deprecated → `sendMessage`; receiving via `MESSAGE_RECEIVED`.
+- [V] Emoji reactions (🔥 etc.) — endpoint message `{name: ENDPOINT_REACTION_NAME, reactions, timestamp}`,
+  received via `ENDPOINT_MESSAGE_RECEIVED`; the constant's value was not found — [A].
   https://raw.githubusercontent.com/jitsi/jitsi-meet/master/react/features/reactions/middleware.ts
-- [П] Отдельно XMPP-реакции на сообщения чата (`urn:xmpp:reactions:0`, `REACTION_RECEIVED`) — другое.
+- [V] Separately, XMPP reactions to chat messages (`urn:xmpp:reactions:0`, `REACTION_RECEIVED`) — a different thing.
   https://raw.githubusercontent.com/jitsi/lib-jitsi-meet/master/modules/xmpp/ChatRoom.ts
 
-## 7. IFrame API (запасной режим: движок в браузере судьи)
+## 7. IFrame API (fallback mode: the engine in the judge's browser)
 
-- [П] События `knockingParticipant`, `participantKickedOut`, `participantMuted {participantId,isMuted,mediaType}`,
-  `incomingMessage`, `participantJoined`; команды `answerKnockingParticipant(id, approved)`, `toggleLobby(bool)`,
+- [V] Events `knockingParticipant`, `participantKickedOut`, `participantMuted {participantId,isMuted,mediaType}`,
+  `incomingMessage`, `participantJoined`; commands `answerKnockingParticipant(id, approved)`, `toggleLobby(bool)`,
   `kickParticipant`, `muteEveryone`, `sendChatMessage`.
   https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe-events ,
   https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe-commands
-- Боты свои события получают из своей сессии lib-jitsi-meet; IFrame API нужен только странице, которая встраивает UI.
+- Bots get their own events from their own lib-jitsi-meet session; the IFrame API is needed only by the page that embeds the UI.
 
-## 8. Где взять Jitsi
+## 8. Where to get Jitsi
 
-| Вариант | Факты | Вывод |
+| Option | Facts | Conclusion |
 | --- | --- | --- |
-| meet.jit.si | [П] с 24.08.2023 создать комнату можно только после входа (Google/GitHub/Facebook), первый вошедший — модератор: https://jitsi.org/blog/authentication-on-meet-jit-si/ . [Д] лимит 5 мин на встраивание — только сторонние упоминания. Политика к ботам со стороннего origin не описана. | только спайк S1, если нет докера |
-| JaaS (8x8.vc) | [П] Developer: 25 MAU бесплатно, Basic $99/300 MAU, перерасход $0.99/MAU; MAU — по id в localStorage устройства (каждый браузерный контекст бота — отдельный MAU); JWT `context.user.moderator`; lib-jitsi-meet поддерживается (https://github.com/jitsi/ljm-jaas-example); лобби есть (`WAIT_FOR_APPROVAL` по умолчанию), про опросы в FAQ ничего. https://developer.8x8.com/jaas/docs/faq , https://developer.8x8.com/jaas/docs/api-keys-jwt , https://cpaas.8x8.com/en/pricing/jitsi-as-a-service-pricing/ | запасной: 25 MAU ≈ пара сессий |
-| self-hosted docker-jitsi-meet | [П] 443/TCP + 10000/UDP, `PUBLIC_URL`, `ENABLE_LETSENCRYPT=1`; JWT: `ENABLE_AUTH=1`, `AUTH_TYPE=jwt`, `JWT_APP_ID`, `JWT_APP_SECRET`; `ENABLE_GUESTS=1`; `ENABLE_LOBBY=1`. https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker . Железо: 4 ядра/8 ГБ рекомендовано, 2 ГБ для тестов; 360p ≈ 500 кбит/с. https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-requirements . JVB: 1056 потоков при 20% CPU на 4 ядрах: https://jitsi.org/jitsi-videobridge-performance-evaluation | **по умолчанию** (dev — локальный docker, прод — почасовая VM) |
+| meet.jit.si | [V] since 24.08.2023 a room can be created only after signing in (Google/GitHub/Facebook), the first to join is the moderator: https://jitsi.org/blog/authentication-on-meet-jit-si/ . [A] a 5 min limit on embedding — only third-party mentions. The policy towards bots from a third-party origin is not described. | only spike S1, if there is no docker |
+| JaaS (8x8.vc) | [V] Developer: 25 MAU free, Basic $99/300 MAU, overage $0.99/MAU; MAU is counted by the id in the device's localStorage (each bot browser context is a separate MAU); JWT `context.user.moderator`; lib-jitsi-meet is supported (https://github.com/jitsi/ljm-jaas-example); lobby exists (`WAIT_FOR_APPROVAL` by default), nothing about polls in the FAQ. https://developer.8x8.com/jaas/docs/faq , https://developer.8x8.com/jaas/docs/api-keys-jwt , https://cpaas.8x8.com/en/pricing/jitsi-as-a-service-pricing/ | fallback: 25 MAU ≈ a couple of sessions |
+| self-hosted docker-jitsi-meet | [V] 443/TCP + 10000/UDP, `PUBLIC_URL`, `ENABLE_LETSENCRYPT=1`; JWT: `ENABLE_AUTH=1`, `AUTH_TYPE=jwt`, `JWT_APP_ID`, `JWT_APP_SECRET`; `ENABLE_GUESTS=1`; `ENABLE_LOBBY=1`. https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker . Hardware: 4 cores/8 GB recommended, 2 GB for tests; 360p ≈ 500 kbit/s. https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-requirements . JVB: 1056 streams at 20% CPU on 4 cores: https://jitsi.org/jitsi-videobridge-performance-evaluation | **default** (dev — local docker, prod — hourly VM) |
 
-- [Д] Подъём docker-jitsi-meet на чистой VM с доменом — 1–2 ч. Один и тот же образ локально (http://localhost:8000,
-  localhost считается безопасным контекстом) и на VM.
-- lib-jitsi-meet берём с самого сервера: `https://<host>/libs/lib-jitsi-meet.min.js` (версия совпадает с
-  сервером; так делают официальные примеры ljm-getting-started и ljm-jaas-example) — npm-зависимость не нужна.
+- [A] Bringing up docker-jitsi-meet on a clean VM with a domain — 1–2 h. The same image locally (http://localhost:8000,
+  localhost counts as a secure context) and on the VM.
+- lib-jitsi-meet is taken from the server itself: `https://<host>/libs/lib-jitsi-meet.min.js` (the version matches the
+  server; the official examples ljm-getting-started and ljm-jaas-example do this) — no npm dependency needed.
 
 ## 9. Headless Chromium
 
-- [Д] `canvas.captureStream` + WebRTC работают в новом headless; флаги `--use-fake-ui-for-media-stream`,
+- [A] `canvas.captureStream` + WebRTC work in the new headless; flags `--use-fake-ui-for-media-stream`,
   `--autoplay-policy=no-user-gesture-required` — S1/S8.
-- [П] В фоновой вкладке rAF останавливается, поток `captureStream` перестаёт обновляться:
+- [V] In a background tab rAF stops, and the `captureStream` stream stops updating:
   https://groups.google.com/a/chromium.org/g/chromium-dev/c/fOrNAVutSJw , https://codereview.chromium.org/1686823003 .
-  Обход: цикл кадра на `setInterval`/таймере воркера, флаги `--disable-background-timer-throttling`,
-  `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows` ([Д]). Headless-страница считается
-  видимой ([Д]).
-- [П] Element Capture `restrictTo` (Chrome 132+, desktop, только захват своей вкладки), Region Capture `cropTo`:
-  https://developer.chrome.com/docs/web-platform/element-capture . Требует `getDisplayMedia` — для ботов не нужен,
-  `canvas.captureStream` проще и надёжнее. Поэтому плитки рисуем на Canvas 2D, а не DOM.
+  Workaround: frame loop on `setInterval`/a worker timer, flags `--disable-background-timer-throttling`,
+  `--disable-renderer-backgrounding`, `--disable-backgrounding-occluded-windows` ([A]). A headless page counts as
+  visible ([A]).
+- [V] Element Capture `restrictTo` (Chrome 132+, desktop, only capture of your own tab), Region Capture `cropTo`:
+  https://developer.chrome.com/docs/web-platform/element-capture . Requires `getDisplayMedia` — not needed for bots,
+  `canvas.captureStream` is simpler and more reliable. So tiles are drawn on Canvas 2D, not DOM.
 
-## 10. Решение (переносится в SPEC §2.1, §3.3)
+## 10. Decision (carried over to SPEC §2.1, §3.3)
 
-- Jitsi: по умолчанию self-hosted docker-jitsi-meet (stock-образы, меняем только `.env`/конфиг) с JWT; dev —
-  локальный docker; запасной — JaaS. meet.jit.si — только ручной спайк S1.
-- Боты: «движок» — веб-страница (lib-jitsi-meet + canvas). По умолчанию крутится в headless Chromium на сервере
-  рядом с оркестратором; запасной — в браузере судьи (страница-лаунчер встраивает Jitsi через IFrame API).
-- Спайки: S1 canvas-камера, S2 восемь ботов, S3 лобби и обход, S4 mute/kick/poll, S8 нагрузка headless.
+- Jitsi: by default self-hosted docker-jitsi-meet (stock images, we change only `.env`/config) with JWT; dev —
+  local docker; fallback — JaaS. meet.jit.si — only the manual spike S1.
+- Bots: the "engine" is a web page (lib-jitsi-meet + canvas). By default it runs in headless Chromium on the server
+  next to the orchestrator; fallback — in the judge's browser (a launcher page embeds Jitsi via the IFrame API).
+- Spikes: S1 canvas camera, S2 eight bots, S3 lobby and bypass, S4 mute/kick/poll, S8 headless load.
 
-## Пробелы
+## Gaps
 
-Не подтверждено: 8 соединений в одном realm, «ask to unmute» без AV moderation, значение `ENDPOINT_REACTION_NAME`,
-обход лобби паролем/whitelist, кик модератора модератором, лимит 5 мин на meet.jit.si, нужна ли карта в JaaS,
-компонент polls в docker по умолчанию, автоматический Tile View.
+Not confirmed: 8 connections in one realm, "ask to unmute" without AV moderation, the value of `ENDPOINT_REACTION_NAME`,
+lobby bypass by password/whitelist, a moderator kicking a moderator, the 5 min limit on meet.jit.si, whether a card is needed for JaaS,
+the polls component in docker by default, automatic Tile View.

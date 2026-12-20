@@ -1,58 +1,58 @@
-# CallGrid — Критерии качества (Definition of Done для победы)
+# CallGrid — Quality criteria (Definition of Done for winning)
 
-Жёсткий чек-лист для проверки перед съёмкой видео и подачей. Проект готов только если закрыты **все пункты** без компромиссов.
-
----
-
-## 1. Трек Wildcard (Originality · Real Demo · Audience Reaction)
-
-- [ ] **100% настоящий Jitsi Meet:** на видео отчётливо виден родной интерфейс Jitsi Meet (сетка, Зал ожидания, кнопки `Mute`/`Kick`, нативный `Poll`), без малейшего ощущения «фейковой React-страницы под звонок».
-- [ ] **Ноль ощущения «AI-помощник для митингов»:** в названии, питче и видео ни разу не звучит *«meeting copilot / assistant»* — только *«видеозвонок вместо чата, участники = компоненты UI»*. Это исключает перенос в `Application`.
-- [ ] **Тест первых 5 секунд:** главная шутка (*инструменты стучатся с ценниками в Lobby → графики заходят на созвон → кикаешь карточку / мьютишь говорящего эксперта*) вызывает мгновенный смех и «зачем они это сделали?!» даже при просмотре без подготовки.
-- [ ] **Демо «потрогай сам» для судьи:** по публичной ссылке судья за ≤15 секунд попадает в личную комнату Jitsi Meet и может лично нажать `Admit`, `Mute`, `Kick` и увидеть реальную реакцию без установки софта.
-- [ ] **Реальная работа без мокапов:** в кадре нет заготовленных картинок или склеек поверх сломанного стейта — всё происходит вживую.
+A strict checklist for the check before recording the video and submitting. The project is ready only if **all items** are closed with no compromises.
 
 ---
 
-## 2. Глубина OpenUI Lang 1.0 (чтобы судьи OpenUI поставили 5/5)
+## 1. Wildcard track (Originality · Real Demo · Audience Reaction)
 
-- [ ] **Настоящий стриминг и hoisting:** плитки входят в звонок и дорисовывают заголовки/графики *в процессе* стриминга OpenUI Lang, а не появляются разом после паузы.
-- [ ] **Реактивность `$state` с 0 вызовов LLM:** нажатие `Mute` (фильтр) или выбор в `Poll` пересчитывает соседние графики и карточки **за <300 мс** локально — и это явно видно (а при показе AST-индикатора подтверждается меткой `0 LLM tokens`).
-- [ ] **Честный `mergeStatements`:** при `Kick` одной карточки или уточняющем патче неизменённые участники **не переподключаются** и не мигают — выходят только удалённые и заходят только новые.
-- [ ] **Доказательство универсальности («Burn The Chat»):** в 60-сек видео и в живой комнате работают минимум **2 радикально разных домена** с разным набором визуальных компонентов (Сравнение/Графики/Радар → Карта/Бюджет/Таймлайн).
-- [ ] **Видимое доказательство OpenUI Lang:** в течение 2–3 секунд (на плитке или в компактной строке) показан реальный живой OpenUI Lang, управляющий сеткой.
-
----
-
-## 3. Приз Best Use of Monid ($1,500 — чтобы обойти `Unsubscribe` и `Patchbay`)
-
-- [ ] **Динамический `discover → inspect → run`:** агент реально ищет инструменты под произвольный запрос пользователя, а не вызывает захардкоженный список URL.
-- [ ] **Магия Зала ожидания работает вживую:** кандидаты-инструменты появляются в Lobby **с реальными ценами из `inspect`** до списания; `Deny` реально оставляет `$0.00`, `Admit` запускает реальный `run`.
-- [ ] **Реальный Auto-Failover и `$0-on-empty`:** в видео чётко показан момент, когда отклонённый/пустой провайдер выходит с бейджем `$0.00`, а на замену ему в Lobby стучится альтернативный инструмент из каталога.
-- [ ] **Spend Cap (`Mute` по платным тулам):** есть рабочий переключатель в `$0-only` режим и жёсткий лимит расходов на каждую публичную сессию (защита баланса до 22 декабря).
-- [ ] **Прозрачная экономика в кадре:** на плитке `MonidSwitchboard` читаемо видны провайдеры, латентность и итоговая микроцена встречи (уровень `$0.003–$0.006`).
-- [ ] **Мультимодальный вау-штрих:** задействованы разные классы инструментов (данные/поиск/отзывы + короткий голос эксперта, который комично обрывается по `Mute`).
+- [ ] **100% real Jitsi Meet:** the video clearly shows the native Jitsi Meet interface (grid, Lobby, `Mute`/`Kick` buttons, native `Poll`), without the slightest feeling of a "fake React page dressed as a call".
+- [ ] **Zero feeling of an "AI meeting helper":** the name, pitch and video never say *"meeting copilot / assistant"* — only *"a video call instead of a chat, participants = UI components"*. This rules out a move to `Application`.
+- [ ] **First 5 seconds test:** the main joke (*tools knock on the Lobby with price tags → charts join the call → you kick a card / mute a talking expert*) gets an instant laugh and a "why did they make this?!" even when watched cold.
+- [ ] **"Touch it yourself" demo for the judge:** from a public link the judge gets into a personal Jitsi Meet room in ≤15 seconds and can personally press `Admit`, `Mute`, `Kick` and see a real reaction without installing software.
+- [ ] **Real work without mockups:** there are no prepared images or edits over a broken state in the frame — everything happens live.
 
 ---
 
-## 4. Визуальный и звуковой лоск (TV-Grade Polish)
+## 2. OpenUI Lang 1.0 depth (so the OpenUI judges give 5/5)
 
-- [ ] **Читаемость в сжатом 720p на 3×3 сетке:** каждая плитка читается с экрана ноутбука без прищуривания — крупные цифры, высокий контраст, минимум текста (никаких абзацев и 12px шрифтов!).
-- [ ] **Живые анимации без дёргания:** бары `BarChart`, кольца `Gauge`/`Donut` и тумблеры `FilterToggle` переходят плавно; перестройка сетки выглядит как цельная хореография, а не мигающие слайды.
-- [ ] **Скорость и отсутствие «мёртвых пауз»:**
-  - вход плитки из Lobby в сетку: **≤1–2 сек**;
-  - реакция графиков на `Mute`/`Kick`/`Poll`: **≤300 мс**;
-  - голосовая реплика эксперта: ровно **2–3 сек** (чтобы успеть расслышать и смешно замьютить, не затягивая ролик).
-- [ ] **Идеальное 60-сек видео:** длительность **55–65 сек**, 0 секунд интро-логотипов, чистый голос ведущего, чёткие крупные зумы на клики `Admit`/`Deny`/`Mute`/`Kick` и на итоговый чек.
-- [ ] **Подача на хакатон:** включены флажки **Wildcard**, **Best Use of Monid** и **Leaderboard**, опубликован публичный пост в X/LinkedIn с тегом `@openuidev` / `OpenUI` и проверен статус *accepted* до дедлайна (Dec 20, 11:59 PM PT).
+- [ ] **Real streaming and hoisting:** tiles join the call and finish drawing headings/charts *during* OpenUI Lang streaming, rather than appearing all at once after a pause.
+- [ ] **`$state` reactivity with 0 LLM calls:** pressing `Mute` (filter) or choosing in `Poll` recomputes neighbouring charts and cards **in <300 ms** locally — and this is clearly visible (and when the AST indicator is shown, it is confirmed by the `0 LLM tokens` label).
+- [ ] **Honest `mergeStatements`:** on a `Kick` of one card or a clarifying patch, unchanged participants **do not reconnect** and do not flicker — only removed ones leave and only new ones join.
+- [ ] **Proof of universality ("Burn The Chat"):** in the 60-sec video and in the live room at least **2 radically different domains** work with different sets of visual components (Comparison/Charts/Radar → Map/Budget/Timeline).
+- [ ] **Visible proof of OpenUI Lang:** for 2–3 seconds (on a tile or in a compact line) the real live OpenUI Lang driving the grid is shown.
 
 ---
 
-## 5. Стоп-флаги (при любом из них проект НЕ готов к подаче)
+## 3. Best Use of Monid prize ($1,500 — to beat `Unsubscribe` and `Patchbay`)
 
-1. В мини-плитке 3×3 текст расплывается или приходится объяснять словами, что на ней нарисовано.
-2. После нажатия `Mute` или `Kick` проходит >1–2 секунд тишины до обновления соседних графиков.
-3. Плитки-логи Monid занимают больше 1–2 слотов из 9, вытесняя саму OpenUI-визуализацию.
-4. Все сценарии сводятся к одному шаблону (нет явной смены типа графиков на 2-м промпте).
-5. Monid-инструменты захардкожены, а не находятся через `discover → inspect → run`.
-6. Публичная ссылка для судей падает, требует сложной настройки или не имеет spend cap.
+- [ ] **Dynamic `discover → inspect → run`:** the agent really searches for tools for an arbitrary user request, instead of calling a hardcoded list of URLs.
+- [ ] **The Lobby magic works live:** candidate tools appear in the Lobby **with real prices from `inspect`** before any charge; `Deny` really leaves `$0.00`, `Admit` starts a real `run`.
+- [ ] **Real Auto-Failover and `$0-on-empty`:** the video clearly shows the moment when a denied/empty provider leaves with a `$0.00` badge, and an alternative tool from the catalog knocks on the Lobby to replace it.
+- [ ] **Spend Cap (`Mute` on paid tools):** there is a working switch to `$0-only` mode and a hard spend limit for each public session (protecting the balance until December 22).
+- [ ] **Transparent economics in the frame:** the `MonidSwitchboard` tile readably shows the providers, latency and the final micro-price of the meeting (around `$0.003–$0.006`).
+- [ ] **Multimodal wow touch:** different classes of tools are used (data/search/reviews + a short expert voice that is comically cut off on `Mute`).
+
+---
+
+## 4. Visual and audio polish (TV-Grade Polish)
+
+- [ ] **Readability in compressed 720p on a 3×3 grid:** every tile is readable from a laptop screen without squinting — large numbers, high contrast, minimal text (no paragraphs and no 12px fonts!).
+- [ ] **Live animations without jitter:** `BarChart` bars, `Gauge`/`Donut` rings and `FilterToggle` switches transition smoothly; a grid rebuild looks like one choreography, not flickering slides.
+- [ ] **Speed and no "dead pauses":**
+  - tile entry from the Lobby into the grid: **≤1–2 sec**;
+  - chart reaction to `Mute`/`Kick`/`Poll`: **≤300 ms**;
+  - expert voice line: exactly **2–3 sec** (enough to hear it and mute it for laughs, without dragging the clip out).
+- [ ] **A perfect 60-sec video:** length **55–65 sec**, 0 seconds of intro logos, a clean presenter voice, sharp large zooms on the `Admit`/`Deny`/`Mute`/`Kick` clicks and on the final receipt.
+- [ ] **Hackathon submission:** the **Wildcard**, **Best Use of Monid** and **Leaderboard** checkboxes are on, a public post on X/LinkedIn with the `@openuidev` / `OpenUI` tag is published, and the *accepted* status is checked before the deadline (Dec 20, 11:59 PM PT).
+
+---
+
+## 5. Stop flags (with any of them the project is NOT ready for submission)
+
+1. In a 3×3 mini-tile the text is blurry, or you have to explain in words what is drawn on it.
+2. After pressing `Mute` or `Kick`, more than 1–2 seconds of silence pass before neighbouring charts update.
+3. Monid log tiles take more than 1–2 of the 9 slots, pushing out the OpenUI visualization itself.
+4. All scenarios come down to one template (no clear change of chart type on the 2nd prompt).
+5. Monid tools are hardcoded instead of being found via `discover → inspect → run`.
+6. The public link for judges goes down, needs complex setup or has no spend cap.

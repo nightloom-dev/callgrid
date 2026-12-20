@@ -1,47 +1,47 @@
-# Модуль jitsi — dev-стенд и деплой
+# Module jitsi — dev stand and deploy
 
-- Владелец: naezo (OWNERS)
-- Пути: `deploy/`; порт `JitsiAuth` — `src/contracts/ports.ts`, реализация — `src/modules/launcher/`
-- Связанные ADR: ADR-0004 (лобби и polls в конфиге стенда); R-2 в CONFLICTS
+- Owner: naezo (OWNERS)
+- Paths: `deploy/`; the `JitsiAuth` port is `src/contracts/ports.ts`, the implementation is `src/modules/launcher/`
+- Related ADRs: ADR-0004 (lobby and polls in the stand config); R-2 in CONFLICTS
 
-## Назначение
-Стоковые образы docker-jitsi-meet, меняем `.env` (R-2) и добавляем свой модуль Prosody `callgrid_lobby_bypass` (ADR-0004, `deploy/jitsi/prosody-plugins-custom/*.lua`; копируют `jitsi-dev.sh` и `vm/setup.sh`). S0, AC-0.2.
+## Purpose
+Stock docker-jitsi-meet images; we change `.env` (R-2) and add our own Prosody module `callgrid_lobby_bypass` (ADR-0004, `deploy/jitsi/prosody-plugins-custom/*.lua`; copied by `jitsi-dev.sh` and `vm/setup.sh`). S0, AC-0.2.
 
-## Публичный API
-- `npm run jitsi:dev` (= `bash deploy/jitsi-dev.sh`, по умолчанию up) (также `down`, `status`). Нужны docker и openssl.
-- Скрипт качает релиз `stable-11509-2` в `.jitsi-dev/` (в .gitignore), собирает `.env`: `env.example` релиза +
-  `deploy/jitsi/.env.example` (JWT, гости, лобби, prejoin off, P2P off, XMPP websocket,
-  `PUBLIC_URL=http://localhost:8000`) + пароли `gen-passwords.sh` + случайный `JWT_APP_SECRET`.
-- Секрет для launcher: `set -a; . .jitsi-dev/.env` (`JWT_APP_ID`, `JWT_APP_SECRET`), `JITSI_DOMAIN=localhost`.
-- Вход: `http://localhost:8000/<room>?jwt=<mint(room,'human',name)>`; лобби — в меню безопасности.
-- `createJitsiAuth({appId, secret, domain, ttlSec?, now?}).mint(room, role, name)`: HS256 на `node:crypto`,
-  `aud/iss=appId`, `sub=domain`, `room`, `exp` (15 мин), `context.user{name, moderator}`. moderator у
-  human/operator/view; у tool нет (стучится в лобби). Тест: `tests/launcher/jitsi-auth.test.ts`.
+## Public API
+- `npm run jitsi:dev` (= `bash deploy/jitsi-dev.sh`, up by default) (also `down`, `status`). Needs docker and openssl.
+- The script downloads release `stable-11509-2` into `.jitsi-dev/` (in .gitignore) and builds `.env`: the release's `env.example` +
+  `deploy/jitsi/.env.example` (JWT, guests, lobby, prejoin off, P2P off, XMPP websocket,
+  `PUBLIC_URL=http://localhost:8000`) + passwords from `gen-passwords.sh` + a random `JWT_APP_SECRET`.
+- Secret for the launcher: `set -a; . .jitsi-dev/.env` (`JWT_APP_ID`, `JWT_APP_SECRET`), `JITSI_DOMAIN=localhost`.
+- Join: `http://localhost:8000/<room>?jwt=<mint(room,'human',name)>`; the lobby is in the security menu.
+- `createJitsiAuth({appId, secret, domain, ttlSec?, now?}).mint(room, role, name)`: HS256 on `node:crypto`,
+  `aud/iss=appId`, `sub=domain`, `room`, `exp` (15 min), `context.user{name, moderator}`. moderator for
+  human/operator/view; tool has none (it knocks on the lobby). Test: `tests/launcher/jitsi-auth.test.ts`.
 
-## Зависит от
+## Depends on
 docker, openssl, curl.
 
-## Заметки для воркера
-Живой `up` и вход по JWT проверены (e2e-live M0/M1). Стоковый Prosody не пускает модератора по JWT мимо лобби:
-свой модуль `deploy/jitsi/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua` (`XMPP_MUC_MODULES=callgrid_lobby_bypass`
-в `deploy/jitsi/.env.example`, ADR-0004) — исключение из «меняем только `.env`». Его копируют `jitsi-dev.sh`
-и `deploy/vm/setup.sh` (smoke проверяет, что модуль загружен; 0fi.66). Подробности `createJitsiAuth` — в launcher.md.
-`XMPP_CONFIGURATION=smacks_hibernation_time = 10;` (VirtualHost; `GLOBAL_CONFIG` перебивается `conf.d`): боты упавшего Chromium уходят из комнаты ≤ ~10 с, а не 60 (callgrid-hzf.16).
+## Notes for the worker
+Live `up` and JWT join are checked (e2e-live M0/M1). Stock Prosody does not let a moderator with a JWT bypass the lobby:
+our own module `deploy/jitsi/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua` (`XMPP_MUC_MODULES=callgrid_lobby_bypass`
+in `deploy/jitsi/.env.example`, ADR-0004) is the exception to "we only change `.env`". It is copied by `jitsi-dev.sh`
+and `deploy/vm/setup.sh` (smoke checks that the module is loaded; 0fi.66). Details of `createJitsiAuth` are in launcher.md.
+`XMPP_CONFIGURATION=smacks_hibernation_time = 10;` (VirtualHost; `GLOBAL_CONFIG` is overridden by `conf.d`): bots of a crashed Chromium leave the room in ≤ ~10 s, not 60 (callgrid-hzf.16).
 
-## Прод на VM (`deploy/vm/`)
-`deploy/vm/setup.sh` — идемпотентный, root, Ubuntu 22.04/24.04: docker, стоковый docker-jitsi-meet `stable-11509-2`
-в `/opt/callgrid/jitsi` (шаблон `deploy/jitsi/.env.example` + прод: `PUBLIC_URL=https://<домен>`, Let's Encrypt,
-HTTP→HTTPS), приложение (`deploy/vm/Dockerfile`: Node 24 + Chromium Playwright, `docker-compose.yml`) с
-`/opt/callgrid/app.env` (из `deploy/vm/.env.example`, chmod 600, `JWT_APP_SECRET` общий с Jitsi), затем smoke
-(TLS, `config.js`, xmpp-websocket, контейнеры, UDP 10000). Команды: `up` (по умолчанию), `smoke`, `down`.
-Лаунчер — на том же домене, `https://<домен>/callgrid/` (nginx web Jitsi: `deploy/vm/callgrid.nginx.conf`, порт приложения наружу не публикуется; URL лаунчера — относительные). `JVB_ADVERTISE_IPS` = публичный IP. Командный VPS не используем (R-3). Не проверено: живой прогон (VM ещё нет), только `bash -n`.
+## Production on a VM (`deploy/vm/`)
+`deploy/vm/setup.sh` is idempotent, root, Ubuntu 22.04/24.04: docker, stock docker-jitsi-meet `stable-11509-2`
+in `/opt/callgrid/jitsi` (template `deploy/jitsi/.env.example` + production: `PUBLIC_URL=https://<domain>`, Let's Encrypt,
+HTTP→HTTPS), the app (`deploy/vm/Dockerfile`: Node 24 + Playwright Chromium, `docker-compose.yml`) with
+`/opt/callgrid/app.env` (from `deploy/vm/.env.example`, chmod 600, `JWT_APP_SECRET` shared with Jitsi), then smoke
+(TLS, `config.js`, xmpp-websocket, containers, UDP 10000). Commands: `up` (default), `smoke`, `down`.
+The launcher is on the same domain, `https://<domain>/callgrid/` (Jitsi web nginx: `deploy/vm/callgrid.nginx.conf`, the app port is not published externally; launcher URLs are relative). `JVB_ADVERTISE_IPS` = public IP. We do not use the team VPS (R-3). Not checked: a live run (no VM yet), only `bash -n`.
 
-### Инструкция человеку
-1. Создать почасовую VM Ubuntu 24.04, 8 vCPU / 16 ГБ (Hetzner или DigitalOcean) на 2026-12-20 06:00Z … 2026-12-22 08:00Z.
-2. Домен: поддомен своего домена или DuckDNS; A-запись `<домен>` → публичный IP VM (проверить: `dig +short <домен>`).
-3. Файрвол облака: входящие 22/tcp, 80/tcp (выпуск сертификата), 443/tcp, 10000/udp.
-4. На VM: `git clone <репо> && cd callgrid`, затем
-   `sudo DOMAIN=<домен> LE_EMAIL=<почта> bash deploy/vm/setup.sh`.
-5. Скрипт создаст `/opt/callgrid/app.env`: вписать `ANTHROPIC_API_KEY` и `MONID_API_KEY` (только там, в репо — никогда),
-   повторить `sudo DOMAIN=… LE_EMAIL=… bash deploy/vm/setup.sh`. Зелёный smoke — готово.
-6. По окончании окна VM удалить; `setup.sh down` остановит сервисы.
+### Instructions for a human
+1. Create an hourly-billed Ubuntu 24.04 VM, 8 vCPU / 16 GB (Hetzner or DigitalOcean) for 2026-12-20 06:00Z … 2026-12-22 08:00Z.
+2. Domain: a subdomain of your own domain or DuckDNS; A record `<domain>` → the VM's public IP (check: `dig +short <domain>`).
+3. Cloud firewall: inbound 22/tcp, 80/tcp (certificate issuance), 443/tcp, 10000/udp.
+4. On the VM: `git clone <repo> && cd callgrid`, then
+   `sudo DOMAIN=<domain> LE_EMAIL=<email> bash deploy/vm/setup.sh`.
+5. The script creates `/opt/callgrid/app.env`: put `ANTHROPIC_API_KEY` and `MONID_API_KEY` there (only there, never in the repo),
+   run `sudo DOMAIN=… LE_EMAIL=… bash deploy/vm/setup.sh` again. A green smoke means done.
+6. When the window ends, delete the VM; `setup.sh down` stops the services.

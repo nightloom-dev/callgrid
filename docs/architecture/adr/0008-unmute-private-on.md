@@ -1,37 +1,37 @@
-# ADR-0008: Unmute плитки — приватное «on», обрабатывает движок
+# ADR-0008: Tile unmute is a private "on", handled by the engine
 
-- Статус: accepted
-- Дата: 2026-12-20
-- Машина/автор: naezo
-- Задача: callgrid-2tg
+- Status: accepted
+- Date: 2026-12-20
+- Machine/author: naezo
+- Task: callgrid-2tg
 
-## Контекст
+## Context
 
-AC-15: Mute Switchboard → режим $0-only, unmute → снова paid. Jitsi не даёт модератору включить чужой микрофон
-(research/jitsi.md §4), события «ask to unmute» без AV moderation нет (R-9). ADR-0004 назначил включение приватным
-сообщением «on», но не сказал, кто его обрабатывает: brain игнорирует `chat.received` с `toKey`, а `Bot` в engine не
-умеет включать свой аудиотрек. После remote Mute плитка остаётся немой навсегда.
+AC-15: Mute Switchboard → $0-only mode, unmute → paid again. Jitsi does not let a moderator turn on someone else's microphone
+(research/jitsi.md §4), and there is no "ask to unmute" event without AV moderation (R-9). ADR-0004 assigned unmute to a private
+message "on", but did not say who handles it: brain ignores `chat.received` with `toKey`, and `Bot` in engine cannot
+turn its own audio track back on. After a remote Mute the tile stays muted forever.
 
-## Варианты
+## Options
 
-1. **Движок**: приватное «on» плитке → бот сам включает свой локальный аудиотрек (self-unmute Jitsi разрешает) →
-   движок шлёт `tile.muted {muted:false, by}`. brain получает то же событие, что и от Mute, и уже умеет его
-   обрабатывать (`setZeroOnly(false)`, `host.mute(key,false)`). Контракт протокола не меняется.
-2. **brain**: обрабатывает `chat.received` с `toKey` и текстом «on», сам считает плитку включённой. Трек бота
-   остаётся немым в Jitsi: в UI комнаты плитка с перечёркнутым микрофоном, голос эксперта не слышен.
-3. Ждать S4 (событие ask-to-unmute) — не найдено, сроки хакатона.
+1. **Engine**: a private "on" to a tile → the bot turns its own local audio track back on (Jitsi allows self-unmute) →
+   the engine sends `tile.muted {muted:false, by}`. brain gets the same event as from Mute and already
+   handles it (`setZeroOnly(false)`, `host.mute(key,false)`). The protocol contract does not change.
+2. **brain**: handles `chat.received` with `toKey` and the text "on", and treats the tile as unmuted itself. The bot's track
+   stays muted in Jitsi: in the room UI the tile shows a crossed-out microphone and the expert's voice is not heard.
+3. Wait for S4 (an ask-to-unmute event): not found, hackathon deadlines.
 
-## Решение
+## Decision
 
-Вариант 1. В `src/modules/engine/core.ts` (`wire`) приватное сообщение плитке, равное «on» (без регистра и пробелов
-по краям), не уходит в `chat.received`: движок вызывает `bot.unmute?.()` и шлёт `tile.muted` с `muted:false` и
-`by` = отправитель. `Bot.unmute` (engine/jitsi-bot.ts) — `unmute()` локального аудиотрека. Самовключение без
-актора `onMuted` по-прежнему не репортит — событие шлёт только ветка «on», без дубля. «on» плитке, которая не
-была выключена, — без события. Остальные приватные сообщения идут в `chat.received` с `toKey`, как раньше.
+Option 1. In `src/modules/engine/core.ts` (`wire`), a private message to a tile equal to "on" (case-insensitive, edge whitespace
+trimmed) does not go to `chat.received`: the engine calls `bot.unmute?.()` and sends `tile.muted` with `muted:false` and
+`by` = the sender. `Bot.unmute` (engine/jitsi-bot.ts) calls `unmute()` on the local audio track. A self-unmute without
+an actor is still not reported by `onMuted`; only the "on" branch sends the event, with no duplicate. "on" to a tile that was not
+muted sends no event. Other private messages go to `chat.received` with `toKey`, as before.
 
-## Последствия
+## Consequences
 
-- Инварианты: нет (покрывает unit engine и e2e-live AC-15 unmute → paid).
-- Зависимости: нет.
-- Затронутые модули и контракты: engine (`Bot.unmute`, `wire`); протокол `src/contracts/` не меняется.
-  e2e/stand.ts (лид): `robot.api` шлёт приватное «on» плитке — снять fixme unmute в AC-15 (callgrid-kqg.42).
+- Invariants: none (covered by engine unit tests and e2e-live AC-15 unmute → paid).
+- Dependencies: none.
+- Affected modules and contracts: engine (`Bot.unmute`, `wire`); the `src/contracts/` protocol does not change.
+  e2e/stand.ts (lead): `robot.api` sends a private "on" to the tile; remove the unmute fixme in AC-15 (callgrid-kqg.42).

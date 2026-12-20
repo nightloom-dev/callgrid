@@ -1,57 +1,57 @@
-# Модуль llm
+# Module llm
 
-- Владелец: naezo (см. OWNERS)
-- Пути: src/modules/llm/ tests/llm/ fixtures/llm/ src/modules/llm/record.ts
-- Контракты: `planner.ts` (`Plan`, `parsePlan`)
-- Связанные ADR: ADR-0005 (`@anthropic-ai/sdk`)
+- Owner: naezo (see OWNERS)
+- Paths: src/modules/llm/ tests/llm/ fixtures/llm/ src/modules/llm/record.ts
+- Contracts: `planner.ts` (`Plan`, `parsePlan`)
+- Related ADRs: ADR-0005 (`@anthropic-ai/sdk`)
 
-## Назначение
+## Purpose
 
-Провайдер LLM и все вызовы модели: планировщик, UI-генерация, маппинг args и извлечение строк (SPEC §5.2,
-§5.3, §5.6), запись и replay фикстур.
+The LLM provider and all model calls: planner, UI generation, args mapping and row extraction (SPEC §5.2,
+§5.3, §5.6), fixture recording and replay.
 
-## Публичный API
+## Public API
 
-- `LlmProvider.stream({system, user, model?, schema?, maxTokens?, onUsage?})` возвращает чанки текста (`provider.ts`).
-  `anthropicProvider(key)`: `LLM_MODEL_FAST` (по умолчанию Haiku 5.5), кеш системного промпта, `schema` →
-  structured output; по концу стрима зовёт `onUsage(input + output)` из `finalMessage().usage` (счётчик токенов
-  Switchboard, kqg.56). `replayProvider(jsonl)`/`replayFile` и `recordStream` нужны для фикстур.
-- `llmFromEnv(argv, env)` (`fake.ts`): `--fake-llm` → записи `fixtures/llm/` (в проде запрещено), иначе
-  `ANTHROPIC_API_KEY`. Сценарий Б (probe[2]) идёт по записи на текущем промпте (`scenario-b-plan-2.jsonl`,
-  `scenario-b-ui-2.jsonl`), строки мест — с `kind` из вариантов опроса и координатами Лиссабона (hzf.18).
-- `LLM_MODEL_FAST`, `LLM_MODEL_UI` (запасной план R-17) модуль читает из env сам; в `.env.example` их нет.
-- `plan(llm, query, tileNames)` (`planner.ts`): один вызов со structured output, при невалидном ответе один
-  повтор, результат — `Plan | null`.
-- `mapArgs(llm, args, inputSchema)` и `extractRows(llm, cap, output, args?)` (`extract.ts`, A-12): mapArgs работает
-  без strict, строки без `evidence` отбрасываются. В lobby подключаются через `main.ts`. `collect` берёт JSON
-  от первой `{` до последней `}`: проза вокруг не ломает ответ (hzf.19); не разобрали — mapArgs → `null`,
-  extractRows бросает (лобби уходит в failover).
-- `warmPlanner(llm)` (`planner.ts`): прогрев соединения и схемы structured output на старте (не с `--fake-llm`).
-- `generateUi(llm, UiRequest, maxTokens?)`/`uiPrompt` (`ui.ts`): стрим программы или патча; системный промпт
-  приходит строкой от openui через `main.ts`.
-- `npm run record -- --probe | --plan [--system <файл>]` (`record.ts`).
+- `LlmProvider.stream({system, user, model?, schema?, maxTokens?, onUsage?})` returns text chunks (`provider.ts`).
+  `anthropicProvider(key)`: `LLM_MODEL_FAST` (Haiku 5.5 by default), system prompt caching, `schema` →
+  structured output; at the end of the stream it calls `onUsage(input + output)` from `finalMessage().usage` (the Switchboard
+  token counter, kqg.56). `replayProvider(jsonl)`/`replayFile` and `recordStream` are for fixtures.
+- `llmFromEnv(argv, env)` (`fake.ts`): `--fake-llm` → recordings in `fixtures/llm/` (forbidden in production), otherwise
+  `ANTHROPIC_API_KEY`. Scenario B (probe[2]) runs on a recording made with the current prompt (`scenario-b-plan-2.jsonl`,
+  `scenario-b-ui-2.jsonl`), place rows have `kind` from the poll options and Lisbon coordinates (hzf.18).
+- The module reads `LLM_MODEL_FAST`, `LLM_MODEL_UI` (fallback plan R-17) from env itself; they are not in `.env.example`.
+- `plan(llm, query, tileNames)` (`planner.ts`): one call with structured output, one retry on an invalid
+  answer, the result is `Plan | null`.
+- `mapArgs(llm, args, inputSchema)` and `extractRows(llm, cap, output, args?)` (`extract.ts`, A-12): mapArgs works
+  without strict, rows without `evidence` are dropped. They are wired into lobby via `main.ts`. `collect` takes the JSON
+  from the first `{` to the last `}`: prose around it does not break the answer (hzf.19); if it cannot be parsed, mapArgs → `null`,
+  extractRows throws (the lobby goes to failover).
+- `warmPlanner(llm)` (`planner.ts`): warms up the connection and the structured output schema at startup (not with `--fake-llm`).
+- `generateUi(llm, UiRequest, maxTokens?)`/`uiPrompt` (`ui.ts`): stream of a program or patch; the system prompt
+  comes as a string from openui via `main.ts`.
+- `npm run record -- --probe | --plan [--system <file>]` (`record.ts`).
 
-## Зависит от
+## Depends on
 
-`@anthropic-ai/sdk`, `src/contracts`. Системный промпт UI получает строкой от openui (INV-6).
+`@anthropic-ai/sdk`, `src/contracts`. It gets the UI system prompt as a string from openui (INV-6).
 
-## Спайк S6 (2026-12-19, AC-0.8)
+## Spike S6 (2026-12-19, AC-0.8)
 
-`npm run record -- --probe` (`src/modules/llm/record.ts`, fetch к Messages API со стримом, ключ из `.env`) гоняет 5 запросов
-(2 compare, 2 plan, 1 странный) на каждую модель; ответы — `fixtures/llm/probe.jsonl`. Черновой промпт по §5.6 с
-двумя примерами, prompt caching. Валидность: есть `root = Call([...])` первой строкой, ≤ 7 плиток, у compare
-`FilterToggle` с `$`-биндингом, нет markdown.
+`npm run record -- --probe` (`src/modules/llm/record.ts`, fetch to the Messages API with streaming, key from `.env`) runs 5 requests
+(2 compare, 2 plan, 1 odd) per model; answers are in `fixtures/llm/probe.jsonl`. A draft prompt per §5.6 with
+two examples, prompt caching. Validity: `root = Call([...])` is the first line, ≤ 7 tiles, compare has
+`FilterToggle` with a `$` binding, no markdown.
 
-| Модель (мышление) | TTFT p50 | программа p50 / max | валидных |
+| Model (thinking) | TTFT p50 | program p50 / max | valid |
 | --- | --- | --- | --- |
-| claude-haiku-5-5 (`disabled`) | 0,49 с | 1,45 / 1,96 с | 4/5 |
-| claude-sonnet-5-5 (`between_tools` = мышление выкл.) | 1,50 с | 3,56 / 4,03 с | 5/5 |
+| claude-haiku-5-5 (`disabled`) | 0.49 s | 1.45 / 1.96 s | 4/5 |
+| claude-sonnet-5-5 (`between_tools` = thinking off) | 1.50 s | 3.56 / 4.03 s | 5/5 |
 
-Про «мышление выкл.»: на Sonnet 5.5 API отвергает `disabled` (400: «To turn thinking off on this model, send
-`thinking: {type: 'between_tools'}`»), так что `between_tools` и есть выключенное мышление; сравнение TTFT честное
-(проверено 2026-12-19, callgrid-7ab.14).
+About "thinking off": on Sonnet 5.5 the API rejects `disabled` (400: "To turn thinking off on this model, send
+`thinking: {type: 'between_tools'}`"), so `between_tools` is thinking turned off; the TTFT comparison is fair
+(checked 2026-12-19, callgrid-7ab.14).
 
-Вывод: **Haiku 5.5 проходит** (TTFT ≤ 2 с, программа ≤ 10 с, 4/5). Единственный невалид — «странный» запрос: Haiku
-ответил прозой вместо программы; это случай `domain: 'other'` планировщика, UI-генерацию на него не зовём.
-Sonnet 5.5 — запасной (тоже в пределах; 5/5 ценой ×3 по TTFT). Сэмпл мал (n=5, один прогон): кеш промпта не
-прогревали отдельно, валидность проверяется эвристикой, не парсером lang-core.
+Conclusion: **Haiku 5.5 passes** (TTFT ≤ 2 s, program ≤ 10 s, 4/5). The only invalid one is the "odd" request: Haiku
+answered with prose instead of a program; this is the planner's `domain: 'other'` case, and UI generation is not called for it.
+Sonnet 5.5 is the fallback (also within limits; 5/5 at ×3 TTFT). The sample is small (n=5, one run): the prompt cache was not
+warmed separately, validity is checked by a heuristic, not by the lang-core parser.

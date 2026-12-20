@@ -1,27 +1,27 @@
-# ADR-0005: Зависимости brain и сервера
+# ADR-0005: brain and server dependencies
 
-- Статус: accepted
-- Дата: 2026-12-19
-- Машина/автор: naezo
-- Задача: callgrid-7ab.1
+- Status: accepted
+- Date: 2026-12-19
+- Machine/author: naezo
+- Task: callgrid-7ab.1
 
-## Контекст
+## Context
 
-SPEC §3.4: серверу нужны парсер/runtime OpenUI Lang, LLM-клиент и WS-сервер; остальное есть в Node.
+SPEC §3.4: the server needs an OpenUI Lang parser/runtime, an LLM client and a WS server; Node has the rest.
 
-## Решение
+## Decision
 
-Добавляем (prod): `@openuidev/lang-core` (парсер, runtime, `mergeStatements`, `generateSystemPrompt`;
-в npm есть, 1.3.x), `zod` (peer lang-core, схемы компонентов), `@anthropic-ai/sdk` (стрим, structured
-outputs), `ws` (WS-сервер; в Node только клиент). Dev: `@types/ws`.
+We add (prod): `@openuidev/lang-core` (parser, runtime, `mergeStatements`, `generateSystemPrompt`;
+available on npm, 1.3.x), `zod` (lang-core peer, component schemas), `@anthropic-ai/sdk` (streaming, structured
+outputs), `ws` (WS server; Node has only a client). Dev: `@types/ws`.
 
-Не зависимости: `lib-jitsi-meet` (грузится с сервера Jitsi), JWT (`node:crypto` HS256/RS256), Monid
-(`fetch`), HTTP (`node:http`), `.env` (`node --env-file`). Телеметрия lang-core выключена `DO_NOT_TRACK=1`
-(CI, `.env.example`; CONFLICTS R-25). `playwright-core` — отдельный ADR (launcher), react-lang — отдельный ADR по S5.
+Not dependencies: `lib-jitsi-meet` (loaded from the Jitsi server), JWT (`node:crypto` HS256/RS256), Monid
+(`fetch`), HTTP (`node:http`), `.env` (`node --env-file`). lang-core telemetry is turned off with `DO_NOT_TRACK=1`
+(CI, `.env.example`; CONFLICTS R-25). `playwright-core` gets a separate ADR (launcher), react-lang a separate ADR after S5.
 
-## Последствия
+## Consequences
 
-- Зависимости (в deps.allow): `@openuidev/lang-core`, `zod`, `@anthropic-ai/sdk`, `ws`, `@types/ws`.
-- knip: пока код их не импортирует, они в `ignoreDependencies` (`knip.json`). Задача, которая начнёт
-  импорт пакета, убирает его из списка.
-- Затронутые модули: brain, openui, llm, server.
+- Dependencies (in deps.allow): `@openuidev/lang-core`, `zod`, `@anthropic-ai/sdk`, `ws`, `@types/ws`.
+- knip: while code does not import them, they stay in `ignoreDependencies` (`knip.json`). The task that starts
+  importing a package removes it from the list.
+- Affected modules: brain, openui, llm, server.

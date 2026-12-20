@@ -1,70 +1,70 @@
-# Модуль engine
+# Module engine
 
-- Владелец: naezo (см. OWNERS)
-- Пути: src/modules/engine/ tests/engine/ src/engine.ts
-- Связанные ADR: ADR-0004 (accepted), ADR-0006 (флаг dirty в `core.ts`), ADR-0008 (unmute — приватное «on»)
+- Owner: naezo (see OWNERS)
+- Paths: src/modules/engine/ tests/engine/ src/engine.ts
+- Related ADRs: ADR-0004 (accepted), ADR-0006 (dirty flag in `core.ts`), ADR-0008 (unmute is a private "on")
 
-## Спайки S1–S2
+## Spikes S1–S2
 
-Docker недоступен (`docker ps`: permission denied), поэтому Jitsi не поднимался. Проверено всё, что не требует его.
+Docker is unavailable (`docker ps`: permission denied), so Jitsi was not started. Everything that does not need it was checked.
 
-Запуск: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts [ботов] [секунд]`.
-Схема: страница `probe/probe.html` — N ботов в одном realm; у каждого canvas 640×360 со счётчиком, перерисовка
-`setInterval` 15 Гц, `captureStream(15)` → `RTCPeerConnection` (loopback, VP8) → приёмник в той же странице;
-к/с считается по `framesDecoded` (getStats). В headless страница всегда visible и с фокусом (`visibilityState`/`hasFocus` пишутся в итог), троттлинга фоновой вкладки нет — для ботов в headless это и есть ответ.
+Run: `CHROMIUM_PATH=<chrome-headless-shell> node src/modules/engine/probe/run.ts [bots] [seconds]`.
+Setup: page `probe/probe.html` with N bots in one realm; each has a 640×360 canvas with a counter, redrawn by
+`setInterval` at 15 Hz, `captureStream(15)` → `RTCPeerConnection` (loopback, VP8) → a receiver in the same page;
+fps is counted from `framesDecoded` (getStats). In headless the page is always visible and focused (`visibilityState`/`hasFocus` are written to the result), there is no background-tab throttling; for bots in headless this is the answer.
 
-| Бот(ов) | Время | к/с у приёмника | CPU Chromium | RSS пик |
+| Bots | Time | fps at receiver | Chromium CPU | Peak RSS |
 | --- | --- | --- | --- | --- |
-| 1 | 15 с | 15,1 | 0,09 ядра | 518 МБ |
-| 8 | 60 с | 15 у всех 8 | 0,49 ядра | 756 МБ |
+| 1 | 15 s | 15.1 | 0.09 cores | 518 MB |
+| 8 | 60 s | 15 for all 8 | 0.49 cores | 756 MB |
 
-Вывод: схема «8 ботов в одном realm» укладывается в ≤2 ядер и ≤1,5 ГБ, без замираний в headless (страница там всегда visible и с фокусом; фоновая вкладка в headful — не проверено).
-Нагрузка loopback близка к реальной отправке (кодирование то же), но без SFU и сети; приём 8 плиток зрителем не входит.
+Conclusion: the "8 bots in one realm" setup fits in ≤2 cores and ≤1.5 GB, with no freezes in headless (the page there is always visible and focused; a background tab in headful is not checked).
+Loopback load is close to real sending (same encoding), but without an SFU and network; a viewer receiving 8 tiles is not included.
 
-Не проверено: фоновая вкладка в headful / вкладка судьи (R-4 б). Нужен Jitsi (U1): вход через lib-jitsi-meet (`jitsi-join.ts` написан, не запускался),
-разные participant id, зритель в Tile View, `createLocalTracksFromMediaStreams` на реальном JitsiLocalTrack,
-ограничения simulcast/битрейта на сервере. Выбор схемы (realm / iframe / страница) в ADR-0004 — после живой проверки.
+Not checked: a background tab in headful / the judge's tab (R-4 b). Needs Jitsi (U1): joining via lib-jitsi-meet (`jitsi-join.ts` is written, not run),
+distinct participant ids, a viewer in Tile View, `createLocalTracksFromMediaStreams` on a real JitsiLocalTrack,
+simulcast/bitrate limits on the server. The choice of setup (realm / iframe / page) in ADR-0004 comes after a live check.
 
-## Спайки S3–S4, живой раннер, S8
+## Spikes S3–S4, live runner, S8
 
-Полные протоколы, замеры и списки «не проверено» — `docs/archive/engine-spikes.md`. Итог: S8 — 0,80 ядра и 906 МБ на сессию, MAX_SESSIONS=4 (ADR-0004). S1–S3 прошли вживую на стенде `.jitsi-dev` (e2e-live AC-1, ADR-0004); опрос S4 — нет.
+Full logs, measurements and "not checked" lists are in `docs/archive/engine-spikes.md`. Result: S8 is 0.80 cores and 906 MB per session, MAX_SESSIONS=4 (ADR-0004). S1–S3 passed live on the `.jitsi-dev` stand (e2e-live AC-1, ADR-0004); the S4 poll did not.
 
-## U3b: оператор и tool-боты (callgrid-7ab.12)
+## U3b: operator and tool bots (callgrid-7ab.12)
 
-Ядро (`core.ts`): `tool.knock` → `deps.knock` (стук именем из сообщения, напр. «Reddit · $0.0010 · ~1.2s»; камера-ценник на canvas);
-резолв = `lobby.admitted` + `bot.joined{toolId}`, отказ = `lobby.denied`. Стук ждёт входа оператора-бота (он включает лобби до первого стука).
-Бот → протокол: `onKicked` → `tile.kicked`, `onMuted` → `tile.muted{muted,by}` (по `key` или `toolId`), чат → `chat.received`
-(публичный — только от бота оператора, приватный — от плитки-адресата с `toKey`); `chat.send` → `say` оператора; `session.end` выводит и tool-ботов.
-`jitsi-bot.ts` — `wrapConference(JitsiMeetJS, conf)`: Kick = `KICKED`, Mute = `TRACK_MUTE_CHANGED` своего аудиотрека с актором ≠ null,
-чат = `MESSAGE_RECEIVED`/`PRIVATE_MESSAGE_RECEIVED`. Вход (`jitsi-join.ts`): `setLastN(0)`, `p2p.enabled=false`, `disableSimulcast`, тихий аудиотрек
-(шум, gain 0,001 = −60 dB) у каждого бота (Mute в меню плитки), оператор — `enableLobby()` после входа, tool — `knockAsTool`
-(`MEMBERS_ONLY_ERROR` → `joinLobby(имя)`; `CONFERENCE_JOINED` = Admit, Deny = `CONFERENCE_ACCESS_DENIED` только после стука; повторный `MEMBERS_ONLY`, сбой `joinLobby`, `ACCESS_DENIED` до стука, вход без стука, оператор не вошёл — `lobby.denied` без `by`).
-Тесты: `tests/engine/jitsi-bot.test.ts` (фейковая конференция), `engine.test.ts` (ядро в Chromium с фейковым входом: стук, Admit/Deny, Mute, Kick, чат).
+Core (`core.ts`): `tool.knock` → `deps.knock` (a knock with the name from the message, e.g. "Reddit · $0.0010 · ~1.2s"; a price-tag camera on canvas);
+resolve = `lobby.admitted` + `bot.joined{toolId}`, refusal = `lobby.denied`. A knock waits for the operator bot to join (it enables the lobby before the first knock).
+Bot → protocol: `onKicked` → `tile.kicked`, `onMuted` → `tile.muted{muted,by}` (by `key` or `toolId`), chat → `chat.received`
+(public: only from the operator bot; private: from the addressed tile with `toKey`); `chat.send` → operator `say`; `session.end` also removes tool bots.
+`jitsi-bot.ts` is `wrapConference(JitsiMeetJS, conf)`: Kick = `KICKED`, Mute = `TRACK_MUTE_CHANGED` of its own audio track with actor ≠ null,
+chat = `MESSAGE_RECEIVED`/`PRIVATE_MESSAGE_RECEIVED`. Join (`jitsi-join.ts`): `setLastN(0)`, `p2p.enabled=false`, `disableSimulcast`, a silent audio track
+(noise, gain 0.001 = −60 dB) on each bot (Mute in the tile menu), operator: `enableLobby()` after joining, tool: `knockAsTool`
+(`MEMBERS_ONLY_ERROR` → `joinLobby(name)`; `CONFERENCE_JOINED` = Admit, Deny = `CONFERENCE_ACCESS_DENIED` only after a knock; a repeated `MEMBERS_ONLY`, a `joinLobby` failure, `ACCESS_DENIED` before a knock, joining without a knock, or the operator not joined give `lobby.denied` without `by`).
+Tests: `tests/engine/jitsi-bot.test.ts` (fake conference), `engine.test.ts` (core in Chromium with a fake join: knock, Admit/Deny, Mute, Kick, chat).
 
-Не проверено (живого Jitsi и docker нет): вся связка с настоящей lib-jitsi-meet — имена событий и ошибок (`MEMBERS_ONLY_ERROR` как сигнал «лобби включено»,
-какое событие у стучавшегося при Deny), что `TRACK_MUTE_CHANGED` приходит локальному треку с актором при remote mute, `joinLobby`/`enableLobby` у этих JWT,
-приватные сообщения ботам-плиткам, настоящее отсутствие эха своих сообщений, `createLocalTracksFromMediaStreams` для аудио, `AudioContext` в headless без жеста.
-Приветствие оператора в чат (SPEC §6.2), опросы, `human.joined/left`, `tool.bind/leave` — не в U3b. Хвост 7ab.23 сделан: `setLastN(0)`, p2p выкл. и `disableSimulcast` — в `jitsi-join.ts`/`jitsi-config.ts` модуля (не в `probe/`).
+Not checked (no live Jitsi and no docker): the whole chain with the real lib-jitsi-meet: event and error names (`MEMBERS_ONLY_ERROR` as the "lobby enabled" signal,
+which event the knocker gets on Deny), that `TRACK_MUTE_CHANGED` reaches the local track with an actor on remote mute, `joinLobby`/`enableLobby` with these JWTs,
+private messages to tile bots, the real absence of echo of own messages, `createLocalTracksFromMediaStreams` for audio, `AudioContext` in headless without a gesture.
+The operator's greeting in chat (SPEC §6.2), polls, `human.joined/left`, `tool.bind/leave` are not in U3b. Tail 7ab.23 is done: `setLastN(0)`, p2p off and `disableSimulcast` are in the module's `jitsi-join.ts`/`jitsi-config.ts` (not in `probe/`).
 
-## U4: пул, tool.bind, переподключение, robot (callgrid-0fi.8)
+## U4: pool, tool.bind, reconnect, robot (callgrid-0fi.8)
 
-`pool.ts` — 8 прогретых `JitsiConnection` (view-JWT) при `session.init`, view-бот берёт одно (`conn` в `joinAsCanvasBot`); упавшее/кончившееся — вход как раньше.
-`tool.bind`: впущенный tool-бот (`ToolBot` в `core.ts`) без нового входа рисует плитку `key` в **цикле кадра** в свою камеру (до плитки — ценник), `rename` = `setDisplayName` по displayName плитки;
-`tool.status` обновляет `state`/`badge` плитки Tool. WS: обрыв → переподключение с паузами 0,25–5 с; события за обрыв буферизуются (≤200); повторный `session.init` ничего не пересоздаёт. `metrics.frameMs` — самый долгий кадр за секунду.
-Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, затем `robot.api.admit/deny/mute/kick(имя-подстрока)`, `whisper(имя, текст)`
-(«on» плитке — unmute, ADR-0008), `knocking()`. Ответ на опрос — в U10. Бандл `robot.js` собирает `scripts/build.mjs`; `tool.leave` обрабатывает `core.ts`.
+`pool.ts`: 8 warmed-up `JitsiConnection`s (view JWT) on `session.init`; a view bot takes one (`conn` in `joinAsCanvasBot`); a dropped/expired one joins as before.
+`tool.bind`: an admitted tool bot (`ToolBot` in `core.ts`) draws tile `key` into its camera in the **frame loop** without a new join (before the tile: the price tag), `rename` = `setDisplayName` from the tile's displayName;
+`tool.status` updates `state`/`badge` of the Tool tile. WS: a drop → reconnect with pauses of 0.25–5 s; events during the drop are buffered (≤200); a repeated `session.init` recreates nothing. `metrics.frameMs` is the longest frame per second.
+Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, then `robot.api.admit/deny/mute/kick(name-substring)`, `whisper(name, text)`
+("on" to a tile is unmute, ADR-0008), `knocking()`. Poll answers are in U10. The `robot.js` bundle is built by `scripts/build.mjs`; `tool.leave` is handled by `core.ts`.
 
-## Живой стенд (M1–M2)
+## Live stand (M1–M2)
 
-`e2e/live/` (AC-1, 2, 7, 8, 9, 10, 11, 13, 14, 15, 17, 20) гоняет движок и robot в Chromium против `.jitsi-dev`:
-стук, Admit/Deny, Mute, Kick, нативный опрос (kqg.46) и голос (`speak`) проверены на настоящей lib-jitsi-meet.
-На M3 живых fixme нет, кроме заглушек M0 (`ac-0.*`). `tool.bind` вживую не проверялся: на фикстурах run мгновенный,
-bind не случается. Списки «не проверено» выше — история M0.
-ADR-0008: приватное «on» плитке в `wire` → `bot.unmute?.()` (`jitsi-bot`: unmute своего аудиотрека) и `tile.muted{muted:false}`.
-Kick: leave кикнутого бота идёт сразу после кадра с ответом brain (`afterFrame`), запасной срок `KICK_LEAVE_MS` = 2 с
-(AC-8); `session.end`/`stop` снимают отложенные leave.
-Хост-плитка: `newEntry` заводит view-бота на любую плитку role≠tool; на `tool.bind` view-бот ключа уходит, плитку
-рисует tool-бот (участник на ключ один, kqg.55; «транзитных ≤ 1» держит brain). Tool-бот несёт `key` и `toolId`:
-`speak`/`speak.stop`, Mute, Kick и «on» привязанной плитки идут ему (hzf.26).
-ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false` (tiles — с 0fi.61). Фолбэка `generic.ts` нет:
-без рендерера плитка не рисуется (callgrid-kqg.53).
+`e2e/live/` (AC-1, 2, 7, 8, 9, 10, 11, 13, 14, 15, 17, 20) runs the engine and robot in Chromium against `.jitsi-dev`:
+knock, Admit/Deny, Mute, Kick, native poll (kqg.46) and voice (`speak`) are checked on the real lib-jitsi-meet.
+At M3 there are no live fixme left, except the M0 stubs (`ac-0.*`). `tool.bind` was not checked live: on fixtures the run is instant,
+so bind does not happen. The "not checked" lists above are M0 history.
+ADR-0008: a private "on" to a tile in `wire` → `bot.unmute?.()` (`jitsi-bot`: unmute of its own audio track) and `tile.muted{muted:false}`.
+Kick: the kicked bot's leave goes right after the frame with brain's reply (`afterFrame`), fallback deadline `KICK_LEAVE_MS` = 2 s
+(AC-8); `session.end`/`stop` cancel pending leaves.
+Host tile: `newEntry` creates a view bot for any tile with role≠tool; on `tool.bind` the key's view bot leaves, and the tile
+is drawn by the tool bot (one participant per key, kqg.55; brain keeps "at most 1 transit"). The tool bot carries `key` and `toolId`:
+`speak`/`speak.stop`, Mute, Kick and "on" for the bound tile go to it (hzf.26).
+ADR-0006: the engine redraws a tile until `draw` returns `false` (tiles: since 0fi.61). There is no `generic.ts` fallback:
+a tile without a renderer is not drawn (callgrid-kqg.53).

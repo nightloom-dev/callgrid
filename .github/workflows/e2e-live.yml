@@ -1,7 +1,7 @@
 name: e2e-live
-# Тяжёлые e2e (SPEC §11): стоковый docker-jitsi-meet на раннере + фейки LLM/Monid, ключи не нужны.
-# На push в main и вручную: `gh workflow run e2e-live.yml --ref <ветка>`. На ветки задач не стартует:
-# scripts/land ждёт все workflow на SHA, а verify должен оставаться быстрым. Живые LLM/Monid — только локально (деньги).
+# Heavy e2e (SPEC §11): stock docker-jitsi-meet on the runner + LLM/Monid fakes, no keys needed.
+# On push to main and manually: `gh workflow run e2e-live.yml --ref <branch>`. Does not start on task branches:
+# scripts/land waits for all workflows on the SHA, and verify must stay fast. Live LLM/Monid only locally (costs money).
 on:
   push:
     branches: [main]
@@ -25,17 +25,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Jitsi (docker-jitsi-meet)
-        # uid раннера 1001, а prosody в контейнере — 1000: каталоги томов, созданные jitsi-dev.sh, ему не писать
+        # the runner uid is 1001 and prosody in the container is 1000: it cannot write to volume dirs created by jitsi-dev.sh
         run: |
           npm run jitsi:dev
           sudo chmod -R a+rwX .jitsi-dev/config
           (cd .jitsi-dev && docker compose restart)
-      - name: ждать Jitsi (web + BOSH prosody)
+      - name: wait for Jitsi (web + BOSH prosody)
         run: timeout 240 bash -c 'until curl -sf -o /dev/null http://localhost:8000/ && curl -sf -o /dev/null http://localhost:8000/http-bind; do sleep 3; done'
       - run: npm run build
       - run: npm run -s e2e:live -- --reporter=line
       - if: failure()
-        name: логи Jitsi
+        name: Jitsi logs
         run: |
           cd .jitsi-dev && docker compose ps -a && docker compose logs --tail 30
           curl -sv -o /dev/null http://localhost:8000/http-bind 2>&1 | tail -5 || true

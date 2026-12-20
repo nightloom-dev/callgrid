@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// Unit-тесты — только src/ и tests/. e2e/ гоняет Playwright, worktree воркеров (.claude/, .longhaul/tmp/) — свои.
+// Unit tests: only src/ and tests/. e2e/ is run by Playwright; worker worktrees (.claude/, .longhaul/tmp/) have their own.
 export default defineConfig({
   test: { include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] },
 });

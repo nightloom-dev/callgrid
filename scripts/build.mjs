@@ -1,4 +1,4 @@
-// Браузерные бандлы (esbuild): engine.js, robot.js (модератор для e2e-live). launcher.js добавит своя задача.
+// Browser bundles (esbuild): engine.js, robot.js (moderator for e2e-live). launcher.js will be added by its own task.
 import { build } from 'esbuild';
 import { copyFile, readdir } from 'node:fs/promises';
 
@@ -11,5 +11,5 @@ await build({
   target: 'es2024',
   logLevel: 'warning',
 });
-// Страницы (engine.html, позже launcher.html) — как есть рядом с бандлами.
+// Pages (engine.html, later launcher.html) are copied as is next to the bundles.
 for (const f of await readdir('src')) if (f.endsWith('.html')) await copyFile(`src/${f}`, `dist/${f}`);
