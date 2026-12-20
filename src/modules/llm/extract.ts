@@ -95,7 +95,7 @@ export async function extractRows(llm: LlmProvider, cap: Capability, output: unk
   })) as { rows?: Row[] };
   let rows = Array.isArray(out.rows) ? out.rows : [];
   if ('evidence' in ROW[cap]) rows = rows.filter((r) => typeof r.evidence === 'string' && r.evidence.trim());
-  if (cap === 'prices') rows = rows.filter((r) => ['usd', '$'].includes(String(r.currency).trim().toLowerCase()));
+  if (cap === 'prices') rows = rows.filter((r) => r.currency == null || ['usd', '$'].includes(String(r.currency).trim().toLowerCase()));
   if (items) rows = rows.filter((r) => items.includes(r.item as string));
   if (cap === 'opinions') rows = rows.map((r) => (typeof r.sentiment === 'number' ? { ...r, sentiment: Math.min(10, Math.max(0, r.sentiment)) } : r));
   return rows;
