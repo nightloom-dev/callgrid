@@ -68,7 +68,7 @@ vibe_poll = Poll("What vibe?", ["food", "culture", "nature"], $vibe)
 byvibe = @Filter(places.rows, "kind", "==", $vibe)
 pool = $top ? @Filter(byvibe, "rating", ">=", 4.5) : byvibe
 map = MapView("Lisbon " + $vibe, @Each(pool, "p", {name: p.name, lat: p.lat, lng: p.lng, tag: p.kind}), true)
-days = Itinerary("Day plan", [{time: "10:00", title: @First(pool).name}, {time: "14:00", title: @First(@Sort(pool, "rating", "desc")).name}])
+days = Itinerary("Day plan", [{time: "10:00", title: @First(pool).name}, {time: "14:00", title: @Last(pool).name}, {time: "19:00", title: @First(@Sort(pool, "rating", "desc")).name}])
 forecast = LineChart("Max temp", weather.rows.day, weather.rows.tMax, "°C")
 budget = Donut("Budget", ["Food", "Sights", "Transport"], [50, 30, 20], "€100")
 top_toggle = FilterToggle("Top rated only", $top, "places", @First(pool).name)
