@@ -21,6 +21,7 @@ export interface UiRequest {
 export const uiPrompt = ({ query, plan, offered, current }: UiRequest): string =>
   [
     `Запрос: ${query}`,
+    'Заголовок и все видимые тексты плиток — на языке запроса.',
     `Домен: ${plan.domain}; заголовок: ${plan.title}`,
     `items: ${JSON.stringify(plan.items ?? [])}`,
     'Способности (Query только по ним, args как указано):',

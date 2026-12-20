@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { plan, warmPlanner } from '../../src/modules/llm/planner.ts';
+import { plan, planRequest, warmPlanner } from '../../src/modules/llm/planner.ts';
 import { recordStream, replayFile, replayProvider } from '../../src/modules/llm/provider.ts';
 
 const fx = (i: number) => replayFile(`fixtures/llm/plan-${i}.jsonl`);
 
 describe('planner на записях', () => {
+  it('в системном промпте — язык запроса для title и why', () => {
+    expect(planRequest('q').system).toContain('title и why — на языке запроса');
+  });
+
   it('сравнение: prices + opinions, discover и items', async () => {
     const p = await plan(fx(0), 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra');
     expect(p?.domain).toBe('compare');
