@@ -51,6 +51,7 @@ beforeAll(async () => {
       window.part = (key, joined, name) => hooks[key].part(joined, { participantId: 'h-' + name, name, moderator: false });
       const mk = (id, name) => ({ participantId: 'p' + n++, leave: async () => { log.push('leave ' + id); },
         voice: { stop: () => log.push('voice.stop ' + id), speaking: () => false, level: () => 0, close: () => {}, speak: async (u) => { log.push('speak ' + id + ' ' + u); } },
+        unmute: () => { log.push('unmute ' + id); },
         say: (t) => log.push('say ' + id + ' ' + t), rename: (n) => log.push('rename ' + id + ' ' + n),
         createPoll: async (p) => { if (p.pollKey === 'vibe2') throw new Error('no polls'); log.push('poll ' + p.pollKey); },
         onPollAnswer: (cb) => { (hooks[id] ??= {}).poll = (_id, o, by) => cb('vibe', o, by); },
@@ -211,6 +212,13 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
   expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'tool:prices-1' }]);
+  // ADR-0008: «on» после Mute — unmute и tile.muted false без chat.received; «on» невыключенной плитке — тишина
+  await call('chat', 'bose', 'on', true);
+  await call('chat', 'switchboard', ' ON ', true);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('unmute switchboard'));
+  expect(await logOf(page)).not.toContain('unmute bose');
+  expect(evs.filter((e) => e.t === 'tile.muted' && !e.muted)).toMatchObject([{ key: 'switchboard', by: 'human' }]);
+  expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(3);
   await page.close(); await h.close();
 }, 20_000);
 

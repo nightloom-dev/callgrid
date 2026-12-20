@@ -29,6 +29,17 @@ it('Kick и remote Mute: событие с актором; свой mute и ви
   expect(kicked.mock.calls).toEqual([['Mod']]);
 });
 
+it('unmute включает локальный аудиотрек; самовключение не событие', async () => {
+  const { conf, bot } = fake();
+  const unmute = vi.fn();
+  Object.assign(conf, { getLocalAudioTrack: () => ({ unmute }) });
+  const muted = vi.fn(); bot.onMuted(muted);
+  await bot.unmute!();
+  conf.emit('m', track('audio', false), undefined);
+  expect(unmute).toHaveBeenCalledOnce();
+  expect(muted).not.toHaveBeenCalled();
+});
+
 it('rename меняет имя участника конференции', () => {
   const { conf, bot } = fake();
   const setDisplayName = vi.fn();

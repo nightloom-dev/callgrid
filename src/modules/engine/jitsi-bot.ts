@@ -18,6 +18,7 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
     onMuted: (cb) => conf.on(ev.TRACK_MUTE_CHANGED, (track: any, actor: any) => {
       if (actor && track.isLocal() && track.getType() === 'audio') cb(track.isMuted(), name(actor));
     }),
+    unmute: async () => { await conf.getLocalAudioTrack()?.unmute(); },
     onChat: (cb) => {
       const from = (id: string) => name(conf.getParticipantById(id)) || id;
       conf.on(ev.MESSAGE_RECEIVED, (id: string, text: string) => { if (id !== conf.myUserId()) cb(text, from(id), false); });
