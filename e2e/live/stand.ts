@@ -58,7 +58,7 @@ export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?
   return {
     llmCalls: () => out.split('fake-llm: stream').length - 1,
     /** Движок вошёл оператором, robot — модератором в той же комнате; `wire` пополняется до конца теста. */
-    async open(browser: Browser): Promise<{ engine: Page; robot: Page; wire: Wire[] }> {
+    async open(browser: Browser, robotInit?: () => void): Promise<{ engine: Page; robot: Page; wire: Wire[] }> {
       const debug = !!process.env.E2E_DEBUG;
       const wire: Wire[] = [];
       const engine = await (await browser.newContext()).newPage();
@@ -79,6 +79,7 @@ export function stand({ monid = '--fake-monid', llm = true, env = {} }: { monid?
       await expect.poll(() => wire.some((m) => m.t === 'engine.ready'), { timeout: 30_000 }).toBe(true);
       const robot = await (await browser.newContext()).newPage();
       robot.on('console', (m) => { if (debug) console.log('[robot]', m.type(), m.text().slice(0, 200)); });
+      if (robotInit) await robot.addInitScript(robotInit); // до загрузки robot.html: перехват WebRTC, замеры в странице
       await robot.goto(`http://localhost:${port}/robot.html`);
       await robot.waitForFunction(() => (window as any).robot);
       await robot.evaluate((a) => (window as any).robot.start(a),
