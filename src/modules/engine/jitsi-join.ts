@@ -43,6 +43,12 @@ async function cleanup<T>(conf: any, conn: any, run: () => Promise<T>): Promise<
 
 async function publish(conf: any, canvas: HTMLCanvasElement) {
   const voice = createVoice();
+  // Статичную плитку движок не рисует (ADR-0006), а статичный canvas captureStream кадров не даёт: вошедший позже
+  // не получает ни кадра и видит аватар. Раз в секунду переписываем пиксель тем же значением — кадр без перерисовки.
+  const g = canvas.getContext('2d');
+  const keep = g ? setInterval(() => g.putImageData(g.getImageData(0, 0, 1, 1), 0, 0), 1000) : undefined;
+  const close = voice.close;
+  voice.close = () => { clearInterval(keep); close(); };
   try {
     const tracks = await JitsiMeetJS.createLocalTracksFromMediaStreams([
       { stream: canvas.captureStream(15), sourceType: 'camera', mediaType: 'video' },
