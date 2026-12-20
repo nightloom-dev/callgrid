@@ -141,6 +141,21 @@ it('tile.remove оператора после Kick Switchboard отменяет 
   await page.close(); await h.close();
 }, 20_000);
 
+it('session.end раньше KICK_LEAVE_MS отменяет отложенный leave кикнутого бота', async (ctx) => {
+  if (!browser) return ctx.skip();
+  const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
+  const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
+  const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: () => undefined });
+  const page = await browser.newPage();
+  await page.goto(`http://localhost:${h.port}/engine.html`);
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
+  h.send('s1', { t: 'session.end', ts: 1, reason: 'test' });
+  await page.waitForTimeout(600); // KICK_LEAVE_MS = 300: таймер сработал бы здесь
+  expect((await logOf(page)).filter((l) => l === 'leave switchboard')).toHaveLength(0); // кикнутого сервер уже выкинул, leave не нужен
+  await page.close(); await h.close();
+}, 20_000);
+
 it('speak, пришедший раньше входа бота, играет после входа (ждёт промис бота)', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
