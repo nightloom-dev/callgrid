@@ -81,7 +81,7 @@ export function createSession(d: SessionDeps) {
   const tryBind = () => {
     for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) { unbound.delete(id); bound.add(id); }
   };
-  // Плитка оператора — единственный владелец здесь: строки из tool.* лобби, ticker из хоста, статус паузы, начальная — на engine.ready.
+  // Плитка оператора — единственный владелец здесь: строки из tool.* лобби, ticker из хоста, статус паузы, начальная — при подключении движка (`connected`, сразу после session.init): engine.ready без плитки оператора не придёт.
   const rows = new Map<string, BoardRow>();
   let ticker: string[] = [];
   let status = 'ready';
@@ -183,6 +183,8 @@ export function createSession(d: SessionDeps) {
     },
     /** Конец сессии: таймеры стоят, события и вывод игнорируются, generate обрывается. */
     dispose(): void { dead = true; clearTimeout(goneTimer); clearTimeout(boardTimer); },
+    /** Движок подключился и получил session.init: начальная плитка оператора (от неё движок шлёт engine.ready). */
+    connected(): void { if (!dead && !ended()) board(); },
     /** События Body → Brain (§5.8). */
     async onEvent(e: BodyToBrain): Promise<void> {
       if (dead || ended()) return;

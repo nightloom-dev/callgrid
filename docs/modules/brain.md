@@ -33,7 +33,7 @@
 
 - TTL и конец сессии ведёт `server/sessions.ts`; `onEnd` в проде не передаётся (callgrid-0fi.64).
 - Плитку оператора Switchboard (строки из `tool.*` лобби, ticker, `status` по состоянию запроса) шлёт brain:
-  начальную — на `engine.ready`. `session.init` — server/bootstrap. `llmTokensLastAction` — константа 0
+  начальную — на `connected()` (сразу после session.init; от неё движок шлёт engine.ready), повторно на `engine.ready`. `session.init` — server/bootstrap. `llmTokensLastAction` — константа 0
   (callgrid-kqg.56); строки TTS в ней нет (kqg.57).
 - Лимиты §5.4 подключены в `brainFor` (`limitsFromEnv`, `llmCall`, `ttsAllowed`; `maxRequests` =
   `MAX_PROMPTS_PER_SESSION`). Хосты способностей известны только после конца стрима — bind поздний (kqg.55).
