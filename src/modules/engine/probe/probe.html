@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>engine probe</title>
+<script type="module">
+// Bot = 640x360 canvas with a frame counter, captureStream(15) -> loopback RTCPeerConnection (VP8 encoding like Jitsi).
+// The receiving side on the same page counts framesDecoded. ?n=<bots>
+import { counterCanvas } from './counter.js';
+const ANIM = new URLSearchParams(location.search).get('anim') === '1';
+const N = Number(new URLSearchParams(location.search).get('n') ?? 1);
+const bots = [];
+for (let i = 0; i < N; i++) {
+  const canvas = counterCanvas(i, ANIM);
+  const tx = new RTCPeerConnection(), rx = new RTCPeerConnection();
+  tx.onicecandidate = (e) => e.candidate && rx.addIceCandidate(e.candidate);
+  rx.onicecandidate = (e) => e.candidate && tx.addIceCandidate(e.candidate);
+  const stream = canvas.captureStream(15);
+  for (const t of stream.getTracks()) tx.addTrack(t, stream);
+  await tx.setLocalDescription();
+  await rx.setRemoteDescription(tx.localDescription);
+  await rx.setLocalDescription();
+  await tx.setRemoteDescription(rx.localDescription);
+  bots.push({ rx });
+}
+// total decoded frames across bots
+window.framesDecoded = async () => {
+  const out = [];
+  for (const { rx } of bots) {
+    let f = 0;
+    for (const s of (await rx.getStats()).values()) if (s.type === 'inbound-rtp' && s.kind === 'video') f = s.framesDecoded ?? 0;
+    out.push(f);
+  }
+  return out;
+};
+window.ready = true;
+</script>
