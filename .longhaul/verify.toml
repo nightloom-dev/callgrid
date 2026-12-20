@@ -77,8 +77,8 @@ contracts = ["src/contracts/"]  # правка — только с peer_approve 
 # своём терминале запускает что угодно.
 [heavy]
 deny = ['playwright\s+(--\s+)?test\b']  # `npx playwright test`, `npm run e2e`, `npm run e2e:live`
-# Живые e2e — workflow live (.github/workflows/live.yml); serial = 'e2e/live' вернёт их сюда с `--workers=1`.
-hint = "gh workflow run live -f ref=<ветка> -f spec=e2e/live/<файл>"
+# Живые e2e — CI e2e-live (.github/workflows/e2e-live.yml, фейки); serial = 'e2e/live' вернёт их сюда с `--workers=1`.
+hint = "gh workflow run e2e-live.yml --ref <ветка>"
 
 # Лимиты доков в символах сверх встроенных (AGENTS.md 12000, модули 8000, ADR 4000, ...).
 # Красный — только если ветка раздувает файл сверх лимита.
