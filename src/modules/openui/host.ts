@@ -28,6 +28,7 @@ interface Rec {
   timer?: ReturnType<typeof setTimeout>;
   warned?: string;      // последнее предупреждение о выброшенных строках
   binds: Record<string, string>; // prop → $var (reactive)
+  action?: string;      // props.action плитки (запрос-патч по 🔥 / приватному сообщению)
 }
 
 // Виды плиток, которые могут быть хостом способности, по приоритету (SPEC §5.7).
@@ -137,6 +138,7 @@ export function createHost(o: HostOptions) {
         const sig = JSON.stringify(props);
         const r = recs.get(key) ?? { statementId: el.statementId ?? key, kind: el.typeName as TileKind, sig: '', partial: true, lastAt: -Infinity, binds };
         r.binds = binds;
+        r.action = typeof props.action === 'string' && props.action ? props.action : undefined;
         const wmsg = Object.entries(lost).map(([k, n]) => `openui: ${key}.${k}: пропущено ${n} строк с null-полем`);
         if (!(streaming && el.partial) && !tree.isQueryLoading && wmsg.join() !== r.warned) { r.warned = wmsg.join(); wmsg.forEach((m) => o.warn?.(m)); } // при partial-стриминге null — недостриманный элемент
         recs.set(key, r);
@@ -264,6 +266,11 @@ export function createHost(o: HostOptions) {
     /** Ответ опроса → $var из Poll.value. */
     answerPoll(key: string, option: string) {
       if (key === pollKey && pollBind) local(() => rt.render(text(), streaming).view.store.set(pollBind!, option));
+    },
+    /** Строка action плитки `key`; без key — VerdictBanner текущей программы (AC-28). */
+    action(key?: string): string | undefined {
+      if (key) return recs.get(key)?.action;
+      return [...recs.values()].find((r) => r.kind === 'VerdictBanner' && r.action)?.action;
     },
     get ticker() { return ticker; },
     get program() { return program; },

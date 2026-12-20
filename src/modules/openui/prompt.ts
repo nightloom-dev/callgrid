@@ -56,7 +56,7 @@ sony = ComparisonCard("sony-xm5", "Sony XM5", @First(@Filter(board, "item", "=="
 airpods = ComparisonCard("airpods-max", "AirPods Max", @First(@Filter(board, "item", "==", "AirPods Max")).price, @First(@Filter(board, "item", "==", "AirPods Max")).score, ["Build"], ["Weight"])
 bose = ComparisonCard("bose-qc-ultra", "Bose QC Ultra", @First(@Filter(board, "item", "==", "Bose QC Ultra")).price, @First(@Filter(board, "item", "==", "Bose QC Ultra")).score, ["Comfort"], ["Battery"])
 reddit_toggle = FilterToggle("Reddit complaints", $reddit, "reddit", @First(reddit.rows).topComplaint)
-verdict = VerdictBanner(@First(board).item + " wins", "$" + @Round(@Max(board.price) - @Min(board.price)), "saved vs priciest")
+verdict = VerdictBanner(@First(board).item + " wins", "$" + @Round(@Max(board.price) - @Min(board.price)), "saved vs priciest", "Find cheaper alternatives")
 `;
 
 export const PLAN_EXAMPLE = `root = Call([map, days, forecast, budget, top_toggle, verdict, vibe_poll])
