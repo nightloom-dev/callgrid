@@ -223,7 +223,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(3));
   expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
   expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
-  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'tool:prices-1' }]);
+  expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'bars' }]);
   // ADR-0008: «on» после Mute — unmute и tile.muted false без chat.received; «on» невыключенной плитке — тишина
   await call('chat', 'bose', 'on', true);
   await call('chat', 'switchboard', ' ON ', true);
@@ -336,6 +336,14 @@ it('tool.bind к ключу с view-ботом: view-бот уходит, уча
   h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'host1' });
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave host1']));
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ key: 'host1' }]));
+  // голос и события ключа идут через бота инструмента: speak → его голос, Mute/Kick несут key и toolId
+  h.send('s1', { t: 'speak', ts: 1, key: 'host1', audioUrl: '/api/audio/h1', text: 'hi', durationMs: 1000 });
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('speak t1 /api/audio/h1'));
+  h.send('s1', { t: 'speak.stop', ts: 1, key: 'host1' });
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('voice.stop t1'));
+  await page.evaluate(() => (window as unknown as { mute(k: string, m: boolean): void }).mute('t1', true));
+  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('t1'));
+  await vi.waitFor(() => expect(evs.filter((e) => e.t === 'tile.muted' || e.t === 'tile.kicked')).toMatchObject([{ t: 'tile.muted', key: 'host1', toolId: 't1', muted: true }, { t: 'tile.kicked', key: 'host1', toolId: 't1' }]));
   await page.close(); await h.close();
 }, 20_000);
 
