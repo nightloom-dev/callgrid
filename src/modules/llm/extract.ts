@@ -42,13 +42,28 @@ export async function mapArgs(llm: LlmProvider, args: object, inputSchema: objec
   try {
     const out = await collect(llm, {
       system:
-        'Сопоставь аргументы запроса с входной схемой инструмента. Верни JSON {"body":{…},"queryParams":{…}} только с полями схемы; ничего не выдумывай.',
+        'Сопоставь аргументы запроса с входной схемой инструмента. Верни JSON {"body":{…},"queryParams":{…}} только с полями схемы. Строковые поля поиска (query, q, keyword, search и т. п.) заполняй из аргументов: названия товаров, запрос, место. Не копируй плейсхолдеры вида <…> и не оставляй обязательные поля пустыми; чего нет в аргументах — не выдумывай.',
       user: `Аргументы: ${JSON.stringify(args)}\nСхема входа: ${JSON.stringify(inputSchema)}`,
     });
-    return out !== null && typeof out === 'object' && !Array.isArray(out) ? (out as Record<string, object>) : null;
+    if (out === null || typeof out !== 'object' || Array.isArray(out)) return null;
+    return requiredFilled(out as Record<string, unknown>, inputSchema) ? (out as Record<string, object>) : null;
   } catch {
     return null;
   }
+}
+
+const PLACEHOLDER = /<[^<>]*>/;
+const empty = (v: unknown) => v == null || (typeof v === 'string' && (!v.trim() || PLACEHOLDER.test(v))) || (Array.isArray(v) && !v.length);
+
+/** Каждое `required` поле частей схемы (body/queryParams/pathParams) задано, не пусто и не плейсхолдер `<…>`. */
+function requiredFilled(out: Record<string, unknown>, inputSchema: object): boolean {
+  for (const [part, sch] of Object.entries(inputSchema as Record<string, { required?: unknown }>)) {
+    if (!Array.isArray(sch?.required) || !sch.required.length) continue;
+    const vals = out[part] as Record<string, unknown> | undefined;
+    if (!vals || typeof vals !== 'object') return false;
+    if (sch.required.some((f) => empty(vals[f as string]))) return false;
+  }
+  return true;
 }
 
 /** Сырой output → строки способности; `args.items` — канонические имена: `item` строки ровно одно из них, прочие строки отбрасываются. Строки без непустого `evidence` отбрасываются (R-28); [] → вызывающий ставит `empty`; сбой LLM/мусор — исключение (failover). */
