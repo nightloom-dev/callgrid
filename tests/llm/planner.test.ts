@@ -7,6 +7,8 @@ const fx = (i: number) => replayFile(`fixtures/llm/plan-${i}.jsonl`);
 describe('planner на записях', () => {
   it('в системном промпте — язык запроса для title и why', () => {
     expect(planRequest('q').system).toContain('title и why — на языке запроса');
+    expect(planRequest('Compare A and B').user).toContain('Language of title and why: English');
+    expect(planRequest('Сравни А и Б').user).toContain('Language of title and why: Russian');
   });
 
   it('сравнение: prices + opinions, discover и items', async () => {
