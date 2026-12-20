@@ -3,7 +3,7 @@
 // Хост-плитки способностей и tool.bind — findHosts/bind.
 import { dataSources, isElementNode, mergeStatements, type ElementNode, type Library, type ParseResult } from '@openuidev/lang-core';
 import { createRendererRuntime, type RendererRuntime, type ToolProviderInput } from '@openuidev/lang-core/runtime';
-import type { BrainToBody, TileKind, TileProps, TileSpec } from '../../contracts/index.ts';
+import { parseBrainToBody, type BrainToBody, type TileKind, type TileProps, type TileSpec } from '../../contracts/index.ts';
 
 const MAX_TILES = 7;
 const THROTTLE_MS = 100;
@@ -26,6 +26,7 @@ interface Rec {
   partial: boolean;     // отправлено как partial
   lastAt: number;
   timer?: ReturnType<typeof setTimeout>;
+  warned?: string;      // последнее предупреждение о выброшенных строках
   binds: Record<string, string>; // prop → $var (reactive)
 }
 
@@ -46,6 +47,19 @@ const EMPTY: { [K in TileKind]: Required<TileProps[K]> } = {
 };
 const isReactive = (v: unknown): v is { __reactive: 'assign'; target: string } =>
   !!v && typeof v === 'object' && (v as { __reactive?: unknown }).__reactive === 'assign';
+
+/** Строка проходит контракт плитки: проверяем парсером протокола на плитке с пустыми остальными props. */
+const rowOk = (kind: TileKind, prop: string, row: unknown) => parseBrainToBody({
+  t: 'tile.upsert', ts: 0, tile: { key: 'x', kind, props: { ...EMPTY[kind], [prop]: [row] }, partial: false, displayName: 'x', role: 'view', order: 1 },
+}).ok;
+
+/** Строка списка: null-поля (нерешённая ссылка, опущенный аргумент) убираем; строка без обязательного поля роняла бы весь tile.upsert у движка — выбрасываем, считаем выброшенные. */
+const cleanRows = (v: unknown, item: (row: unknown) => boolean): { rows: unknown; dropped: number } => {
+  if (!Array.isArray(v)) return { rows: v, dropped: 0 };
+  const rows = v.map((r) => (r && typeof r === 'object' && !Array.isArray(r) ? Object.fromEntries(Object.entries(r).filter(([, x]) => x != null)) : r))
+    .filter((r) => r !== null && item(r));
+  return { rows, dropped: v.length - rows.length };
+};
 
 export function createHost(o: HostOptions) {
   let rt: RendererRuntime;
@@ -108,17 +122,24 @@ export function createHost(o: HostOptions) {
         seen.add(key);
         const binds: Rec['binds'] = {};
         const props: Record<string, unknown> = {};
+        const schema = o.library.components[el.typeName]?.props as { safeParse?: (v: unknown) => { success: boolean } } | undefined;
+        const lost: Record<string, number> = {};
         for (const [k, v] of Object.entries(el.props)) {
           if (isReactive(v)) { binds[k] = v.target; props[k] = view.store.get(v.target); } else props[k] = v;
+          const c = cleanRows(props[k], (row) => rowOk(el.typeName as TileKind, k, row));
+          props[k] = c.rows;
+          if (c.dropped) lost[k] = c.dropped;
           if (props[k] === null) delete props[k]; // опущенный аргумент и нерешённая ссылка OpenUI Lang — null, в контракте опциональное — отсутствие
         }
-        const schema = o.library.components[el.typeName]?.props as { safeParse?: (v: unknown) => { success: boolean } } | undefined;
         // Query ждёт ответ или обязательные props ещё пусты (данных нет) — скелетон, не готовая плитка
-        const partial = (streaming && el.partial) || tree.isQueryLoading || schema?.safeParse?.(props).success === false;
+        const partial = (streaming && el.partial) || tree.isQueryLoading || schema?.safeParse?.(props).success === false
+          || Object.keys(lost).some((k) => (props[k] as unknown[]).length === 0); // выброшены все строки — не «готовый» пустой список
         if (partial) for (const [k, v] of Object.entries(EMPTY[el.typeName as TileKind] ?? {})) props[k] ??= v;
         const sig = JSON.stringify(props);
         const r = recs.get(key) ?? { statementId: el.statementId ?? key, kind: el.typeName as TileKind, sig: '', partial: true, lastAt: -Infinity, binds };
         r.binds = binds;
+        const wmsg = Object.entries(lost).map(([k, n]) => `openui: ${key}.${k}: пропущено ${n} строк с null-полем`);
+        if (!(streaming && el.partial) && !tree.isQueryLoading && wmsg.join() !== r.warned) { r.warned = wmsg.join(); wmsg.forEach((m) => o.warn?.(m)); } // при partial-стриминге null — недостриманный элемент
         recs.set(key, r);
         if (sig === r.sig && (partial || !r.partial)) { clearTimeout(r.timer); r.timer = undefined; return; } // K5: неизменённые молчат; отложенный flush отменяем
         const name = String(props.name || props.title || props.label || el.typeName).slice(0, 40); // пустое из EMPTY — не имя: бот без имени brain примет за человека

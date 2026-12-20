@@ -81,6 +81,36 @@ describe('runtime-хост', () => {
     h.dispose();
   });
 
+  it('строки списка с null-полем пропускаются: Itinerary без данных places проходит контракт', async () => {
+    const h = mk();
+    stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: @First(q.rows).name}, {time: "14:00", title: "Museum"}])\n');
+    await vi.runAllTimersAsync();
+    for (const u of upserts()) expect(parseBrainToBody(JSON.stringify(u)), JSON.stringify(u.tile.props)).toMatchObject({ ok: true });
+    expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { steps: [{ time: '14:00', title: 'Museum' }] } });
+    h.dispose();
+  });
+
+  it('null в опциональном поле строки: строка остаётся без поля; выброс строки — warn', async () => {
+    const warn = vi.fn();
+    const h = createHost({ library, emit: (m) => out.push(m), warn });
+    stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: "Walk", detail: @First(q.rows).x}, {time: "14:00", title: @First(q.rows).name}])\n');
+    await vi.runAllTimersAsync();
+    expect(upserts().at(-1)!.tile).toMatchObject({ partial: false, props: { steps: [{ time: '10:00', title: 'Walk' }] } });
+    expect(JSON.stringify(upserts().at(-1)!.tile.props)).not.toContain('detail');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('d.steps: пропущено 1'));
+    h.dispose();
+  });
+
+  it('выброшены все строки: плитка остаётся partial, warn', async () => {
+    const warn = vi.fn();
+    const h = createHost({ library, emit: (m) => out.push(m), warn });
+    stream(h, 'root = Call([d])\nq = Query("prices", {}, {rows: []})\nd = Itinerary("Plan", [{time: "10:00", title: @First(q.rows).name}])\n');
+    await vi.runAllTimersAsync();
+    expect(upserts().at(-1)!.tile).toMatchObject({ partial: true, props: { steps: [] } });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('пропущено 1'));
+    h.dispose();
+  });
+
   it('троттлинг: partial-обновления одной плитки ≤ 1 за 100 мс', () => {
     const h = mk();
     h.push('root = Call([a])\n');
