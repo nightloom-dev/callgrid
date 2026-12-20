@@ -28,6 +28,8 @@ export interface SessionDeps {
     /** Хост-плитка способности → `tool.bind`; нет свободной — undefined (инструмент транзитный). */
     bind(toolId: string, capability: string): string | undefined;
     kick(key: string): void; mute(key: string, muted: boolean): void; answerPoll(key: string, option: string): void;
+    /** action плитки `key`; без key — VerdictBanner программы (AC-28). */
+    action?(key?: string): string | undefined;
     readonly program: string;
   };
   /** Голос эксперта (brain/voice.ts); без него FilterToggle молчит. */
@@ -204,7 +206,16 @@ export function createSession(d: SessionDeps) {
             goneTimer = setTimeout(() => end('human left'), d.humanGoneMs ?? 60_000);
           }
           break;
-        case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
+        case 'chat.received': { // приватное «on»/«off» без action — движок (ADR-0008)
+          const q = e.toKey ? host.action?.(e.toKey) : e.text;
+          if (q) await chatReceived(q);
+          break;
+        }
+        case 'reaction': { // 🔥 → action VerdictBanner (AC-28)
+          const q = e.emoji === '🔥' ? host.action?.() : undefined;
+          if (q) await chatReceived(q);
+          break;
+        }
         case 'lobby.admitted':
           admitted();
           if (knocked.has(e.toolId)) {

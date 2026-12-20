@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
 import { brainFor } from '../../src/main.ts';
 import { createSession } from '../../src/modules/brain/session.ts';
+import { createHost } from '../../src/modules/openui/host.ts';
+import { library } from '../../src/modules/openui/library.ts';
 import { createFakeLlm } from '../../src/modules/llm/fake.ts';
 import { createFakeMonid } from '../../src/modules/monid/fake.ts';
 
@@ -337,5 +339,58 @@ describe('llmTokensLastAction на Switchboard', () => {
     void send({ t: 'tile.muted', key: toggle.tile.key, muted: true, by: 'human' });
     await settle();
     expect(tokens()).toBe(0);
+  });
+});
+
+describe('AC-28: 🔥 и приватное сообщение плитке → action → запрос-патч', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const PROGRAM = (action: boolean) => `root = Call([verdict])\nverdict = VerdictBanner("Sony wins", "$40", "saved"${action ? ', "Find cheaper alternatives"' : ''})\n`;
+
+  async function setup(action: boolean) {
+    const log: BrainToBody[] = [];
+    const queries: string[] = [];
+    const s = createSession({
+      emit: (m) => log.push(m),
+      plan: async () => ({ mode: 'new', domain: 'compare', title: 't', needs: [] }),
+      async *generate({ query }) { queries.push(query); yield PROGRAM(action); },
+      makeLobby: () => ({ need: async () => null, admit: async () => {}, deny: () => {}, kick: async () => {} }),
+      makeHost: (o) => createHost({ library, ...o }),
+    });
+    const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
+    void send({ t: 'chat.received', text: 'Сравни', from: 'h' });
+    await settle();
+    const verdict = log.find((m) => m.t === 'tile.upsert' && m.tile.kind === 'VerdictBanner');
+    const key = verdict && verdict.t === 'tile.upsert' ? verdict.tile.key : '';
+    return { queries, send, key };
+  }
+
+  it('🔥 при VerdictBanner с action → generate(query = action)', async () => {
+    const { queries, send } = await setup(true);
+    void send({ t: 'reaction', emoji: '🔥', from: 'h' });
+    await settle();
+    expect(queries).toEqual(['Сравни', 'Find cheaper alternatives']);
+  });
+
+  it('🔥 без action и 👏 → generate не вызван', async () => {
+    const none = await setup(false);
+    void none.send({ t: 'reaction', emoji: '🔥', from: 'h' });
+    await settle();
+    expect(none.queries).toEqual(['Сравни']);
+    const clap = await setup(true);
+    void clap.send({ t: 'reaction', emoji: '👏', from: 'h' });
+    await settle();
+    expect(clap.queries).toEqual(['Сравни']);
+  });
+
+  it('приватное сообщение плитке: с action → generate; «on» без action → нет', async () => {
+    const a = await setup(true);
+    void a.send({ t: 'chat.received', text: 'что угодно', from: 'h', toKey: a.key });
+    await settle();
+    expect(a.queries).toEqual(['Сравни', 'Find cheaper alternatives']);
+    const b = await setup(false);
+    void b.send({ t: 'chat.received', text: 'on', from: 'h', toKey: b.key });
+    await settle();
+    expect(b.queries).toEqual(['Сравни']);
   });
 });
