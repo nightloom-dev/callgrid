@@ -97,3 +97,25 @@ it('$0-only: строки TTS в ledger нет', async () => {
   await admitAll(b);
   expect(ttsRows(b.log)).toEqual([]);
 });
+
+/** Доводит запрос до FilterToggle (впускает все способности); возвращает run-ы TTS и spentUsd с последней плитки Switchboard. */
+async function toFilterToggle(env: NodeJS.ProcessEnv, tts = true) {
+  const b = body(env);
+  void b.send(chat(QUERY));
+  await vi.advanceTimersByTimeAsync(500);
+  for (const k of b.log.filter((m) => m.t === 'tool.knock')) void b.send({ t: 'lobby.admitted', toolId: (k as { toolId: string }).toolId });
+  await vi.advanceTimersByTimeAsync(9000);
+  if (tts) await vi.waitFor(() => expect(b.log.some((m) => m.t === 'speak')).toBe(true)); // run TTS и скачивание аудио завершены
+  void b.send(chat(QUERY)); // повторный запрос перезаводит Switchboard с актуальным spentUsd
+  await vi.advanceTimersByTimeAsync(500);
+  const boards = b.log.filter((m) => m.t === 'tile.upsert' && m.tile.kind === 'MonidSwitchboard');
+  const spent = boards.map((m) => (m as { tile: { props: { spentUsd: number } } }).tile.props.spentUsd);
+  return { ...b, ttsRuns: b.tts.mock.calls.filter(([r]) => r.provider === 'stepfun').length, spent };
+}
+
+it('TTS идёт через canSpend: при выбранном cap реплика — субтитр, run TTS не делается', async () => {
+  const r = await toFilterToggle({ SESSION_CAP_USD: '0.00125' }, false);
+  expect(r.log.some((m) => m.t === 'tile.upsert' && m.tile.kind === 'FilterToggle')).toBe(true);
+  expect(r.ttsRuns).toBe(0);
+  expect(r.log.some((m) => m.t === 'speak')).toBe(false);
+});
