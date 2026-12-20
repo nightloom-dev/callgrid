@@ -51,7 +51,7 @@
 - Как запустить демо: `npm run dev`, `npm run jitsi:dev`, `npm run e2e:live`
 - Запасной план: режем P2 → P1 → MapView-плитки → Radar → LineChart в А; голос — субтитры без звука.
 - Новые допущения: —
-- Отчёт арх-аудита: —
+- Отчёт арх-аудита: 2026-12-20 07:41Z на 9562c82 — не пройден: блокер AC-21 (P0 вехи). depcruise (INV-6..9), tsc, knip, jscpd чисто. Хост-плитка входит своим view-ботом, привязанный tool-бот дублирует её и уходит по `tool.leave` лобби после done; аллокатора «транзитных ≤ 1» нет; unit-теста AC-21 нет → kqg.55 (P1). P3: kqg.56 (`llmTokensLastAction` всегда 0, проверка AC-8 «0 LLM tokens» пустая), kqg.57 (TTS без строки ledger, §5.9), kqg.58 (код только для тестов: `spend.prompt`, `lobby.ledger`, `voice.stop`/`paid`). Третий раз подряд мёртвый прод-код → предлагаю поднять 0fi.65 (INV-10 `knip --production`) после правки конфига knip. На посадке: 0fi.64, kqg.42 (ADR-0008), kqg.48. ARCHITECTURE.md (потоки 0, 2–5, ADR-0008) и docs/modules сверены с кодом.
 
 ## M3: Сценарий Б, публичная ссылка, freeze — status: planned
 
