@@ -8,6 +8,14 @@ const mp3 = readFileSync(new URL('../../fixtures/monid/tts-hello.mp3', import.me
 const download = vi.fn(async () => new Response(mp3, { status: 200 }));
 
 describe('TTS через Monid (записанный ответ stepfun)', () => {
+  it('Idempotency-Key TTS уникален между экземплярами synth', async () => {
+    const monid = createFakeMonid();
+    const run = vi.spyOn(monid, 'run');
+    await createSynth(monid, download as unknown as typeof fetch)('Hi');
+    await createSynth(monid, download as unknown as typeof fetch)('Hi');
+    expect(run.mock.calls[0]![0].idempotencyKey).not.toBe(run.mock.calls[1]![0].idempotencyKey);
+  });
+
   it('stepfun, тело {model,input,voice}, аудио по download_link; inspect — раз на сессию', async () => {
     const monid = createFakeMonid();
     const inspect = vi.spyOn(monid, 'inspect');
