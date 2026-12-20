@@ -8,6 +8,14 @@ const load = (prefix: string) =>
   readdirSync(DIR).filter((n) => n.startsWith(prefix)).sort()
     .map((n) => ({ name: n, j: JSON.parse(readFileSync(new URL(n, DIR), 'utf8')) }));
 
+// download_link в записи TTS мёртв (sfs.monid.ai/redacted): подменяем на data: с tts-hello.mp3, fetch в synth его читает
+function withLocalAudio(out: unknown): unknown {
+  const a = (out as { audio?: { download_link?: string } } | null)?.audio;
+  if (!a?.download_link) return out;
+  const b64 = readFileSync(new URL('tts-hello.mp3', DIR)).toString('base64');
+  return { ...(out as object), audio: { ...a, download_link: `data:audio/mpeg;base64,${b64}` } };
+}
+
 /** Сценарий ПЕРВОГО run (первичный инструмент); альтернативы после failover идут по записям (AC-14). */
 export type FakeScenario = 'empty' | 'slow' | 'timeout';
 const SLOW_MS = 15_000;
@@ -49,7 +57,7 @@ export function createFakeMonid(scenario?: FakeScenario): Monid {
       const r = hit.j as RunResult;
       if ((r.cost?.value ?? 0) > maxCost) return { state: 'failed', costUsd: 0, ms: 0, error: 'MAX_COST_EXCEEDED' } satisfies RunOutcome;
       const empty = r.output == null || r.resultCount === 0;
-      return { state: empty ? 'empty' : 'ok', costUsd: r.cost?.value ?? 0, ms: 0, output: r.output };
+      return { state: empty ? 'empty' : 'ok', costUsd: r.cost?.value ?? 0, ms: 0, output: withLocalAudio(r.output) };
     },
     async balance() {
       const j = load('wallet-')[0]!.j;
