@@ -269,7 +269,7 @@ describe('привязанный и транзитные инструменты 
     });
     const knock = (id: string) => emitLobby({ t: 'tool.knock', toolId: id, capability: 'prices', displayName: `${id} · $0`, priceUsd: 0, p50Ms: 1 } as never);
     const admit = (id: string) => s.onEvent({ t: 'lobby.admitted', ts: 0, toolId: id } as BodyToBrain);
-    return { out, knock, admit, lobbyLeave: (id: string) => emitLobby({ t: 'tool.leave', toolId: id, badge: 'done' } as never) };
+    return { out, knock, admit, lobbyLeave: (id: string, badge = 'done') => emitLobby({ t: 'tool.leave', toolId: id, badge } as never) };
   };
 
   it('привязанный инструмент после done не получает tool.leave', async () => {
@@ -278,6 +278,13 @@ describe('привязанный и транзитные инструменты 
     expect(b.out.some((m) => m.t === 'tool.bind')).toBe(false); // bind шлёт host; здесь он замокан
     b.lobbyLeave('t1');
     expect(b.out.filter((m) => m.t === 'tool.leave')).toEqual([]);
+  });
+
+  it('привязанный инструмент, заблокированный cap, получает tool.leave', async () => {
+    const b = mk(true);
+    b.knock('t1'); await b.admit('t1');
+    b.lobbyLeave('t1', '$0.00 · blocked by cap');
+    expect(b.out.filter((m) => m.t === 'tool.leave')).toMatchObject([{ toolId: 't1' }]);
   });
 
   it('второй впущенный без хоста уходит сразу после Admit, первый транзитный остаётся', async () => {

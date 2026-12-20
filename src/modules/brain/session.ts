@@ -121,7 +121,8 @@ export function createSession(d: SessionDeps) {
     if (m.t === 'tool.knock') knocked.set(m.toolId, m.capability);
     else if (m.t === 'tool.leave') {
       knocked.delete(m.toolId); unbound.delete(m.toolId);
-      if (bound.delete(m.toolId)) return; // привязанный остаётся хостом плитки (SPEC §5.7)
+      // привязанный с успешным run остаётся хостом плитки (SPEC §5.7); blocked/failed/kicked — уходит
+      if (bound.delete(m.toolId) && m.badge.endsWith('done')) return;
     }
     send(m);
     if (trackTool(m)) board();
