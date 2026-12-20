@@ -1,6 +1,7 @@
 // --fake-llm (SPEC §4.4): стримы из fixtures/llm без сети. В проде запрещён (R-19).
 // Запрос узнаётся по probe.jsonl (текст запроса входит в user): planner → plan-N, structured rows/args → заглушки,
-// иначе — записанная программа UI.
+// иначе — записанная программа UI. Сценарий Б (probe[2]) — запись живого LLM на текущем промпте (scenario-b-plan/ui-2, пара),
+// а не probe: у probe старый промпт, @Each с лямбдой рантайм не понимает.
 import { readFileSync } from 'node:fs';
 import { anthropicProvider, type LlmProvider } from './provider.ts';
 
@@ -8,6 +9,9 @@ const read = (n: string) => readFileSync(new URL(`../../../fixtures/llm/${n}`, i
 const lines = (s: string) => s.split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, string>);
 
 type Props = Record<string, { type?: string }>;
+const joined = (n: string) => lines(read(n)).map((l) => l.chunk!).join('');
+const B = 2; // индекс «План на 3 дня в Лиссабоне» в probe.jsonl
+const KINDS = ['food', 'museums', 'nightlife', 'viewpoints']; // варианты Poll программы Б: фильтр pool по kind == $vibe
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** pace — темп записи (ttft_ms, total_ms из probe): программа идёт по ходу, плитки входят не разом (AC-1). */
@@ -19,17 +23,19 @@ export function createFakeLlm(o: { pace?: boolean } = {}): LlmProvider {
       const props = ((schema as { properties?: Props } | undefined)?.properties ?? {}) as Props;
       const i = probe.findIndex((r) => user.includes(r.query!));
       if (i >= 0) cur = i;
-      if ('mode' in props) for (const l of lines(read(`plan-${cur}.jsonl`))) yield l.chunk!;
+      if ('mode' in props) for (const l of lines(read(cur === B ? 'scenario-b-plan-2.jsonl' : `plan-${cur}.jsonl`))) yield l.chunk!;
       else if ('rows' in props) {
         // числа зависят от текста ответа провайдера (user): разные наборы — разные оценки; ponytail: детерминированный хэш, не извлечение
         const h = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
         const row = (props.rows as unknown as { items: { properties: Props } }).items.properties;
         const names = /items = \[(.*)\]/.exec(probe[cur]!.text!)?.[1]?.split(', ').map((s) => s.replace(/"/g, '')) ?? ['A', 'B', 'C'];
         yield JSON.stringify({ rows: names.map((n, k) => Object.fromEntries(Object.entries(row).map(([key, v]) =>
-          [key, key === 'item' || key === 'name' ? n : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
+          [key, key === 'item' || key === 'name' ? n : key === 'kind' ? KINDS[k % 4]
+            : key === 'lat' ? 38.7 + k / 100 : key === 'lng' ? -9.14 + k / 100 // Лиссабон: пины MapView в кадре
+            : v.type === 'number' ? 1 + (h(user + n + key) % 9) : `${key} ${k}`]))) });
       } else if (schema || user.startsWith('Аргументы:')) yield '{}'; // mapArgs идёт без schema (A-12): не программа UI
       else {
-        const r = probe[cur]!, text = r.text!;
+        const r = probe[cur]!, text = cur === B ? joined('scenario-b-ui-2.jsonl') : r.text!;
         const gap = o.pace ? (Number(r.total_ms) - Number(r.ttft_ms)) / Math.ceil(text.length / 40) : 0;
         if (o.pace) await sleep(Number(r.ttft_ms));
         for (let p = 0; p < text.length; p += 40) { if (gap) await sleep(gap); yield text.slice(p, p + 40); }
