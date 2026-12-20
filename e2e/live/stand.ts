@@ -106,6 +106,8 @@ export const knocking = (p: Page) => p.evaluate(() => (window as any).robot.api.
 /** Действие robot-модератора (robot.ts): имя — подстрока имени в лобби или в комнате. */
 export const act = (p: Page, action: 'say' | 'admit' | 'deny' | 'mute' | 'kick' | 'answer', arg: string) =>
   p.evaluate(([a, x]) => (window as any).robot.api[a!](x), [action, arg]);
+export const whisper = (p: Page, name: string, text: string) =>
+  p.evaluate(([n, t]) => (window as any).robot.api.whisper(n, t), [name, text]);
 /** Запрос QUERY в чат; ждёт, пока в лобби стучатся все `names` (подстроки имён), и отдаёт имена стуков. */
 export async function ask(robot: Page, names: string[]): Promise<string[]> {
   await act(robot, 'say', QUERY);

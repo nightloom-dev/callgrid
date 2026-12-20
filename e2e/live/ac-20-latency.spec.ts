@@ -59,7 +59,11 @@ test(`AC-20: Admit → плитка ≤ 2 с, statement → плитка ≤ 2 �
   expect(keys.length).toBeGreaterThanOrEqual(3);
   for (const [k, ms] of lag) expect(ms, `statement ${k} → плитка`).toBeLessThanOrEqual(2_000);
 
-  console.log('паузы > 1 с без видимых событий (от первого Admit):', JSON.stringify(pauses(wire, admitted[0]!, end.at)));
+  const gaps = pauses(wire, admitted[0]!, end.at);
+  console.log('паузы > 1 с без видимых событий (от первого Admit):', JSON.stringify(gaps));
+  // каждая пауза > 1 с покрыта статусом Switchboard ≠ 'ready' (planning/lobby/streaming — kqg.41)
+  const statusAt = (t: number) => wire.filter((m) => m.t === 'tile.upsert' && m.tile.key === 'switchboard' && m.at <= t).at(-1)?.tile.props.status;
+  for (const g of gaps) expect(statusAt(admitted[0]! + g.from), `пауза ${g.ms} мс с ${g.from} мс без статуса`).not.toBe('ready');
   console.log('Switchboard.status за прогон:', [...new Set(wire.flatMap((m) => m.t === 'tile.upsert' && m.tile.key === 'switchboard' ? [m.tile.props.status] : []))]);
 
   // стоп-флаг 2: Mute и Kick → отклик (tile.muted / tile.remove) ≤ 2 с, кадр ≤ 150 мс (metrics, если пришли)
@@ -78,11 +82,4 @@ test(`AC-20: Admit → плитка ≤ 2 с, statement → плитка ≤ 2 �
   expect(muteMs, 'стоп-флаг 2: Mute').toBeLessThanOrEqual(2_000);
   expect(kickMs, 'стоп-флаг 2: Kick').toBeLessThanOrEqual(2_000);
   for (const f of frameMs) expect(f, 'Mute/Kick → кадр canvas (§9 ≤ 150 мс)').toBeLessThanOrEqual(150);
-});
-
-// Одна сессия на файл: паузы меряет тест выше (лог «паузы > 1 с…»); проверка «пауза > 1 с → статус» ждёт фикса продукта.
-test.fixme('AC-20: любая пауза > 1 с сопровождается статусом на Switchboard/Tool', async () => {
-  // Switchboard.status за весь прогон всегда 'ready' (в контракте — «streaming UI…», «N tools waiting…») (src/modules/brain/session.ts), а между «инструменты ушли»
-  // и первым чанком UI на --fake-llm проходит 1,0–1,1 с без tool.status и без смены статуса (на живом LLM пауз > 1 с не было). Когда статус появится: в тесте выше
-  // `pauses(wire, …)` должен быть пуст либо каждая пауза покрыта статусом ≠ 'ready' / running-инструментом.
 });
