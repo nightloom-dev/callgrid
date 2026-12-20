@@ -26,6 +26,7 @@ docker, openssl, curl.
 свой модуль `deploy/jitsi/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua` (`XMPP_MUC_MODULES=callgrid_lobby_bypass`
 в `deploy/jitsi/.env.example`, ADR-0004) — исключение из «меняем только `.env`». `jitsi-dev.sh` его копирует,
 `deploy/vm/setup.sh` — нет: callgrid-0fi.66. Подробности `createJitsiAuth` — в launcher.md.
+`XMPP_CONFIGURATION=smacks_hibernation_time = 10;` (VirtualHost; `GLOBAL_CONFIG` перебивается `conf.d`): боты упавшего Chromium уходят из комнаты ≤ ~10 с, а не 60 (callgrid-hzf.16).
 
 ## Прод на VM (`deploy/vm/`)
 `deploy/vm/setup.sh` — идемпотентный, root, Ubuntu 22.04/24.04: docker, стоковый docker-jitsi-meet `stable-11509-2`
