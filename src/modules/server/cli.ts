@@ -10,7 +10,7 @@ export async function run(argv: string[], brain?: (hub: () => Hub) => Pick<Serve
   const { values } = parseArgs({ args: argv, strict: false, options: { replay: { type: 'string' } } });
   if (values.replay && process.env.NODE_ENV === 'production') throw new Error('--replay запрещён в проде');
   const port = Number(process.env.PORT || 3000);
-  const journalPath = process.env.JOURNAL_PATH ?? 'logs/events.jsonl';
+  const journalPath = process.env.JOURNAL_PATH || 'logs/events.jsonl';
   mkdirSync(dirname(journalPath), { recursive: true });
   const replay = values.replay
     ? parseReplay(readFileSync(new URL(`../../contracts/fixtures/${values.replay}.jsonl`, import.meta.url), 'utf8'))
