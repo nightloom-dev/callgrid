@@ -1,0 +1,46 @@
+name: e2e-live
+# Heavy e2e: stock docker-jitsi-meet on the runner + LLM/Monid fakes, no keys needed.
+# Runs on push to main and manually via `gh workflow run e2e-live.yml --ref <branch>`. Live LLM/Monid tests run locally only.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: e2e-live-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: '1'
+      JITSI_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Jitsi (docker-jitsi-meet)
+        # the runner uid is 1001 and prosody in the container is 1000: it cannot write to volume dirs created by jitsi-dev.sh
+        run: |
+          npm run jitsi:dev
+          sudo chmod -R a+rwX .jitsi-dev/config
+          (cd .jitsi-dev && docker compose restart)
+      - name: wait for Jitsi (web + BOSH prosody)
+        run: timeout 240 bash -c 'until curl -sf -o /dev/null http://localhost:8000/ && curl -sf -o /dev/null http://localhost:8000/http-bind; do sleep 3; done'
+      - run: npm run build
+      - run: npm run -s e2e:live -- --reporter=line
+      - if: failure()
+        name: Jitsi logs
+        run: |
+          cd .jitsi-dev && docker compose ps -a && docker compose logs --tail 30
+          curl -sv -o /dev/null http://localhost:8000/http-bind 2>&1 | tail -5 || true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-live-results
+          path: test-results/
+          retention-days: 3
