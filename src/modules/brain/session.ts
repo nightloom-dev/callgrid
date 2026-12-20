@@ -77,8 +77,9 @@ export function createSession(d: SessionDeps) {
   });
   const knocked = new Map<string, string>(); // toolId → способность, пока инструмент жив
   const unbound = new Set<string>(); // впущенные, которым хост-плитки ещё не нашлось (она появляется по ходу стрима)
+  const bound = new Set<string>(); // привязанные к хост-плитке: живут, пока жива плитка (итог — tool.status), tool.leave им не шлём
   const tryBind = () => {
-    for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) unbound.delete(id);
+    for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) { unbound.delete(id); bound.add(id); }
   };
   // Плитка оператора — единственный владелец здесь: строки из tool.* лобби, ticker из хоста, статус паузы, начальная — на engine.ready.
   const rows = new Map<string, BoardRow>();
@@ -117,7 +118,10 @@ export function createSession(d: SessionDeps) {
   });
   const lobby = d.makeLobby((m) => {
     if (m.t === 'tool.knock') knocked.set(m.toolId, m.capability);
-    else if (m.t === 'tool.leave') { knocked.delete(m.toolId); unbound.delete(m.toolId); } // транзитный уходит сам (лобби шлёт leave)
+    else if (m.t === 'tool.leave') {
+      knocked.delete(m.toolId); unbound.delete(m.toolId);
+      if (bound.delete(m.toolId)) return; // привязанный остаётся хостом плитки (SPEC §5.7)
+    }
     send(m);
     if (trackTool(m)) board();
   });
@@ -188,7 +192,14 @@ export function createSession(d: SessionDeps) {
         case 'chat.received': if (!e.toKey) await chatReceived(e.text); break;
         case 'lobby.admitted':
           admitted();
-          if (knocked.has(e.toolId)) { unbound.add(e.toolId); tryBind(); }
+          if (knocked.has(e.toolId)) {
+            const transit = unbound.size; // уже ждущие хост-плитку; «транзитных ≤ 1» (§5.7)
+            unbound.add(e.toolId); tryBind();
+            if (unbound.has(e.toolId) && transit > 0) {
+              unbound.delete(e.toolId); // хоста нет, транзитный уже в комнате: уходит сразу, run идёт
+              send({ t: 'tool.leave', toolId: e.toolId, badge: 'no host · running' });
+            }
+          }
           await lobby.admit(e.toolId);
           break;
         case 'lobby.denied': await lobby.deny(e.toolId, !e.by); break;

@@ -249,3 +249,43 @@ describe('конец сессии во время генерации', () => {
     expect(hostEnds).toBeLessThanOrEqual(1);
   });
 });
+
+describe('привязанный и транзитные инструменты (R-13, §5.7)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const mk = (bindable: boolean) => {
+    const out: BrainToBody[] = [];
+    let emitLobby: (m: never) => void = () => {};
+    const s = createSession({
+      emit: (m) => out.push(m),
+      plan: async () => ({ domain: 'products', mode: 'new', needs: [{ capability: 'prices', args: {}, discover: 'q' }] }) as never,
+      async *generate() { yield 'a'; },
+      makeLobby: (e) => { emitLobby = e as never; return { need: async () => [], admit: async () => {}, deny: () => {}, kick: async () => {} }; },
+      makeHost: () => ({
+        push() {}, end() {}, beginPatch() {}, newProgram() {},
+        bind: () => (bindable ? 'host' : undefined), kick() {}, mute() {}, answerPoll() {}, program: '',
+      }),
+    });
+    const knock = (id: string) => emitLobby({ t: 'tool.knock', toolId: id, capability: 'prices', displayName: `${id} · $0`, priceUsd: 0, p50Ms: 1 } as never);
+    const admit = (id: string) => s.onEvent({ t: 'lobby.admitted', ts: 0, toolId: id } as BodyToBrain);
+    return { out, knock, admit, lobbyLeave: (id: string) => emitLobby({ t: 'tool.leave', toolId: id, badge: 'done' } as never) };
+  };
+
+  it('привязанный инструмент после done не получает tool.leave', async () => {
+    const b = mk(true);
+    b.knock('t1'); await b.admit('t1');
+    expect(b.out.some((m) => m.t === 'tool.bind')).toBe(false); // bind шлёт host; здесь он замокан
+    b.lobbyLeave('t1');
+    expect(b.out.filter((m) => m.t === 'tool.leave')).toEqual([]);
+  });
+
+  it('второй впущенный без хоста уходит сразу после Admit, первый транзитный остаётся', async () => {
+    const b = mk(false);
+    b.knock('t1'); b.knock('t2');
+    await b.admit('t1');
+    expect(b.out.filter((m) => m.t === 'tool.leave')).toEqual([]);
+    await b.admit('t2');
+    expect(b.out.filter((m) => m.t === 'tool.leave')).toMatchObject([{ toolId: 't2' }]);
+  });
+});
