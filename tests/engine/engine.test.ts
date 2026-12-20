@@ -34,7 +34,7 @@ beforeAll(async () => {
   // настоящий бандл: dist/engine.html из scripts/build.mjs
   execFileSync('node', ['scripts/build.mjs'], { cwd: root });
   realHub = await startServer({ port: 0, staticDir: `${root}dist`, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => mirrorEvents.push(m) });
-  try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch { return; }
+  try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch (e) { if (process.env.CI) throw e; return; }
   // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
   await build({
     stdin: { resolveDir: root, contents: `
