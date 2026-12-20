@@ -39,6 +39,7 @@ describe('generateUi', () => {
     expect(p).toContain('- prices {"items":["Sony XM5","Bose QC Ultra"]} [впущена]');
     expect(p).toContain('[ожидает]');
     expect(p).not.toContain('Текущая программа');
+    expect(p).toContain('на языке запроса');
   });
 
   it('edit mode: текущая программа в запросе, system и лимит передаются', async () => {
