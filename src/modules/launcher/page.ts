@@ -18,7 +18,10 @@ async function start() {
   const r = await fetch('api/sessions', { method: 'POST' }).catch(() => null);
   const j = r ? await r.json().catch(() => ({})) : {};
   if (r && r.ok) { location.href = j.url; return; }
-  if (r && r.status === 429 || r && r.status === 503) {
+  if (r && r.status === 429) {
+    msg.textContent = 'Limit: 3 calls per hour from your address, try again in ' + Math.ceil((j.retryAfter || 3600) / 60) + ' min.'; go.disabled = false; return;
+  }
+  if (r && r.status === 503) {
     let n = j.retryAfter || 10;
     const tick = () => { if (n <= 0) return start(); msg.textContent = 'All rooms are busy, retrying in ' + n-- + ' s'; setTimeout(tick, 1000); };
     return tick();
