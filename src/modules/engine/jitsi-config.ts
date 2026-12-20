@@ -1,8 +1,9 @@
-// Конфиг lib-jitsi-meet из хоста. localhost — стенд U1 (docker-jitsi-meet), иначе публичный/VM-Jitsi по wss.
+// Конфиг lib-jitsi-meet из хоста. meet.jit.si — свой XMPP-домен; иначе docker-jitsi-meet (стенд U1, VM из deploy/vm):
+// XMPP-домен внутренний (meet.jitsi), от публичного хоста не зависит.
 // `?room=` обязателен и на стенде: по нему Prosody находит комнату для компонента опросов (без него — «No main room found»).
 export function jitsiConfig(url: string, room: string) {
-  const { hostname, host } = new URL(url);
-  const q = `?room=${encodeURIComponent(room)}`;
-  if (hostname === 'localhost') return { domain: 'meet.jitsi', muc: 'muc.meet.jitsi', serviceUrl: `ws://localhost:8000/xmpp-websocket${q}` };
-  return { domain: hostname, muc: `conference.${hostname}`, serviceUrl: `wss://${host}/xmpp-websocket${q}` };
+  const { hostname, host, protocol } = new URL(url);
+  const serviceUrl = `${protocol === 'https:' ? 'wss' : 'ws'}://${host}/xmpp-websocket?room=${encodeURIComponent(room)}`;
+  if (hostname === 'meet.jit.si') return { domain: hostname, muc: `conference.${hostname}`, serviceUrl };
+  return { domain: 'meet.jitsi', muc: 'muc.meet.jitsi', serviceUrl };
 }
