@@ -69,6 +69,10 @@ describe('extractRows', () => {
     expect(await extractRows(spy, 'opinions', 'x'.repeat(50_000))).toEqual([]);
     expect(user.length).toBeLessThan(12 * 1024 + 100);
   });
+  it('проза вокруг JSON-объекта не мешает', async () => {
+    const prose = JSON.stringify({ t: 0, chunk: 'Вот строки:\n```json\n{"rows":[{"item":"a","price":1,"currency":"USD","store":"s","evidence":"e"}]}\n```' });
+    expect((await extractRows(replayProvider(prose), 'prices', output)).map((r) => r.item)).toEqual(['a']);
+  });
   it('сбой LLM или мусор бросает (lobby → failover); пустой output → []', async () => {
     await expect(extractRows(replayProvider('{"t":0,"chunk":"не json"}'), 'prices', output)).rejects.toThrow();
     const down: LlmProvider = { stream: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error('529')) }) }) };
@@ -85,5 +89,7 @@ describe('mapArgs', () => {
     const fenced = JSON.stringify({ t: 0, chunk: '```json\n{"body":{"q":1}}\n```' });
     expect(await mapArgs(replayProvider(fenced), {}, {})).toEqual({ body: { q: 1 } });
     expect(await mapArgs(replayProvider('{"t":0,"chunk":"oops"}'), {}, {})).toBeNull();
+    const prose = JSON.stringify({ t: 0, chunk: 'Схема пустая, поэтому результат:\n\n{"body":{},"queryParams":{}}\nГотово.' });
+    expect(await mapArgs(replayProvider(prose), {}, {})).toEqual({ body: {}, queryParams: {} });
   });
 });
