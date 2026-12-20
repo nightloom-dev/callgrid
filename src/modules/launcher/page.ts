@@ -302,7 +302,7 @@ ${KNOCKS.map(([e, name, p]) => `        <li class="knock"><span class="e">${e}</
       <div class="tile" id="airpods">
         <h3>AirPods Max</h3><div class="price">$285</div>${ring(6)}
         <div class="chips"><span class="y">+ Premium build</span><span class="y">+ Spatial audio</span><span class="n">− Heavy</span><span class="n">− High price</span></div>
-        <span class="tag">AirPods Max</span><span class="kick">Kicked<small>AirPods Max left the call. The verdict recomputed without it.</small></span>
+        <span class="tag">AirPods Max</span><span class="kick">Kicked<small>AirPods Max left the call: airpods = null.</small></span>
       </div>
       <div class="tile" id="bose">
         <h3>Bose QC Ultra</h3><div class="price">$99</div>${ring(6.3)}
