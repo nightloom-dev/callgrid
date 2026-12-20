@@ -1,7 +1,7 @@
 // AC-23 (ACCEPTANCE.md), P0 — публичный лаунчер, лимиты и конец сессии (SPEC §6.5; unit: tests/launcher/launcher.test.ts).
 // Лимит MAX_SESSIONS: третий клик видит «All rooms are busy, retrying…», после конца сессии входит сам. TTL закрывает
-// сессию и освобождает слот; падение движка (SIGKILL его Chromium) тоже. «Боты ушли из комнаты» — test.fixme: сейчас
-// оператор висит в комнате ~60 с после конца сессии (баг, см. fixme). Ручная часть на VM (unwinned) — не здесь.
+// сессию и освобождает слот; падение движка (SIGKILL его Chromium) тоже. «Боты ушли из комнаты» требует hzf.15 (TTL) и
+// hzf.16 (падение движка). Ручная часть на VM (unwinned) — не здесь.
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { inRoom, launcherStand, members } from './stand.ts';
 
@@ -53,9 +53,7 @@ test.describe('SESSION_TTL_S: слот', () => {
 test.describe('SESSION_TTL_S: боты', () => {
   const live = launcherStand({ SESSION_TTL_S: '20' });
 
-  // БАГ (callgrid-hzf.15): оператор остаётся в комнате ~60 с после TTL (замер: клик → боты ушли ≈ 82 с при TTL 20 с) — движок убивают сразу
-  // после session.end, выход ботов из MUC не успевает, Prosody держит призрак до тайм-аута.
-  test.fixme('AC-23: TTL закрывает комнату — боты движка ушли ≤ 15 с после TTL', async ({ browser }) => {
+  test('AC-23: TTL закрывает комнату — боты движка ушли ≤ 15 с после TTL', async ({ browser }) => {
     test.setTimeout(240_000);
     const { robot, t0 } = await join(live, browser);
     await expect.poll(() => bots(robot), { timeout: 20_000 + GRACE_MS + 5_000 }).toEqual([]);
@@ -81,8 +79,7 @@ test.describe('падение движка: слот', () => {
 test.describe('падение движка: боты', () => {
   const live = launcherStand({ MAX_SESSIONS: '1' });
 
-  // БАГ (callgrid-hzf.16): после падения Chromium оператор остаётся в комнате (≥ 30 с, ~60 с до тайм-аута Prosody) — «зависший бот».
-  test.fixme('AC-23: падение движка — зависших ботов в комнате нет ≤ 15 с', async ({ browser }) => {
+  test('AC-23: падение движка — зависших ботов в комнате нет ≤ 15 с', async ({ browser }) => {
     test.setTimeout(120_000);
     const { robot } = await join(live, browser);
     for (const p of live.enginePids()) process.kill(p, 'SIGKILL');
