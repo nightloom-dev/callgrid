@@ -3,7 +3,7 @@
 // $JWT_APP_SECRET), `npm run build`, $JITSI_URL.
 /* eslint-disable @typescript-eslint/no-explicit-any -- window.robot живёт в странице robot.html (как в robot.ts) */
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 
@@ -134,7 +134,7 @@ export function launcherStand(env: Record<string, string> = {}) {
     humans = await chromium.launch({ args: ['--disable-features=LocalNetworkAccessChecks'] });
   });
   /** Chromium движка — прямой потомок сервера (для «падения движка»). */
-  const enginePids = () => execFileSync('ps', ['-o', 'pid=,args=', '--ppid', String(b.pid)], { encoding: 'utf8' }).split('\n')
+  const enginePids = () => spawnSync('ps', ['-o', 'pid=,args=', '--ppid', String(b.pid)], { encoding: 'utf8' }).stdout.split('\n')
     .filter((l) => /chrom/i.test(l) && !l.includes('--type=')).map((l) => Number(l.trim().split(/\s+/)[0]));
   // Playwright в сервере ловит SIGTERM и зависает с открытыми контекстами: Chromium и сервер добиваем SIGKILL
   test.afterAll(async () => { await humans.close(); for (const p of enginePids()) try { process.kill(p, 'SIGKILL'); } catch { /* уже нет */ } await run.stop('SIGKILL'); });
