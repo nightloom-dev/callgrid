@@ -1,13 +1,10 @@
-// Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick; ledger.
+// Жизненный цикл инструмента (SPEC §5.3): стук → Admit → run → извлечение строк → failover; Deny; Kick.
 import type { BrainToBody, Capability, CapabilityArgs } from '../../contracts/index.ts';
 import { estimatePrice, knockData, pickPlan } from './client.ts';
+import type { ToolState } from '../../contracts/tiles.ts';
 import type { DiscoverItem, Inspect, Monid, RunOutcome } from './client.ts';
 
 type Out = BrainToBody extends infer M ? (M extends { t: infer T } ? Omit<M, 'ts'> & { t: T } : never) : never;
-export type LedgerRow = {
-  toolId: string; provider: string; endpoint: string; capability: Capability;
-  state: 'denied' | 'blocked' | 'done' | 'empty' | 'failed' | 'stopped'; priceUsd: number; costUsd: number; ms: number; rows: number;
-};
 export type Row = Record<string, unknown>;
 export interface LobbyDeps {
   monid: Monid;
@@ -33,13 +30,11 @@ type Knocked = { toolId: string; c: DiscoverItem; ins: Inspect; priceUsd: number
 type Active = { k: Knocked; ac?: AbortController; kicked?: boolean; settle(v: Row[] | null): void };
 
 export function createLobby(d: LobbyDeps) {
-  const ledger: LedgerRow[] = [];
   const tools = new Map<string, Active & { need: Need }>();
   let n = 0;
   type Need = { cap: Capability; args: CapabilityArgs[Capability]; queue: DiscoverItem[]; denied: boolean; settled: boolean; live: number };
 
-  const leave = (a: Active & { need: Need }, state: LedgerRow['state'], cost: number, ms: number, rows: number, why: string) => {
-    ledger.push({ toolId: a.k.toolId, provider: a.k.c.provider, endpoint: a.k.c.endpoint, capability: a.need.cap, state, priceUsd: a.k.priceUsd, costUsd: cost, ms, rows });
+  const leave = (a: Active & { need: Need }, state: ToolState, cost: number, ms: number, rows: number, why: string) => {
     d.emit({ t: 'tool.status', toolId: a.k.toolId, state, costUsd: cost, rows, ms, badge: badge(cost, why) });
     d.emit({ t: 'tool.leave', toolId: a.k.toolId, badge: badge(cost, why) });
     tools.delete(a.k.toolId);
@@ -118,8 +113,6 @@ export function createLobby(d: LobbyDeps) {
   }
 
   return {
-    ledger,
-    totalUsd: () => ledger.reduce((s, r) => s + r.costUsd, 0),
     /** Новый need: discover → отбор → стучится первичный (+ премиальный); альтернативы ждут failover. */
     async need(cap: Capability, args: CapabilityArgs[Capability], query: string): Promise<Row[] | null> {
       const { list: picked, premium } = pickPlan(await d.monid.discover(query, 8), d.perRunMaxUsd);

@@ -8,7 +8,7 @@
 ## Назначение
 
 Клиент Monid на `fetch` (discover, inspect, run sync/async, баланс). Жизненный цикл инструмента в лобби
-(SPEC §5.3): стук → Admit → run → строки → failover, Deny, Kick, ledger. Spend cap (§5.4). TTS (§5.9).
+(SPEC §5.3): стук → Admit → run → строки → failover, Deny, Kick. Spend cap (§5.4). TTS (§5.9).
 
 ## Публичный API
 
@@ -16,14 +16,12 @@
   `run` (`maxCost`, `idempotencyKey`, `signal`; 202 → опрос `GET /v1/runs/{id}`), `balance`.
   Помощники: `estimatePrice`, `pickPlan` (первичный, альтернативы, премиум), `knockData` (имя стука).
 - `createLobby(LobbyDeps)` (`lobby.ts`) возвращает `need(cap, args, query) → Row[] | null`, `admit`,
-  `deny(toolId, failed?)`, `kick`, `ledger`, `totalUsd()`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
+  `deny(toolId, failed?)`, `kick`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
   (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`,
   `zeroOnly?` (`$0-only`: стучатся только бесплатные), `hold?`/`settle?` (spend), `progressMs?`.
-  `ledger` и `totalUsd()` читают только тесты: строки Switchboard brain берёт из `tool.*` (callgrid-kqg.58).
   `tool.leave` по done уходит любому инструменту, и привязанному к хост-плитке (kqg.55).
 - `createSpend(limits, createDaily())` (`spend.ts`, §5.4): `canSpend`/`hold`/`settle`, `setMuted` (`$0-only`),
-  `board()`, `llmCall()`, `ttsAllowed()`, `limitsFromEnv` — в проде (`brainFor`); `prompt()` — только в тестах,
-  лимит запросов считает brain (kqg.58).
+  `board()`, `llmCall()`, `ttsAllowed()`, `limitsFromEnv` — в проде; лимит запросов считает brain.
 - `createSynth(monid)` (`tts.ts`): `Synth` для `brain/voice.ts`.
 - `monidFromEnv(argv, env)` (`fake.ts`): `--fake-monid[=empty|slow|timeout]` → `fixtures/monid/` (в проде запрещено; сценарий AC-14 действует на первый run: `empty` — пустой ответ → failover, `slow` — «работающий» run ждёт Kick, `timeout` — таймаут 12 с; `download_link` TTS — data: mp3 из `fixtures/monid/tts-hello.mp3`), иначе `MONID_API_KEY`.
 

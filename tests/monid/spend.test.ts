@@ -48,10 +48,9 @@ describe('spend cap (AC-15)', () => {
     expect(b.canSpend(0.006)).toBe(true);
     expect(b.canSpend(0.007)).toBe(false);
   });
-  it('лимиты подсказок и LLM', () => {
+  it('лимиты LLM', () => {
     const daily = createDaily();
-    const s = createSpend({ ...L, maxPrompts: 2, maxLlmCalls: 3, globalDailyLlmCalls: 4 }, daily);
-    expect([s.prompt(), s.prompt(), s.prompt()]).toEqual([true, true, false]);
+    const s = createSpend({ ...L, maxLlmCalls: 3, globalDailyLlmCalls: 4 }, daily);
     expect([s.llmCall(), s.llmCall(), s.llmCall(), s.llmCall()]).toEqual([true, true, true, false]);
     const t = createSpend({ ...L, globalDailyLlmCalls: 4 }, daily);
     expect([t.llmCall(), t.llmCall()]).toEqual([true, false]);

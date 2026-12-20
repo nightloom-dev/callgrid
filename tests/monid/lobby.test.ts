@@ -5,14 +5,15 @@ import { createFakeMonid } from '../../src/modules/monid/fake.ts';
 import { createLobby, type Row } from '../../src/modules/monid/lobby.ts';
 
 const fx = (n: string) => JSON.parse(readFileSync(new URL(`../../fixtures/monid/${n}.json`, import.meta.url), 'utf8'));
-type M = { t: string; toolId: string; badge?: string; state?: string; displayName: string; priceUsd: number };
+type M = { t: string; toolId: string; badge?: string; state?: string; costUsd?: number; rows?: number; displayName: string; priceUsd: number };
 const row = { day: 'Mon', tMax: 20, tMin: 12, summary: 'sun', evidence: 'x' };
 
 function setup(over: Partial<Monid> = {}, llmRows: unknown[] = [row], canSpend: boolean | (() => boolean) = true) {
   const sent: M[] = [];
   const extractRows = vi.fn(async () => llmRows as Row[]);
   const lobby = createLobby({ monid: { ...createFakeMonid(), ...over }, mapArgs: async () => ({ queryParams: { q: 1 } }), extractRows, emit: (m) => sent.push(m as unknown as M), canSpend: typeof canSpend === 'function' ? canSpend : () => canSpend, perRunMaxUsd: 0.01, progressMs: 1000 });
-  return { lobby, sent, extractRows, tools: () => sent.filter((m) => m.t === 'tool.knock'), knock0: () => sent.find((m) => m.t === 'tool.knock')! };
+  const statuses = () => sent.filter((m) => m.t === 'tool.status');
+  return { lobby, sent, statuses, extractRows, tools: () => sent.filter((m) => m.t === 'tool.knock'), knock0: () => sent.find((m) => m.t === 'tool.knock')! };
 }
 const args = { city: 'Lisbon', days: 3 };
 const tick = () => vi.advanceTimersByTimeAsync(0);
@@ -21,7 +22,7 @@ describe('lobby', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('Admit → run → строки из extractRows; ledger = фактический cost', async () => {
+  it('Admit → run → строки из extractRows', async () => {
     const s = setup({}, [row]);
     const p = s.lobby.need('weather', args, 'weather forecast');
     await tick();
@@ -29,9 +30,8 @@ describe('lobby', () => {
     expect(k.displayName).toContain('·');
     await s.lobby.admit(k.toolId);
     expect(await p).toEqual([row]);
-    expect(s.lobby.ledger).toHaveLength(1);
-    expect(s.lobby.totalUsd()).toBe(s.lobby.ledger[0]!.costUsd);
-    expect(s.lobby.ledger[0]).toMatchObject({ state: 'done', rows: 1 });
+    expect(s.statuses().filter((m) => m.state === 'done')).toHaveLength(1);
+    expect(s.statuses().find((m) => m.state === 'done')).toMatchObject({ rows: 1 });
     expect(s.sent.at(-1)).toMatchObject({ t: 'tool.leave' });
   });
 
@@ -42,7 +42,7 @@ describe('lobby', () => {
     await s.lobby.admit(s.knock0().toolId);
     expect(s.tools().length).toBeGreaterThan(1);
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toMatch(/^\$0\.00\d+ · empty$/);
-    expect(s.lobby.ledger[0]).toMatchObject({ state: 'empty' });
+    expect(s.statuses().some((m) => m.state === 'empty')).toBe(true);
     void p;
   });
 
@@ -148,13 +148,13 @@ describe('lobby', () => {
     void lobby.need('weather', args, 'weather forecast').then((v) => { out = v; });
     await tick();
     for (let i = 0; i < 6 && out === 'pending'; i++) {
-      const k = s.sent.filter((m) => m.t === 'tool.knock' && !lobby.ledger.some((r) => r.toolId === m.toolId)).at(-1);
+      const k = s.sent.filter((m) => m.t === 'tool.knock' && !s.sent.some((r) => r.t === 'tool.leave' && r.toolId === m.toolId)).at(-1);
       if (k) await lobby.admit(k.toolId);
       await tick();
     }
     expect(out).toBeNull();
-    expect(lobby.ledger.some((r) => r.state === 'failed')).toBe(true);
-    expect(lobby.ledger.length).toBeGreaterThan(1);
+    expect(s.statuses().some((m) => m.state === 'failed')).toBe(true);
+    expect(s.sent.filter((m) => m.t === 'tool.leave').length).toBeGreaterThan(1);
   });
 
   it('inspect бросает → кандидат пропущен, need резолвится', async () => {
@@ -162,7 +162,7 @@ describe('lobby', () => {
     expect(await s.lobby.need('weather', args, 'weather forecast')).toBeNull();
   });
 
-  it('Kick во время извлечения: ledger — фактическая цена run', async () => {
+  it('Kick во время извлечения: tool.status — фактическая цена run', async () => {
     let release!: (v: Row[]) => void;
     const s = setup();
     const lobby = createLobby({
@@ -178,8 +178,9 @@ describe('lobby', () => {
     await lobby.kick(k.toolId);
     release([row]);
     await adm;
-    expect(lobby.ledger[0]).toMatchObject({ state: 'stopped' });
-    expect(lobby.ledger[0]!.costUsd).toBeGreaterThan(0);
+    const stopped = s.statuses().find((m) => m.state === 'stopped');
+    expect(stopped).toBeDefined();
+    expect(stopped!.costUsd).toBeGreaterThan(0);
     expect(s.sent.find((m) => m.t === 'tool.leave')?.badge).toMatch(/^\$0\.\d*[1-9]\d* · kicked$/);
   });
 

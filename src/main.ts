@@ -29,7 +29,7 @@ export function brainFor(llm: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv 
   const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
     const spend = createSpend(limits, daily);
     const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Не получилось» / сбой запроса в лобби
-    const v = createVoice({ synth, paid: true, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
+    const v = createVoice({ synth, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
     voices.push(v);
     const session = createSession({
     emit,
