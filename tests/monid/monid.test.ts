@@ -94,6 +94,18 @@ describe('клиент на fetch (фикстуры вместо сети)', () 
 
   const runArgs = { provider: 'scrapecreators', endpoint: '/reddit/search', input: { queryParams: { query: 'x' } }, maxCost: 0.0023, idempotencyKey: 'tool-1' };
 
+  it('Idempotency-Key: кириллица/длинный ключ → sha256 hex, стабильно; ASCII без изменений', async () => {
+    const f = vi.fn(async () => res(200, fx('run-reddit-search')));
+    const m = createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch });
+    const hdr = (i: number) => (((f.mock.calls[i] as unknown[])[1] as RequestInit).headers as Record<string, string>)['Idempotency-Key'];
+    for (const k of ['tts-1-Sony — лучший выбор', 'tts-1-Sony — лучший выбор', 'x'.repeat(65)]) expect((await m.run({ ...runArgs, idempotencyKey: k })).state).toBe('ok');
+    expect(hdr(0)).toMatch(/^[0-9a-f]{64}$/);
+    expect(hdr(1)).toBe(hdr(0));
+    expect(hdr(2)).toMatch(/^[0-9a-f]{64}$/);
+    await m.run(runArgs);
+    expect(hdr(3)).toBe('tool-1');
+  });
+
   it('sync 200: ok, фактический cost, Idempotency-Key', async () => {
     const f = vi.fn(async () => res(200, fx('run-reddit-search')));
     const o = await createMonid({ apiKey: 'k', fetch: f as unknown as typeof fetch }).run(runArgs);
