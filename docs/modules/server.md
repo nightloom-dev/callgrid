@@ -19,13 +19,13 @@ HTTP-статика движка и шрифтов, WS-хаб «одно сое�
   возвращает `false`, если движок не подключён.
 - `parseReplay(text)`: строки `{at, msg}`, каждая проверена `parseBrainToBody`.
 - `run(argv, brain?)` (`cli.ts`): `PORT`, `JOURNAL_PATH` (по умолчанию `logs/events.jsonl`),
-  `--replay <сценарий>`. `brain(hub)` возвращает `auth`/`onEvent`/`onConnect`/`audio`/`handle` и `onStart(hub)`,
+  `--replay <сценарий>` (при `NODE_ENV=production` — ошибка). `brain(hub)` возвращает `auth`/`onEvent`/`onConnect`/`audio`/`handle` и `onStart(hub)`,
   связывание — в `src/main.ts`.
 - `createSessions(SessionsOpts)` (`sessions.ts`): порт `Sessions` (`create`/`get`/`end`) плюс `auth` и
   `onEvent` для `ServerOpts`. Лимит `max`, TTL `ttlMs`, `session.end` от brain завершает сессию,
   `end` вызывает `brain.dispose`.
-- `bootstrap(handle, auth, {domain, jitsiUrl, capUsd})` (`bootstrap.ts`): первые сообщения движку на
-  `onConnect` — `session.init` (JWT operator/view/tool, `libUrl`) и начальная плитка Switchboard.
+- `bootstrap(handle, auth, {domain, jitsiUrl})` (`bootstrap.ts`): первое сообщение движку на `onConnect` —
+  `session.init` (JWT operator/view/tool, `libUrl`). Плитку Switchboard шлёт brain на `engine.ready`.
 
 ## Зависит от
 
@@ -33,5 +33,4 @@ HTTP-статика движка и шрифтов, WS-хаб «одно сое�
 
 ## Заметки для воркера
 
-- Плитку Switchboard собирают и `bootstrap.ts`, и `brain/session.ts`; строки ledger в неё не попадают:
-  callgrid-0fi.62.
+- TTL держат два таймера (`sessions.ts` и `launcher.ts`): callgrid-0fi.64 (approved, ждёт мержа).

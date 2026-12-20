@@ -28,4 +28,4 @@
 ## Заметки для воркера
 
 - `sweep` (раз в 2 с) гасит движок, когда сессии нет в `Sessions`. Свой таймер TTL дублирует
-  `server/sessions.ts`: callgrid-0fi.64.
+  `server/sessions.ts`: callgrid-0fi.64 (approved, ждёт мержа).

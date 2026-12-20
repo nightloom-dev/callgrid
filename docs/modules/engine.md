@@ -2,7 +2,7 @@
 
 - Владелец: naezo (см. OWNERS)
 - Пути: src/modules/engine/ tests/engine/ src/engine.ts
-- Связанные ADR: ADR-0004 (accepted), ADR-0006 (флаг dirty в `core.ts`)
+- Связанные ADR: ADR-0004 (accepted), ADR-0006 (флаг dirty в `core.ts`), ADR-0008 (unmute — приватное «on»)
 
 ## Спайки S1–S2
 
@@ -54,9 +54,13 @@ Docker недоступен (`docker ps`: permission denied), поэтому Jit
 Robot (`robot.ts`, `src/robot.html`): `robot.start({libUrl, room, jwt, name})`, затем `robot.api.admit/deny/mute/kick(имя-подстрока)`, `knocking()`. Ответ на опрос — в U10.
 Бандл `robot.js` собирает `scripts/build.mjs`; `tool.leave` обрабатывает `core.ts`. robot умеет только mute, не unmute (callgrid-kqg.42).
 
-## Живой стенд (M1)
+## Живой стенд (M1–M2)
 
-`e2e/live/` (AC-1, AC-7, AC-9, AC-13, AC-14) гоняет движок и robot в Chromium против `.jitsi-dev`: стук, Admit/Deny,
-Mute и Kick проверены на настоящей lib-jitsi-meet; `tool.bind` вживую не проверялся. Списки «не проверено» выше — история M0.
+`e2e/live/` (AC-1, 2, 7, 8, 9, 10, 11, 13, 14, 15, 17, 20) гоняет движок и robot в Chromium против `.jitsi-dev`:
+стук, Admit/Deny, Mute, Kick, нативный опрос (kqg.46) и голос (`speak`) проверены на настоящей lib-jitsi-meet.
+`tool.bind` вживую не проверялся: на фикстурах run мгновенный, bind не случается. fixme: unmute AC-15 (ADR-0008 в
+`wire` — kqg.42, approved), пауза → статус AC-20, Itinerary AC-10 (hzf.14). Списки «не проверено» выше — история M0.
+Хост-плитка: `newEntry` заводит view-бота на любую плитку role≠tool, привязанный tool-бот рисует ту же плитку —
+два участника на ключ; аллокатора «транзитных ≤ 1» (AC-21) нет: callgrid-kqg.55.
 ADR-0006: движок перерисовывает плитку, пока `draw` не вернёт `false`; рендереры tiles пока не возвращают его
 (callgrid-0fi.61), поэтому кадр рисуется каждый тик, фолбэк `generic.ts` недостижим.
