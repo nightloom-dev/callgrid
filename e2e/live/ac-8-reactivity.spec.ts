@@ -44,7 +44,7 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
     expect(live.llmCalls(), `${name}: новых вызовов LLM нет`).toBe(calls);
   };
   await step('mute', (m) => m.t === 'tile.muted' && m.key === 'reddit_toggle', () => act(robot, 'mute', 'Отзывы Reddit'));
-  await step('kick', (m) => m.t === 'tile.kicked' && m.key === 'airpods-max', () => act(robot, 'kick', 'AirPods Max'), false); // кадр после Kick — см. fixme ниже
+  await step('kick', (m) => m.t === 'tile.kicked' && m.key === 'airpods-max', () => act(robot, 'kick', 'AirPods Max'));
 
   // домен 2 (Лиссабон) — только ради Poll; сам запрос — вызовы LLM, поэтому счётчик берём заново
   await act(robot, 'say', LISBON);
@@ -58,9 +58,9 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
   await step2();
   async function step2() {
     const from = wire.length;
-    // нативный опрос Jitsi до robot не доходит (баг в bd) — запасной путь продукта (R-10): слово варианта в чате = ответ
+    // ответ — нативным опросом Jitsi (kqg.46); чат (R-10) остаётся запасным путём продукта
     const native = await robot.evaluate(() => (window as any).robot.api.answer('culture').then(() => true, () => false)); // eslint-disable-line @typescript-eslint/no-explicit-any
-    if (!native) await act(robot, 'say', 'culture');
+    expect(native, 'poll: нативный опрос Jitsi дошёл до robot').toBe(true);
     await expect.poll(() => wire.slice(from).some((m) => m.t === 'poll.answered'), { timeout: 10_000 }).toBe(true);
     await robot.waitForTimeout(2_500);
     const after = wire.slice(from);
@@ -74,9 +74,4 @@ test('AC-8: Mute, Poll, Kick пересчитываются локально —
     expect(Math.max(...lat), 'poll: событие → новый кадр').toBeLessThanOrEqual(FRAME_MS);
     expect(live.llmCalls(), 'poll: новых вызовов LLM нет').toBe(calls2);
   }
-});
-
-// Баг движка: после Kick карточки metrics.lastEventToFrameMs = 410–530 мс (Mute и Poll — 12–30 мс); порог AC-8 не двигаем.
-test.fixme('AC-8: Kick карточки → новый кадр ≤ 150 мс (metrics.lastEventToFrameMs)', async () => {
-  // проверка = step('kick', …, frame=true) выше; включить, когда движок уложится в 150 мс
 });
