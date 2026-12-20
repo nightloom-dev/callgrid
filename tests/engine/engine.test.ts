@@ -59,9 +59,9 @@ beforeAll(async () => {
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1',
-        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — только Tool
+        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — Tool и bars (заливка: сравнение камеры бота с плиткой)
         renderers: location.search.includes('static') ? new Proxy({}, { get: () => ({ draw: (c) => { if (c.canvas.isConnected) window.draws++; return false; } }) })
-          : { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } } },
+          : { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } }, bars: { draw: (c) => { c.fillStyle = '#246'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); } } },
         container: document.body.appendChild(document.createElement('main')),
         join: async ({ spec }) => {
           log.push('join ' + spec.key);
