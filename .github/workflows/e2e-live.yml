@@ -24,11 +24,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run jitsi:dev
+      - name: Jitsi (docker-jitsi-meet)
+        # uid раннера 1001, а prosody в контейнере — 1000: каталоги томов, созданные jitsi-dev.sh, ему не писать
+        run: |
+          npm run jitsi:dev
+          sudo chmod -R a+rwX .jitsi-dev/config
+          (cd .jitsi-dev && docker compose restart)
       - name: ждать Jitsi (web + BOSH prosody)
         run: timeout 240 bash -c 'until curl -sf -o /dev/null http://localhost:8000/ && curl -sf -o /dev/null http://localhost:8000/http-bind; do sleep 3; done'
       - run: npm run build
       - run: npm run -s e2e:live -- --reporter=line
+      - if: failure()
+        name: логи Jitsi
+        run: |
+          cd .jitsi-dev && docker compose ps -a && docker compose logs --tail 30
+          curl -sv -o /dev/null http://localhost:8000/http-bind 2>&1 | tail -5 || true
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
