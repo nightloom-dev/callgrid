@@ -13,13 +13,15 @@
 ## Публичный API
 
 - `createMonid({apiKey, baseUrl?, fetch?, runTimeoutMs?}): Monid` (`client.ts`): `discover`, `inspect`,
-  `run` (`maxCost`, `idempotencyKey`, `signal`; 202 → опрос `GET /v1/runs/{id}`), `balance`.
+  `run` (`maxCost`, `idempotencyKey`, `signal`; 202 → опрос `GET /v1/runs/{id}`), `balance`. Заголовок
+  `Idempotency-Key` — ключ как есть, если он печатный ASCII ≤ 64, иначе sha256 hex (`headerKey`, hzf.20).
   Помощники: `estimatePrice`, `pickPlan` (первичный, альтернативы, премиум), `knockData` (имя стука).
 - `createLobby(LobbyDeps)` (`lobby.ts`) возвращает `need(cap, args, query) → Row[] | null`, `admit`,
   `deny(toolId, failed?)`, `kick`. `LobbyDeps`: `monid`, `mapArgs`/`extractRows`
   (из llm через `main.ts`), `emit` (`tool.knock`/`tool.status`/`tool.leave`), `canSpend`, `perRunMaxUsd`,
   `zeroOnly?` (`$0-only`: стучатся только бесплатные), `hold?`/`settle?` (spend), `progressMs?`.
-  `tool.leave` по done уходит любому инструменту, и привязанному к хост-плитке (kqg.55).
+  `tool.leave` по done лобби шлёт любому инструменту; у привязанного к хост-плитке его глотает brain (kqg.64).
+  Состояние инструмента — `ToolState` из contracts; `ledger`/`totalUsd` лобби и `spend.prompt` убраны (kqg.58).
 - `createSpend(limits, createDaily())` (`spend.ts`, §5.4): `canSpend`/`hold`/`settle`, `setMuted` (`$0-only`),
   `board()`, `llmCall()`, `ttsAllowed()`, `limitsFromEnv` — в проде; лимит запросов считает brain.
 - `createSynth(monid)` (`tts.ts`): `Synth` для `brain/voice.ts`.

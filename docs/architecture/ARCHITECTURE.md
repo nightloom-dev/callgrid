@@ -1,7 +1,7 @@
 # Архитектура callgrid
 
 > Фиксируется в M0, проходит апрув на демо M0. Расхождение с кодом разбирает `arch-auditor`.
-> Последний аудит: M2, 2026-12-20 07:31Z (origin/main 9562c82).
+> Последний аудит: M3, 2026-12-20 10:30Z (lead/naezo-close-m3 f08943f = origin/main 3fdbb23 + e2e лида).
 
 ## Стек
 
@@ -19,7 +19,7 @@ Node 24 (type stripping, стираемый TS), esbuild для браузерн
 | brain | поток сессии §5.1, маппинг событий §5.8, голос эксперта | naezo | docs/modules/brain.md |
 | openui | библиотека OpenUI Lang, системный промпт, runtime-хост (программа → `tile.*`, `tool.bind`) | naezo | docs/modules/openui.md |
 | llm | провайдер (Anthropic / replay / запись), планировщик, UI-генерация, маппинг args и извлечение строк | naezo | docs/modules/llm.md |
-| monid | клиент Monid, лобби инструментов (стук → run → failover → ledger), spend cap §5.4, TTS | naezo | docs/modules/monid.md |
+| monid | клиент Monid, лобби инструментов (стук → run → failover), spend cap §5.4, TTS | naezo | docs/modules/monid.md |
 | engine | боты Jitsi, оператор, canvas-цикл, аудио (`src/engine.ts`), robot для e2e | naezo | docs/modules/engine.md |
 | tiles | canvas-рендереры `TileRendererMap` (все 11 видов) | naezo | docs/modules/tiles.md |
 | launcher | JWT Jitsi (`JitsiAuth`), страница `/` и `POST /api/sessions`, `EngineHost` | naezo | docs/modules/launcher.md |
@@ -48,9 +48,9 @@ Node 24 (type stripping, стираемый TS), esbuild для браузерн
 Сценарий А (SPEC §5.1), по коду:
 
 0. Старт сессии: `POST /api/sessions` (launcher, `ENGINE_MODE=chromium`) или сессия на старте (`manual`) →
-   `server.createSessions().create` → `EngineHost.open`. Движок подключается к WS, `ServerOpts.onConnect`
-   шлёт `server/bootstrap`: `session.init` (JWT operator/view/tool из `JitsiAuth`). Плитку Switchboard шлёт
-   brain на `engine.ready`.
+   `server.createSessions().create` → `EngineHost.spawn`. Движок подключается к WS, `ServerOpts.onConnect`
+   шлёт `server/bootstrap`: `session.init` (JWT operator/view/tool из `JitsiAuth`), затем `sessions.connect` →
+   brain `connected()` шлёт плитку Switchboard. От входа её бота-оператора движок шлёт `engine.ready`.
 1. Человек пишет в чат Jitsi. Бот оператора (engine) шлёт `chat.received` по WS. `server` проверяет его
    `parseBodyToBrain` и передаёт в `onEvent` сессии (`Sessions` → `brain.createSession`).
 2. brain: `llm.plan` (Haiku, structured output, `parsePlan`) → `Plan`. Лимиты §5.4 — `limitsFromEnv` в
@@ -66,27 +66,37 @@ Node 24 (type stripping, стираемый TS), esbuild для браузерн
    `openui.buildSystemPrompt`. Чанки уходят в `openui.host`: парсер lang-core → runtime → Query по
    `toolProvider` (строки из шага 3) → `tile.upsert`/`tile.remove` (≤ 7 плиток, ключи стабильны).
    Хосты способностей известны только после конца стрима: brain зовёт `host.bind(toolId, cap)` на
-   `lobby.admitted` и после `host.end()`, есть хост → `tool.bind` (tool-бот рисует его плитку). Нет хоста —
-   brain ничего не шлёт; `tool.leave` с бейджем шлёт лобби по завершении run любому инструменту, и привязанному.
-5. Engine рисует плитки на canvas (`tiles`) и выводит каждую ботом в конференцию (view-бот и у хост-плитки).
+   `lobby.admitted` и после `host.end()`, есть хост → `tool.bind`: tool-бот рисует плитку, view-бот ключа уходит
+   (участник ключа один, R-13). Лобби шлёт `tool.leave` по концу run любому инструменту; brain глотает его у
+   привязанного с `done` (он остаётся хостом), остальным пропускает. Транзитный (без хоста) ≤ 1: второй впущенный
+   без хоста уходит сразу (`tool.leave «no host · running»` от brain), run идёт.
+5. Engine рисует плитки на canvas (`tiles`) и выводит каждую ботом в конференцию: view-ботом, хост-плитку после
+   `tool.bind` — ботом инструмента (голос, Mute и Kick хост-плитки теряются — callgrid-hzf.26).
    Kick, Mute, опросы и `human.*` идут обратно событиями (§5.8). Unmute плитки — приватное «on», его
    обрабатывает движок (ADR-0008). Голос FilterToggle: `brain/voice` → `monid/tts` → `speak`; в `$0-only`
-   (`spend.ttsAllowed()`) — субтитр без TTS, цена TTS — `spend.settle`. Switchboard (владелец — brain): тикер из
-   `host.onTicker`, `rows` из `tool.*`, `mode`/`capUsd`/`spentUsd` из `spend.board()`, `status` — по состоянию запроса (planning/knocking/streaming/ready).
-6. Конец: TTL и `session.end` от brain завершают сессию в `server/sessions.ts` (`dispose`); launcher гасит
-   движок, когда сессии нет.
+   (`spend.ttsAllowed()`) или без места под cap (`canSpend`/`hold` на `TTS_EST_USD` в `brainFor`) — субтитр без
+   TTS. Факт цены TTS — `spend.settle` и строка ledger `session.ledger` (R-14). Switchboard (владелец — brain):
+   тикер из `host.onTicker`, `rows` из `tool.*` и TTS, `mode`/`capUsd`/`spentUsd` из `spend.board()`,
+   `llmTokensLastAction` — разность `SessionDeps.llmTokens` (сумма `onUsage` провайдера, обёртка в `brainFor`)
+   от начала действия, `status` — по состоянию запроса (planning/knocking/streaming/ready).
+6. Конец: TTL и `session.end` от brain завершают сессию в `server/sessions.ts` (`dispose`). Launcher (`sweep`
+   раз в 2 с) видит, что сессии нет, и гасит движок через `killGraceMs` = 3 с: боты успевают выйти из MUC.
+   Падение Chromium: `EngineHost.onGone` → `sessions.end`. Призраков убирает Prosody за
+   `smacks_hibernation_time` = 10 с (`deploy/jitsi/.env.example`).
 
 Dev-режимы `src/main.ts`: `--replay <сценарий>` (Body по фикстуре, без brain), `--fake-llm`,
 `--fake-monid[=empty|slow|timeout]` (записи `fixtures/`; в проде запрещены).
 
-**Известные расхождения на 9562c82.** Сделано, ждёт мержа (approved): ADR-0008 в движке — callgrid-kqg.42;
-TTS мимо `canSpend` — kqg.48. Смержены после аудита: 0fi.64 (TTL только в server/sessions), 0fi.66 (`setup.sh` копирует `callgrid_lobby_bypass`). Новые (аудит M2):
-- AC-21 и R-13 не выполнены вживую. Хост-плитка входит своим view-ботом, привязанный tool-бот рисует ту же
-  плитку (два участника), а после done уходит по `tool.leave` лобби. Правила «транзитных ≤ 1» нет (callgrid-kqg.55, P1).
-- `llmTokensLastAction` всегда 0: «0 LLM tokens» висит и после вызова LLM (kqg.56, P3).
-- Цена TTS не попадает в ledger отдельной строкой (§5.9, R-14), только в `spentUsd` (kqg.57, P3).
-- Код, который зовут только тесты: `spend.prompt()` (лимит запросов считает brain), `lobby.ledger`/`totalUsd`,
-  `voice.stop`, флаг `createVoice.paid` (kqg.58, P3). Третий раз подряд — довод за INV-10 (callgrid-0fi.65).
+**Известные расхождения на f08943f.** Всё из аудита M2 смержено: kqg.42 (ADR-0008), kqg.48, kqg.55, kqg.56,
+kqg.57, kqg.58, 0fi.64, 0fi.66. Новые (аудит M3):
+- После `tool.bind` голос, Mute, Kick и «on» хост-плитки не доходят. `speak` ищет ушедшего view-бота, события
+  tool-бота несут только `toolId` (callgrid-hzf.26, P1). Вживую видно только на живом Monid, на фикстурах bind не случается.
+- Idempotency-Key повторялся между сессиями (toolId, `tts-<seq>`): hzf.21 смержена в origin/main 9f4e125, после f08943f.
+- Транзитный ≤ 1 считает «хост ещё неизвестен» (стрим не кончился) как «хоста нет»: второй инструмент, впущенный
+  до конца стрима, уходит сразу и хостом уже не станет (P2, задачи нет).
+- `DEMO_VIDEO_URL`, `LLM_MODEL_FAST`, `LLM_MODEL_UI` модули читают из `process.env` сами, в `.env.example` имён нет (P3).
+- Остались с M0–M1: `Out` в трёх модулях, список способностей дублируется (0fi.21, отложена). Экспорты только
+  для тестов (`knip --production`: 13 штук, `pickCandidates`, `DEFAULT_LIMITS`, `replayProvider` и др.) — 0fi.65 (отложена).
 
 ## Решения
 
@@ -109,4 +119,4 @@ TTS мимо `canSpend` — kqg.48. Смержены после аудита: 0f
 - ADR-0007: `playwright-core` — runtime-зависимость, импортирует только launcher (EngineHost). Браузер —
   `npx playwright install chromium`.
 - ADR-0008: unmute плитки — приватное «on» боту; движок зовёт `bot.unmute?.()` и шлёт
-  `tile.muted{muted:false}`, brain возвращает `paid`. Сторона engine — callgrid-kqg.42.
+  `tile.muted{muted:false}`, brain возвращает `paid`. Сделано (kqg.42); robot шлёт «on» через `whisper`.
