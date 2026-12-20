@@ -1,0 +1,37 @@
+name: e2e-live
+# Тяжёлые e2e (SPEC §11): стоковый docker-jitsi-meet на раннере + фейки LLM/Monid, ключи не нужны.
+# На push в main и вручную: `gh workflow run e2e-live.yml --ref <ветка>`. На ветки задач не стартует:
+# scripts/land ждёт все workflow на SHA, а verify должен оставаться быстрым. Живые LLM/Monid — только локально (деньги).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: e2e-live-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  e2e-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DO_NOT_TRACK: '1'
+      JITSI_URL: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run jitsi:dev
+      - name: ждать Jitsi (web + BOSH prosody)
+        run: timeout 240 bash -c 'until curl -sf -o /dev/null http://localhost:8000/ && curl -sf -o /dev/null http://localhost:8000/http-bind; do sleep 3; done'
+      - run: npm run build
+      - run: npm run -s e2e:live -- --reporter=line
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-live-results
+          path: test-results/
+          retention-days: 3
