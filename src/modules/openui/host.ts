@@ -71,7 +71,6 @@ export function createHost(o: HostOptions) {
   const recs = new Map<string, Rec>();
   let pollKey: string | undefined;
   let ticker: string[] = [];
-  let llmTokensLastAction = 0;
   let parsed: ParseResult | null = null;
   let hosts: { capability: string; key: string }[] = []; // по одной на Query программы
   const bound = new Map<string, string>(); // toolId → key хост-плитки
@@ -190,7 +189,7 @@ export function createHost(o: HostOptions) {
     pollKey = pollBind = undefined;
   };
 
-  const local = (fn: () => void) => { fn(); llmTokensLastAction = 0; sync(); };
+  const local = (fn: () => void) => { fn(); sync(); };
 
   open();
 
@@ -266,7 +265,6 @@ export function createHost(o: HostOptions) {
     answerPoll(key: string, option: string) {
       if (key === pollKey && pollBind) local(() => rt.render(text(), streaming).view.store.set(pollBind!, option));
     },
-    get llmTokensLastAction() { return llmTokensLastAction; },
     get ticker() { return ticker; },
     get program() { return program; },
     dispose() { unsub(); rt.unmount(); for (const r of recs.values()) clearTimeout(r.timer); },
