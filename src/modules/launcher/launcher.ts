@@ -13,11 +13,13 @@ export interface LauncherOpts {
   ipPerHour?: number; // 3
   readyMs?: number;   // 6000
   retryAfterS?: number;
+  killGraceMs?: number; // 3000: пауза между session.end и убийством движка — боты успевают выйти из MUC (иначе Prosody держит призрака ~60 с)
   trustProxy?: boolean; // TRUST_PROXY=1: IP клиента из X-Forwarded-For (за nginx)
 }
 
 export function createLauncher(o: LauncherOpts) {
-  const { ipPerHour = 3, readyMs = 6000, retryAfterS = 10 } = o;
+  const { ipPerHour = 3, readyMs = 6000, retryAfterS = 10, killGraceMs = 3000 } = o;
+  const killing = new Set<ReturnType<typeof setTimeout>>();
   const active = new Set<string>(); // TTL держит server/sessions.ts; здесь — слоты движков
   const hits = new Map<string, number[]>();
 
@@ -27,13 +29,16 @@ export function createLauncher(o: LauncherOpts) {
     return first || req.socket.remoteAddress || '?';
   };
 
-  const stop = (id: string, reason: string): void => {
+  const stop = (id: string, reason: string, graceMs = 0): void => {
     active.delete(id);
     o.sessions.end(id, reason);
-    void o.host.kill(id);
+    if (!graceMs) return void o.host.kill(id);
+    const t = setTimeout(() => { killing.delete(t); void o.host.kill(id); }, graceMs);
+    t.unref();
+    killing.add(t);
   };
   // Сессия кончилась сама (session.end, падение движка): движок убираем, слот освобождаем.
-  const sweep = (): void => { for (const id of active) if (!o.sessions.get(id)) stop(id, 'gone'); };
+  const sweep = (): void => { for (const id of active) if (!o.sessions.get(id)) stop(id, 'gone', killGraceMs); };
   const sweeper = setInterval(sweep, 2000);
   sweeper.unref();
 
@@ -78,6 +83,6 @@ export function createLauncher(o: LauncherOpts) {
       }
       return false;
     },
-    dispose(): void { clearInterval(sweeper); },
+    dispose(): void { clearInterval(sweeper); for (const t of killing) clearTimeout(t); },
   };
 }
