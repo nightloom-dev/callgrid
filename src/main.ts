@@ -65,7 +65,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   }
   const llm = llmFromEnv(argv, env);
   if (!argv.includes('--fake-llm')) void warmPlanner(llm); // фейк считают e2e по вызовам
-  const { create, limits, audio } = brainFor(llm, monidFromEnv(argv, env), env);
+  const { create, audio } = brainFor(llm, monidFromEnv(argv, env), env);
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
   const auth = createJitsiAuth({ appId: env.JWT_APP_ID ?? 'callgrid', secret: env.JWT_APP_SECRET ?? 'change-me', domain });
@@ -89,7 +89,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
     onEvent: sessions.onEvent,
     onConnect(id: string) {
       const h = sessions.get(id);
-      if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl, capUsd: limits.sessionCapUsd })) hub().send(id, m);
+      if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl })) hub().send(id, m);
     },
     // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
     onStart(h: Hub) {

@@ -127,19 +127,18 @@ it('parseReplay rejects an invalid line', () => {
   expect(() => parseReplay('{"at":0,"msg":{"t":"x","ts":1}}')).toThrow(/line 1/);
 });
 
-it('onConnect: engine gets session.init with three JWTs first, then the Switchboard tile', async () => {
+it('onConnect: engine gets session.init with three JWTs first, only (the Switchboard tile is brain\'s, on engine.ready)', async () => {
   const handle = { id: 's1', room: 'cg-abc', engineToken: 'ok', ready: Promise.resolve() };
   const auth = { mint: (room: string, role: string) => `${room}.${role}` };
   const host = await start({
     auth: (s, t) => s === 's1' && t === 'ok',
-    onConnect: (s) => { for (const m of bootstrap(handle, auth, { domain: 'j.test', jitsiUrl: 'http://j.test/', capUsd: 0.03 })) hub.send(s, m); },
+    onConnect: (s) => { for (const m of bootstrap(handle, auth, { domain: 'j.test', jitsiUrl: 'http://j.test/' })) hub.send(s, m); },
   });
   const got: { t: string; [k: string]: unknown }[] = [];
   const ws = new WebSocket(`ws://${host}/ws?session=s1&token=ok`); // слушатель до open: сообщения приходят вместе с апгрейдом
   ws.on('message', (d) => got.push(JSON.parse(d.toString())));
-  await vi.waitFor(() => expect(got).toHaveLength(2));
+  await vi.waitFor(() => expect(got).toHaveLength(1));
   expect(got[0]).toMatchObject({ t: 'session.init', jitsi: { domain: 'j.test', room: 'cg-abc', libUrl: 'http://j.test/libs/lib-jitsi-meet.min.js' },
     tokens: { operator: 'cg-abc.operator', view: 'cg-abc.view', tool: 'cg-abc.tool' }, limits: { fps: 15, width: 640, height: 360 } });
-  expect(got[1]).toMatchObject({ t: 'tile.upsert', tile: { key: 'switchboard', kind: 'MonidSwitchboard', role: 'operator', order: 0 } });
   for (const m of got) expect(parseBrainToBody(m).ok).toBe(true);
 });

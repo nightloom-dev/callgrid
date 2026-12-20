@@ -1,9 +1,11 @@
 // Поток сессии (SPEC §5.1, §5.8, §3.2): чат → planner → стуки (lobby) → по первому Admit UI-стрим → host → плитки.
 // Модули-соседи сюда приходят структурно (INV-6); связывает их src/main.ts.
+import type { TileProps } from '../../contracts/tiles.ts';
 import type { BodyToBrain, BrainToBody, Capability, CapabilityArgs, Plan } from '../../contracts/index.ts';
 
 type Out = BrainToBody extends infer M ? (M extends unknown ? Omit<M, 'ts'> : never) : never;
 type Row = Record<string, unknown>;
+type BoardRow = TileProps['MonidSwitchboard']['rows'][number];
 
 export interface SessionDeps {
   /** Отправка в движок (ts проставляет сессия, у host — свой). */
@@ -81,13 +83,23 @@ export function createSession(d: SessionDeps) {
   const tryBind = () => {
     for (const id of unbound) if (host.bind(id, knocked.get(id)!) !== undefined) unbound.delete(id);
   };
+  // Плитка оператора — единственный владелец здесь: строки из tool.* лобби, ticker из хоста, статус паузы, начальная — на engine.ready.
+  const rows = new Map<string, BoardRow>();
   let ticker: string[] = [];
   let status = 'ready';
   const board = (next?: string) => {
     if (next !== undefined) status = next;
     send({ t: 'tile.upsert', tile: { key: SWITCHBOARD, kind: 'MonidSwitchboard', partial: false, order: 0,
       displayName: 'Monid Switchboard', role: 'operator',
-      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [], ticker, llmTokensLastAction: 0, status } } });
+      props: { ...(d.board?.() ?? { mode: 'paid', capUsd: 0, spentUsd: 0 }), rows: [...rows.values()], ticker, llmTokensLastAction: 0, status } } });
+  };
+  const trackTool = (m: Out) => {
+    if (m.t === 'tool.knock') rows.set(m.toolId, { tool: m.displayName.split(' · ')[0]!, capability: m.capability, state: 'knocking', priceUsd: m.priceUsd });
+    else if (m.t === 'tool.status') {
+      const r = rows.get(m.toolId);
+      if (r) rows.set(m.toolId, { ...r, state: m.state, ...(m.costUsd !== undefined && { costUsd: m.costUsd }), ...(m.ms !== undefined && { ms: m.ms }) });
+    } else return false;
+    return true;
   };
   const host = d.makeHost({
     onTicker: (lines) => { ticker = lines.slice(-3); board(); },
@@ -110,6 +122,7 @@ export function createSession(d: SessionDeps) {
     if (m.t === 'tool.knock') knocked.set(m.toolId, m.capability);
     else if (m.t === 'tool.leave') { knocked.delete(m.toolId); unbound.delete(m.toolId); } // транзитный уходит сам (лобби шлёт leave)
     send(m);
+    if (trackTool(m)) board();
   });
 
   async function chatReceived(query: string): Promise<void> {
@@ -166,6 +179,7 @@ export function createSession(d: SessionDeps) {
     async onEvent(e: BodyToBrain): Promise<void> {
       if (dead || ended()) return;
       switch (e.t) {
+        case 'engine.ready': board(); break; // начальная плитка (и после повторного init движка)
         case 'human.joined': humans.add(e.participantId); clearTimeout(goneTimer); break;
         case 'human.left':
           humans.delete(e.participantId);
