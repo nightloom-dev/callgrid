@@ -1,6 +1,7 @@
 // Planner (SPEC §5.2): один вызов LLM_MODEL_FAST со structured output; невалидный ответ → один повтор.
 import { type Capability, type CapabilityArgs, type Plan, parsePlan } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
+import { queryLang } from './ui.ts';
 
 export type { Plan };
 
@@ -60,7 +61,7 @@ ${CAPABILITIES.map((c) => `- ${c}: ${DESCRIPTIONS[c]}`).join('\n')}`;
 
 export const planRequest = (query: string, tileNames: string[] = []) => ({
   system: SYSTEM,
-  user: `Запрос: ${query}\nТекущие плитки: ${tileNames.length ? tileNames.join(', ') : 'нет'}`,
+  user: `Запрос: ${query}\nLanguage of title and why: ${queryLang(query)}\nТекущие плитки: ${tileNames.length ? tileNames.join(', ') : 'нет'}`,
   schema: PLAN_SCHEMA,
 });
 

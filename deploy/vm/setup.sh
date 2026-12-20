@@ -81,9 +81,10 @@ prepare_jitsi() {
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf
   cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # первый выпуск: web ещё не поднят с этим файлом, рестарт не нужен
-  # плитки без обрезки, без водяного знака; перезапись целиком — повтор не дублирует строки
+  # плитки без обрезки, без водяного знака; перезапись целиком — повтор не дублирует строки.
+  # web дописывает их в config.js только при старте: новый или изменённый файл — рестарт web (на первом выпуске лишний, безвреден)
   for f in custom-config.js custom-interface_config.js; do
-    cmp -s "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f" || { [ -f "$JDIR/config/web/$f" ] && WEB_RESTART=1; cp "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f"; }
+    cmp -s "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f" || { WEB_RESTART=1; cp "$REPO/deploy/jitsi/web/$f" "$JDIR/config/web/$f"; }
   done
   # свой модуль Prosody (ADR-0004): без него модератор по JWT висит в лобби
   mkdir -p "$JDIR/config/prosody/prosody-plugins-custom"
@@ -157,7 +158,7 @@ case ${1:-up} in
     if [ "${WEB_RESTART:-0}" = 1 ]; then (cd "$JDIR" && docker compose restart web); fi
     (cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose up -d --build)
     log "жду выпуск сертификата и старт сервисов"
-    for _ in $(seq 30); do curl -fsS -o /dev/null --max-time 5 "https://$DOMAIN/" && break; sleep 10; done
+    for _ in $(seq 30); do curl -fsS -o /dev/null --max-time 5 "https://$DOMAIN/callgrid/" && break; sleep 10; done
     smoke
     ;;
   smoke) [ -n "${DOMAIN:-}" ] || die "задайте DOMAIN"; smoke ;;

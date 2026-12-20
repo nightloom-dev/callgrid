@@ -18,10 +18,13 @@ export interface UiRequest {
   current?: string;
 }
 
+/** Язык видимых текстов — по запросу, явно: правило «на языке запроса» среди русского промпта модель игнорирует. */
+export const queryLang = (query: string): string => (/[а-яё]/i.test(query) ? 'Russian' : 'English');
+
 export const uiPrompt = ({ query, plan, offered, current }: UiRequest): string =>
   [
     `Запрос: ${query}`,
-    'Заголовок и все видимые тексты плиток — на языке запроса.',
+    `Language of ALL visible tile text (titles, labels, pros/cons, verdict): ${queryLang(query)}. Product names as is.`,
     `Домен: ${plan.domain}; заголовок: ${plan.title}`,
     `items: ${JSON.stringify(plan.items ?? [])}`,
     'Способности (Query только по ним, args как указано):',
