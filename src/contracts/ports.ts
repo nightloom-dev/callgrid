@@ -1,12 +1,12 @@
-// Порты между модулями (SPEC §4.3); связывание — в src/main.ts. Clock/Ids не заводим (YAGNI).
+// Ports between modules (SPEC §4.3); wiring lives in src/main.ts. No Clock/Ids ports (YAGNI).
 import type { TileKind, TileSpec } from './tiles.ts';
 
-/** launcher: короткоживущий JWT Jitsi на одну комнату (HS256, для JaaS — RS256). */
+/** launcher: short-lived Jitsi JWT for one room (HS256, RS256 for JaaS). */
 export interface JitsiAuth {
   mint(room: string, role: 'human' | 'operator' | 'view' | 'tool', name: string): string;
 }
 
-/** launcher: движок на сессию — Playwright или `manual` (печатает URL). */
+/** launcher: one engine per session — Playwright or `manual` (prints the URL). */
 export interface EngineHost {
   spawn(sessionId: string, engineUrl: string): Promise<void>;
   kill(sessionId: string): Promise<void>;
@@ -14,25 +14,25 @@ export interface EngineHost {
 }
 
 export interface SessionMeta {
-  ip: string; // для логов и лимитов launcher
+  ip: string; // for launcher logs and limits
 }
 
 export interface SessionHandle {
   id: string;
-  room: string;           // `cg-<6 символов>`
-  engineToken: string;    // для `engine.html?session=…&token=…` и WS /ws
-  ready: Promise<void>;   // резолвится на `engine.ready`; launcher ждёт ≤ 6 с
+  room: string;           // `cg-<6 chars>`
+  engineToken: string;    // for `engine.html?session=…&token=…` and WS /ws
+  ready: Promise<void>;   // resolves on `engine.ready`; launcher waits ≤ 6 s
 }
 
-/** server/brain: launcher зовёт `create` на `POST /api/sessions`. */
+/** server/brain: launcher calls `create` on `POST /api/sessions`. */
 export interface Sessions {
   create(meta: SessionMeta): SessionHandle;
   get(id: string): SessionHandle | undefined;
   end(id: string, reason: string): void;
 }
 
-/** tiles → engine: рисует кадр плитки на canvas 640×360. `true`/void — анимация идёт, нужен следующий тик;
- *  `false` — кадр статичный, движок перерисует плитку только по новому tile.upsert (ADR-0006). */
+/** tiles → engine: draws a tile frame on a 640×360 canvas. `true`/void: animation is running, the next tick is needed;
+ *  `false`: the frame is static, the engine redraws the tile only on a new tile.upsert (ADR-0006). */
 export interface TileRenderer<K extends TileKind = TileKind> {
   draw(ctx: CanvasRenderingContext2D, spec: TileSpec<K>, now: number): boolean | void;
 }

@@ -1,11 +1,11 @@
-// Протокол WS движок ↔ сервер (SPEC §4.2): одно соединение на сессию, JSON, дискриминатор — поле `t`,
-// у каждого сообщения `ts` (мс, Date.now()). Парсеры — проверка на границе доверия, без зависимостей:
-// `t`, `ts` и обязательные поля с типами (включая props плиток по виду); лишние поля пропускаются.
+// Engine ↔ server WS protocol (SPEC §4.2): one connection per session, JSON, discriminator is the `t` field,
+// every message has `ts` (ms, Date.now()). The parsers are the trust-boundary check, dependency-free:
+// `t`, `ts` and required fields with types (including tile props per kind); extra fields are ignored.
 import { bool, type Check, isObj, list, num, nums, obj, oneOf, opt, str, strs } from './check.ts';
 import type { TileKind, TileSpec, ToolState } from './tiles.ts';
 
 type Msg<T extends string, F = unknown> = { t: T; ts: number } & F;
-/** Плитка по ключу или инструмент по toolId — хотя бы одно из двух. */
+/** A tile by key or a tool by toolId — at least one of the two. */
 type Target = { key: string; toolId?: string } | { key?: string; toolId: string };
 
 export type BrainToBody =
@@ -31,7 +31,7 @@ export type BodyToBrain =
   | Msg<'engine.ready', { sessionId: string }>
   | Msg<'human.joined' | 'human.left', { participantId: string; name: string; moderator: boolean }>
   | Msg<'bot.joined' | 'bot.left', Target & { participantId: string }>
-  // lobby.denied без by — технический сбой входа (failed, failover), с by — Deny человека (ADR-0004)
+  // lobby.denied without by is a technical join failure (failed, failover); with by it is a human Deny (ADR-0004)
   | Msg<'lobby.admitted' | 'lobby.denied', { toolId: string; by?: string }>
   | Msg<'tile.muted', Target & { muted: boolean; by: string }>
   | Msg<'tile.kicked', Target & { by: string }>
@@ -127,7 +127,7 @@ function parse<M>(table: Record<string, Record<string, Check>>, raw: unknown): P
   return { ok: true, msg: v as M };
 }
 
-/** Сообщение сервера движку: JSON-строка или уже разобранный объект. */
+/** Server-to-engine message: a JSON string or an already parsed object. */
 export const parseBrainToBody = (raw: unknown): Parsed<BrainToBody> => parse(brainToBody, raw);
-/** Событие движка серверу: JSON-строка или уже разобранный объект. */
+/** Engine-to-server event: a JSON string or an already parsed object. */
 export const parseBodyToBrain = (raw: unknown): Parsed<BodyToBrain> => parse(bodyToBrain, raw);

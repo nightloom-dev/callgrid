@@ -1,41 +1,41 @@
 {"t":979,"chunk":"{\"mode\":\"new\",\""}
-{"t":1039,"chunk":"domain\":\"compare\",\"title"}
-{"t":1039,"chunk":"\":\"i"}
-{"t":1039,"chunk":"Phone 17 vs"}
-{"t":1042,"chunk":" Pixel 11\",\"need"}
-{"t":1063,"chunk":"s\":[{\"capability\":"}
-{"t":1186,"chunk":"\"prices\",\"args\":{\""}
-{"t":1186,"chunk":"items\":[\"iPhone "}
-{"t":1187,"chunk":"17\",\"Pixel 11"}
-{"t":1187,"chunk":"\"]},\"discover\":\""}
-{"t":1187,"chunk":"product"}
-{"t":1189,"chunk":" price lookup sm"}
-{"t":1212,"chunk":"artphones\",\"why\":\"с"}
-{"t":1232,"chunk":"равнить ст"}
-{"t":1252,"chunk":"оимость дв"}
-{"t":1391,"chunk":"ух смартфонов\"},"}
-{"t":1392,"chunk":"{\"capability\":\"opin"}
-{"t":1392,"chunk":"ions\",\"args\":{\"items\":"}
-{"t":1392,"chunk":"[\"iPhone 17\",\""}
-{"t":1392,"chunk":"Pixel 11\"],"}
-{"t":1393,"chunk":"\"source\":\"reddit\""}
-{"t":1405,"chunk":"},\"discover\":\"redd"}
-{"t":1432,"chunk":"it search posts comments\",\"why"}
-{"t":1447,"chunk":"\":\"уз"}
-{"t":1468,"chunk":"нать реальные от"}
-{"t":1592,"chunk":"зывы и"}
-{"t":1592,"chunk":" жалобы пользователей"}
-{"t":1592,"chunk":"\"},{\"capability\":\""}
-{"t":1593,"chunk":"opinions\",\"args\":{\""}
-{"t":1593,"chunk":"items\":[\"iPhone "}
-{"t":1597,"chunk":"17\",\"Pixel 11"}
-{"t":1624,"chunk":"\"],\"source\":\"yout"}
-{"t":1640,"chunk":"ube\"},\"discover\":\""}
-{"t":1663,"chunk":"youtube search video re"}
-{"t":1797,"chunk":"views\",\"why\":\""}
-{"t":1797,"chunk":"получить обзоры"}
-{"t":1797,"chunk":" и тесты каме"}
-{"t":1797,"chunk":"ры и производительности\"}"}
+{"t":1039,"chunk":"domain\":\"compare\",\"titl"}
+{"t":1039,"chunk":"e\":\""}
+{"t":1039,"chunk":"iPhone 17 v"}
+{"t":1042,"chunk":"s Pixel 11\",\"nee"}
+{"t":1063,"chunk":"ds\":[{\"capability\""}
+{"t":1186,"chunk":":\"prices\",\"args\":"}
+{"t":1186,"chunk":"{\"items\":[\"iPhon"}
+{"t":1187,"chunk":"e 17\",\"Pixel "}
+{"t":1187,"chunk":"11\"]},\"discover\""}
+{"t":1187,"chunk":":\"produ"}
+{"t":1189,"chunk":"ct price lookup "}
+{"t":1212,"chunk":"smartphones\",\"why\""}
+{"t":1232,"chunk":":\"compare "}
+{"t":1252,"chunk":"the cost o"}
+{"t":1391,"chunk":"f the two smartp"}
+{"t":1392,"chunk":"hones\"},{\"capabili"}
+{"t":1392,"chunk":"ty\":\"opinions\",\"args\":"}
+{"t":1392,"chunk":"{\"items\":[\"iPh"}
+{"t":1392,"chunk":"one 17\",\"Pi"}
+{"t":1393,"chunk":"xel 11\"],\"source\""}
+{"t":1405,"chunk":":\"reddit\"},\"disco"}
+{"t":1432,"chunk":"ver\":\"reddit search posts comm"}
+{"t":1447,"chunk":"ents\""}
+{"t":1468,"chunk":",\"why\":\"learn re"}
+{"t":1592,"chunk":"al use"}
+{"t":1592,"chunk":"r reviews and compla"}
+{"t":1592,"chunk":"ints\"},{\"capabilit"}
+{"t":1593,"chunk":"y\":\"opinions\",\"args"}
+{"t":1593,"chunk":"\":{\"items\":[\"iP"}
+{"t":1597,"chunk":"hone 17\",\"Pix"}
+{"t":1624,"chunk":"el 11\"],\"source\":"}
+{"t":1640,"chunk":"\"youtube\"},\"discov"}
+{"t":1663,"chunk":"er\":\"youtube search vi"}
+{"t":1797,"chunk":"deo reviews\",\""}
+{"t":1797,"chunk":"why\":\"get revie"}
+{"t":1797,"chunk":"ws and camera"}
+{"t":1797,"chunk":" and performance tests\"}"}
 {"t":1797,"chunk":"],\"items\":[\"iP"}
 {"t":1797,"chunk":"hone 17\",\"P"}
 {"t":1814,"chunk":"ixel 11\"]}"}

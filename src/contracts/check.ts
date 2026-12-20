@@ -1,4 +1,4 @@
-// Проверки формы для парсеров контракта (protocol.ts, planner.ts); наружу через index.ts не экспортируются.
+// Shape checks for the contract parsers (protocol.ts, planner.ts); not exported through index.ts.
 export type Check = (v: unknown) => boolean;
 export const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 export const str: Check = (v) => typeof v === 'string';

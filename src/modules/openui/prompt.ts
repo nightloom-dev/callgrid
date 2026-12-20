@@ -1,4 +1,4 @@
-// Промпт UI-генерации (SPEC §5.6): ToolSpec способностей, правила, два примера.
+// UI-generation prompt (SPEC §5.6): capability ToolSpecs, rules, two examples.
 import { generateSystemPrompt, type ToolSpec } from '@openuidev/lang-core';
 import type { Capability } from '../../contracts/index.ts';
 import { library } from './library.ts';

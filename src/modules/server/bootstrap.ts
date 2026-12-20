@@ -1,4 +1,4 @@
-// Первые сообщения движку на подключении (SPEC §4.2, §6.5): session.init с тремя JWT, плитку оператора шлёт brain следом (`connected`), до engine.ready.
+// First messages to the engine on connect (SPEC §4.2, §6.5): session.init with three JWTs; brain sends the operator tile right after (`connected`), before engine.ready.
 import type { BrainToBody, JitsiAuth, SessionHandle } from '../../contracts/index.ts';
 
 export interface BootstrapCfg {

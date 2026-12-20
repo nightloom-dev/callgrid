@@ -1,5 +1,5 @@
-// Живая запись сценария А (SPEC §8.1): настоящая Anthropic-LLM + --fake-monid на локальном Jitsi, кадры brain→body.
-// Каждый кадр обязан проходить parseBrainToBody (контракт), см. callgrid-kqg.32.
+// Live recording of scenario A (SPEC §8.1): the real Anthropic LLM + --fake-monid on a local Jitsi, brain→body frames.
+// Every frame must pass parseBrainToBody (the contract), see callgrid-kqg.32.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseBrainToBody } from '../../src/contracts/index.ts';
@@ -7,8 +7,8 @@ import { parseBrainToBody } from '../../src/contracts/index.ts';
 const frames = readFileSync('fixtures/llm/scenario-a.live.jsonl', 'utf8').split('\n').filter(Boolean)
   .map((l) => JSON.parse(l) as { at: number; msg: unknown });
 
-describe('сценарий А, живая запись', () => {
-  it('каждый кадр проходит parseBrainToBody', () => {
+describe('scenario A, live recording', () => {
+  it('every frame passes parseBrainToBody', () => {
     expect(frames.length).toBeGreaterThan(0);
     for (const f of frames) {
       const p = parseBrainToBody(f.msg);
@@ -16,7 +16,7 @@ describe('сценарий А, живая запись', () => {
     }
   });
 
-  it('есть стуки, не меньше 3 плиток UI и tool.bind', () => {
+  it('has knocks, at least 3 UI tiles and tool.bind', () => {
     const t = (k: string) => frames.filter((f) => (f.msg as { t: string }).t === k);
     expect(t('tool.knock').length).toBeGreaterThan(0);
     expect(t('tool.bind').length).toBeGreaterThan(0);

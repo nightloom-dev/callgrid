@@ -1,4 +1,4 @@
 # e2e
 
-Один файл на сценарий из `docs/spec/ACCEPTANCE.md`: `ac-<n>.spec.*`. Воркерам только на чтение:
-сценарии пишет лид при планировании вехи, воркер делает так, чтобы они позеленели.
+One file per scenario from `docs/spec/ACCEPTANCE.md`: `ac-<n>.spec.*`. Read-only for workers:
+the lead writes scenarios while planning a milestone; the worker makes them pass.

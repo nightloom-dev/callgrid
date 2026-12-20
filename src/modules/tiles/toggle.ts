@@ -6,7 +6,7 @@ import { fitText } from './frame.ts';
 
 const BARS = 24;
 
-/** FilterToggle: огромный тумблер ON/OFF, источник, живая волна голоса. Muted — тумблер гаснет, волна ложится. */
+/** FilterToggle: a huge ON/OFF switch, source, live voice wave. Muted — the switch dims, the wave flattens. */
 export function toggleBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['FilterToggle'], key: string): void {
   const k = tween(`${key}\0on`, p.on ? 1 : 0, now);
   const loud = tween(`${key}\0loud`, p.on && p.speaking ? 1 : 0, now);
@@ -17,7 +17,7 @@ export function toggleBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p
   ctx.beginPath(); ctx.arc(b.x + ph / 2 + (pw - ph) * k, b.y + 4 + ph / 2, ph / 2 - 8, 0, Math.PI * 2); ctx.fill();
   fitText(ctx, p.on ? 'ON' : 'OFF', b.x + pw + 24, b.y + 76, 150, 72, 700, p.on ? C.leader : C.outsiderText);
   if (p.source) fitText(ctx, p.source, b.x + pw + 190, b.y + 52, b.w - pw - 190, MIN_PX, 400, C.neutral);
-  // волна: 24 столбика, амплитуда — по времени; без голоса — ровная линия
+  // wave: 24 bars, amplitude over time; no voice — a flat line
   if (loud > 0) animating();
   const bw = b.w / BARS, mid = b.y + 160;
   ctx.fillStyle = C.neutral;

@@ -1,4 +1,4 @@
-// EngineHost на Playwright (SPEC §6.5): один тёплый Chromium на процесс, на сессию — context + страница engine.html.
+// EngineHost on Playwright (SPEC §6.5): one warm Chromium per process; per session, a context + an engine.html page.
 import { chromium } from 'playwright-core';
 import type { Browser, BrowserContext } from 'playwright-core';
 import type { EngineHost } from '../../contracts/index.ts';
@@ -14,7 +14,7 @@ const ARGS = [
 export interface PlaywrightHostOpts {
   max: number; // MAX_SESSIONS
   executablePath?: string; // CHROMIUM_PATH
-  /** Страница закрылась или упала не по kill: сессию надо завершить. */
+  /** The page closed or crashed without a kill: the session must end. */
   onGone(sessionId: string): void;
 }
 

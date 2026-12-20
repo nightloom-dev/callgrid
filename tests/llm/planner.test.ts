@@ -4,15 +4,15 @@ import { recordStream, replayFile, replayProvider } from '../../src/modules/llm/
 
 const fx = (i: number) => replayFile(`fixtures/llm/plan-${i}.jsonl`);
 
-describe('planner на записях', () => {
-  it('в системном промпте — язык запроса для title и why', () => {
-    expect(planRequest('q').system).toContain('title и why — на языке запроса');
+describe('planner on recordings', () => {
+  it('system prompt: title and why in the request language', () => {
+    expect(planRequest('q').system).toContain('title and why — in the language of the user\'s request');
     expect(planRequest('Compare A and B').user).toContain('Language of title and why: English');
     expect(planRequest('Сравни А и Б').user).toContain('Language of title and why: Russian');
   });
 
-  it('сравнение: prices + opinions, discover и items', async () => {
-    const p = await plan(fx(0), 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra');
+  it('comparison: prices + opinions, discover and items', async () => {
+    const p = await plan(fx(0), 'Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra');
     expect(p?.domain).toBe('compare');
     expect(p?.needs.map((n) => n.capability)).toEqual(expect.arrayContaining(['prices', 'opinions']));
     expect(p?.needs.every((n) => n.discover.length > 0)).toBe(true);
@@ -22,36 +22,36 @@ describe('planner на записях', () => {
     expect(['reddit', 'youtube', 'web']).toContain(op.source);
   });
 
-  it.each([1, 2, 3])('фраза %i даёт валидный план', async (i) => {
+  it.each([1, 2, 3])('phrase %i yields a valid plan', async (i) => {
     const p = await plan(fx(i), 'q');
     expect(p).not.toBeNull();
     expect(p!.needs.length).toBeLessThanOrEqual(4);
   });
 
-  it('странный запрос: domain other, needs пуст', async () => {
+  it('weird request: domain other, needs empty', async () => {
     const p = await plan(fx(4), 'q');
     expect(p?.domain).toBe('other');
     expect(p?.needs).toEqual([]);
   });
 
-  it('плана-поездки: places', async () => {
+  it('trip plan: places', async () => {
     expect((await plan(fx(2), 'q'))?.needs.some((n) => n.capability === 'places')).toBe(true);
   });
 });
 
-describe('повтор и отказ', () => {
-  const bad = replayProvider('{"t":1,"chunk":"не json"}\n');
-  it('один повтор: первый невалиден, второй ок', async () => {
+describe('retry and give-up', () => {
+  const bad = replayProvider('{"t":1,"chunk":"not json"}\n');
+  it('one retry: first invalid, second ok', async () => {
     const good = fx(0);
     let n = 0;
     const llm = { stream: (r: Parameters<typeof good.stream>[0]) => (n++ === 0 ? bad : good).stream(r) };
     expect(await plan(llm, 'q')).not.toBeNull();
     expect(n).toBe(2);
   });
-  it('два невалидных → null', async () => {
+  it('two invalid → null', async () => {
     expect(await plan(bad, 'q')).toBeNull();
   });
-  it('невалидная форма (capability вне списка) → null', async () => {
+  it('invalid shape (capability not in the list) → null', async () => {
     const llm = replayProvider(
       JSON.stringify({ t: 1, chunk: '{"mode":"new","domain":"compare","title":"x","needs":[{"capability":"zzz","args":{},"discover":"d","why":"w"}]}' }),
     );
@@ -59,7 +59,7 @@ describe('повтор и отказ', () => {
   });
 });
 
-it('recordStream пишет {t,chunk}, replay возвращает чанки', async () => {
+it('recordStream writes {t,chunk}, replay returns the chunks', async () => {
   async function* src() {
     yield 'a';
     yield 'b';
@@ -74,7 +74,7 @@ it('recordStream пишет {t,chunk}, replay возвращает чанки', 
 });
 
 describe('warmPlanner', () => {
-  it('шлёт один запрос со схемой плана и maxTokens 1; ошибку глотает', async () => {
+  it('sends one request with the plan schema and maxTokens 1; swallows errors', async () => {
     const reqs: Parameters<ReturnType<typeof fx>['stream']>[0][] = [];
     await warmPlanner({ stream: (r) => (reqs.push(r), fx(0).stream(r)) });
     expect(reqs).toHaveLength(1);

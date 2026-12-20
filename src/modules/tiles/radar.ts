@@ -7,7 +7,7 @@ import { fitText } from './frame.ts';
 const SERIES_COLOR = [C.leader, C.neutral, C.outsider];
 const R = 76;
 
-/** Radar: 3–6 осей, ≤ 3 серии; значения нормируются на максимум и плавно морфятся. */
+/** Radar: 3–6 axes, ≤ 3 series; values are normalised to the maximum and morph smoothly. */
 export function radarBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['Radar'], key: string): void {
   const axes = p.axes.slice(0, 6);
   const n = axes.length;
@@ -30,7 +30,7 @@ export function radarBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p:
     ctx.globalAlpha = 0.25; ctx.fillStyle = SERIES_COLOR[si]!; ctx.fill();
     ctx.globalAlpha = 1; ctx.strokeStyle = SERIES_COLOR[si]!; ctx.lineWidth = 3; ctx.stroke();
   });
-  // легенда: цвет → имя серии, слева сверху
+  // legend: colour → series name, top left
   series.forEach((s, si) => {
     const y = b.y + MIN_PX + si * (MIN_PX + 4);
     ctx.fillStyle = SERIES_COLOR[si]!; ctx.fillRect(b.x, y - 16, 16, 16);

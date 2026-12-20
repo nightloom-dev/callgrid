@@ -1,44 +1,44 @@
-// Robot-модератор для e2e-live (SPEC §6.1, §4.4): lib-jitsi-meet с JWT модератора, Admit/Deny/Mute/Kick по команде теста.
-// Страница `robot.html` кладёт `window.robot`; логика без глобалов Jitsi (J приходит снаружи) — проверяется на фейке.
+// Robot moderator for e2e-live (SPEC §6.1, §4.4): lib-jitsi-meet with a moderator JWT, Admit/Deny/Mute/Kick on test command.
+// The `robot.html` page sets `window.robot`; the logic has no Jitsi globals (J is passed in) and is tested on a fake.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { loadScript } from './load-script.ts';
 import { jitsiConfig } from './jitsi-config.ts';
 import { moderator, openConnection } from './jitsi-join.ts';
 
 export interface Robot {
-  /** Имена стучащихся в лобби, ещё не впущенные и не отклонённые. */
+  /** Names knocking in the lobby, not yet admitted or denied. */
   knocking(): string[];
   admit(name: string): Promise<void>;
   deny(name: string): Promise<void>;
   mute(name: string): Promise<void>;
   kick(name: string): Promise<void>;
-  /** Ответ на открытый опрос: вариант — подстрока текста (SPEC §6.2, R-10). */
+  /** Answer to the open poll: the option is a text substring (SPEC §6.2, R-10). */
   answer(option: string): Promise<void>;
-  /** Сообщение в общий чат комнаты — так человек задаёт запрос (SPEC §3.2). */
+  /** Message to the room's public chat: this is how a human asks a query (SPEC §3.2). */
   say(text: string): void;
-  /** Приватное сообщение участнику: «on» плитке после Mute — unmute (ADR-0008). */
+  /** Private message to a participant: "on" to a tile after Mute unmutes it (ADR-0008). */
   whisper(name: string, text: string): void;
-  /** Участники комнаты (кроме самого robot): id и имя — для проверки, кто вошёл и кто ушёл. */
+  /** Room participants (except robot itself): id and name, to check who joined and who left. */
   members(): { id: string; name: string }[];
   leave(): Promise<void>;
 }
 
-/** Имя в лобби — подстрока (стук приходит как «Reddit · $0.0010 · ~1.2s»); не нашли — ошибка, а не молчание. */
+/** Lobby name is a substring (a knock arrives as "Reddit · $0.0010 · ~1.2s"); not found is an error, not silence. */
 export function makeRobot(J: any, conf: any): Robot {
   const ev = J.events.conference;
-  const lobby = new Map<string, string>(); // id → имя
+  const lobby = new Map<string, string>(); // id → name
   conf.on(ev.LOBBY_USER_JOINED, (id: string, name: string) => lobby.set(id, name));
   conf.on(ev.LOBBY_USER_LEFT, (id: string) => lobby.delete(id));
-  const polls: any[] = []; // опросы, пришедшие в комнату
+  const polls: any[] = []; // polls received in the room
   conf.on(ev.POLL_RECEIVED, (poll: any) => polls.push(poll));
   const knocker = (name: string): string => {
     const id = [...lobby].find(([, n]) => n.includes(name))?.[0];
-    if (!id) throw new Error(`robot: в лобби нет «${name}»`);
+    if (!id) throw new Error(`robot: no "${name}" in the lobby`);
     return id;
   };
   const member = (name: string): string => {
     const p = conf.getParticipants().find((x: any) => (x.getDisplayName?.() ?? '').includes(name));
-    if (!p) throw new Error(`robot: в комнате нет «${name}»`);
+    if (!p) throw new Error(`robot: no "${name}" in the room`);
     return p.getId();
   };
   return {
@@ -49,10 +49,10 @@ export function makeRobot(J: any, conf: any): Robot {
     kick: async (name) => { await conf.kickParticipant(member(name), 'robot'); },
     answer: async (option) => {
       const poll = polls.at(-1);
-      if (!poll) throw new Error('robot: опроса нет');
+      if (!poll) throw new Error('robot: no poll');
       const answers: string[] = (poll.answers ?? []).map((a: any) => a.name ?? a);
       const i = answers.findIndex((a) => a.includes(option));
-      if (i < 0) throw new Error(`robot: в опросе нет «${option}»`);
+      if (i < 0) throw new Error(`robot: no "${option}" in the poll`);
       await conf.getPolls().answerPoll(poll.pollId, answers.map((_, j) => j === i));
     },
     say: (text) => conf.sendTextMessage(text),
@@ -64,7 +64,7 @@ export function makeRobot(J: any, conf: any): Robot {
 
 declare const JitsiMeetJS: any;
 
-/** Загружает lib-jitsi-meet, входит модератором (без видео и аудио) и отдаёт Robot. */
+/** Loads lib-jitsi-meet, joins as moderator (no video or audio) and returns a Robot. */
 async function startRobot(a: { libUrl: string; room: string; jwt: string; name: string }): Promise<Robot> {
   await loadScript(a.libUrl);
   const cfg = jitsiConfig(new URL(a.libUrl).origin, a.room);
@@ -76,11 +76,11 @@ async function startRobot(a: { libUrl: string; room: string; jwt: string; name: 
     conf.on(JitsiMeetJS.events.conference.CONFERENCE_FAILED, fail);
     conf.join();
   });
-  await moderator(conf); // до роли стуки в лобби robot не видит
+  await moderator(conf); // before the role arrives, robot doesn't see lobby knocks
   return robot;
 }
 
-// robot.html: тест зовёт `await robot.start({...})`, затем robot.api.admit('Reddit') и т.д.
+// robot.html: the test calls `await robot.start({...})`, then robot.api.admit('Reddit') etc.
 if (typeof document !== 'undefined') {
   const w = window as unknown as { robot: { start(a: Parameters<typeof startRobot>[0]): Promise<void>; api?: Robot } };
   w.robot = { start: async (a) => { w.robot.api = await startRobot(a); } };

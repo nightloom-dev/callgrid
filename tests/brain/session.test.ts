@@ -1,4 +1,4 @@
-// N4b: весь путь сессии на записях (--fake-llm, --fake-monid) против фейка Body (журнал сообщений + подача событий).
+// N4b: the whole session path on recordings (--fake-llm, --fake-monid) against a fake Body (message log + event feed).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BodyToBrain, BrainToBody } from '../../src/contracts/index.ts';
 import { brainFor } from '../../src/main.ts';
@@ -8,13 +8,13 @@ import { library } from '../../src/modules/openui/library.ts';
 import { createFakeLlm } from '../../src/modules/llm/fake.ts';
 import { createFakeMonid } from '../../src/modules/monid/fake.ts';
 
-const QUERY = 'Сравни Sony WH-1000XM5, AirPods Max и Bose QC Ultra';
+const QUERY = 'Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra';
 
 function fakeBody() {
   const log: BrainToBody[] = [];
   const monid = createFakeMonid();
   const run = monid.run.bind(monid);
-  // живой run идёт секунды (§9): инструмент ещё в комнате, когда стрим даёт его хост-плитку (tool.bind)
+  // a live run takes seconds (§9): the tool is still in the room when the stream yields its host tile (tool.bind)
   monid.run = async (...a) => { await new Promise((r) => setTimeout(r, 300)); return run(...a); };
   const session = brainFor(createFakeLlm(), monid).create((m) => log.push(m));
   const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => session.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
@@ -22,33 +22,33 @@ function fakeBody() {
   const tiles = () => of('tile.upsert').map((m) => m.tile);
   return { log, send, of, tiles };
 }
-/** Дать цепочке промисов/таймеров отработать. */
+/** Let the promise/timer chain run. */
 const settle = () => vi.advanceTimersByTimeAsync(500);
 
-describe('сессия на записях', () => {
+describe('session on recordings', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('чат → стук с ценой → Admit → плитки по мере стрима → Mute и Kick без LLM', async () => {
+  it('chat → knock with price → Admit → tiles as the stream goes → Mute and Kick without LLM', async () => {
     const b = fakeBody();
     void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
     await settle();
     const knock = b.of('tool.knock');
     expect(knock.length).toBeGreaterThan(0);
     expect(knock[0]!.priceUsd).toBeGreaterThanOrEqual(0);
-    expect(b.tiles().filter((t) => t.key !== 'switchboard')).toHaveLength(0); // стрим ждёт Admit
+    expect(b.tiles().filter((t) => t.key !== 'switchboard')).toHaveLength(0); // the stream waits for Admit
     const status = () => (b.tiles().filter((t) => t.key === 'switchboard').at(-1)!.props as { status: string }).status;
     expect(status()).toMatch(/tools waiting in the lobby/);
 
-    for (const k of knock) void b.send({ t: 'lobby.admitted', toolId: k.toolId }); // впускаем всех: opinions-наборы нужны Mute
+    for (const k of knock) void b.send({ t: 'lobby.admitted', toolId: k.toolId }); // admit everyone: Mute needs the opinions sets
     await settle();
     const keys = new Set(b.tiles().map((t) => t.key));
     expect(keys.size).toBeGreaterThanOrEqual(3);
     expect(b.of('tool.status').some((m) => m.toolId === knock[0]!.toolId && m.state === 'running')).toBe(true);
 
-    expect(b.of('tool.bind').length).toBeGreaterThan(0); // хост-плитка Query впустила инструмент
+    expect(b.of('tool.bind').length).toBeGreaterThan(0); // the Query host tile took in the tool
     const board = b.tiles().filter((t) => t.key === 'switchboard');
-    expect(status()).toBe('ready'); // конец запроса
+    expect(status()).toBe('ready'); // end of the request
     expect(board.some((t) => (t.props as { status: string }).status === 'streaming UI…')).toBe(true);
     expect(board.length).toBeGreaterThan(0); // onTicker → props Switchboard
     expect((board.at(-1)!.props as { ticker: string[] }).ticker.length).toBeLessThanOrEqual(3);
@@ -67,7 +67,7 @@ describe('сессия на записях', () => {
     await settle();
     const removed = b.log.slice(m).filter((x) => x.t === 'tile.remove');
     expect(removed).toMatchObject([{ key: card.key, reason: 'kicked' }]);
-    // привязанный инструмент: kicked несёт key и toolId — плитка уходит из программы, не только из лобби
+    // bound tool: kicked carries key and toolId, so the tile leaves the program, not only the lobby
     const card2 = b.tiles().find((t) => t.kind === 'ComparisonCard' && t.key !== card.key)!;
     const m2 = b.log.length;
     void b.send({ t: 'tile.kicked', key: card2.key, toolId: 'done-tool', by: 'human' });
@@ -75,7 +75,7 @@ describe('сессия на записях', () => {
     expect(b.log.slice(m2).filter((x) => x.t === 'tile.remove')).toMatchObject([{ key: card2.key, reason: 'kicked' }]);
   });
 
-  it('Mute Switchboard → $0-only: стучатся только бесплатные', async () => {
+  it('Mute Switchboard → $0-only: only free tools knock', async () => {
     const paid = fakeBody();
     void paid.send({ t: 'chat.received', text: QUERY, from: 'human' });
     await settle();
@@ -89,15 +89,15 @@ describe('сессия на записях', () => {
     expect(free.of('tool.knock').every((k) => k.priceUsd === 0)).toBe(true);
   });
 
-  it('непонятный запрос → chat.send, без стуков', async () => {
+  it('unclear request → chat.send, no knocks', async () => {
     const b = fakeBody();
-    void b.send({ t: 'chat.received', text: 'асдф ??? сколько весит тишина в сравнении с борщом', from: 'human' });
+    void b.send({ t: 'chat.received', text: 'asdf ??? how much does silence weigh compared to borscht', from: 'human' });
     await settle();
     expect(b.of('chat.send')).toHaveLength(1);
     expect(b.of('tool.knock')).toHaveLength(0);
   });
 
-  it('Deny: ledger denied, стрим стартует по решению всех стуков', async () => {
+  it('Deny: ledger denied, the stream starts once every knock is decided', async () => {
     const b = fakeBody();
     void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
     await settle();
@@ -106,7 +106,7 @@ describe('сессия на записях', () => {
     expect(b.of('tool.status').some((m) => m.state === 'denied')).toBe(true);
   });
 
-  it('denied без by — сбой входа: failed и стук альтернативы; с by — Deny: ни одного нового стука', async () => {
+  it('denied without by is a join failure: failed and an alternative knocks; with by it is a Deny: no new knocks', async () => {
     const run = async (by?: string) => {
       const b = fakeBody();
       void b.send({ t: 'chat.received', text: QUERY, from: 'human' });
@@ -126,24 +126,24 @@ describe('сессия на записях', () => {
   });
 });
 
-describe('жизненный цикл', () => {
+describe('lifecycle', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
   const chatEv = (text: string) => ({ t: 'chat.received' as const, text, from: 'human' });
 
-  it('второй запрос во время generating не теряется: «в очереди», потом выполняется', async () => {
+  it('a second request during generating is not lost: "queued", then runs', async () => {
     const b = fakeBody();
     void b.send(chatEv(QUERY));
     await settle();
     void b.send({ t: 'lobby.admitted', toolId: b.of('tool.knock')[0]!.toolId });
-    void b.send(chatEv('Сравни Sony XM4 и Bose 700'));
+    void b.send(chatEv('Compare Sony XM4 and Bose 700'));
     expect(b.of('chat.send').some((m) => m.text.startsWith('Queued'))).toBe(true);
     const n = b.of('tool.knock').length;
     await vi.advanceTimersByTimeAsync(20_000);
-    expect(b.of('tool.knock').length).toBeGreaterThan(n); // второй запрос дошёл до стуков
+    expect(b.of('tool.knock').length).toBeGreaterThan(n); // the second request reached the knocks
   });
 
-  it('TTL не у brain (его держит server/sessions): за 20 мин session.end нет, события идут', async () => {
+  it('TTL is not in brain (server/sessions owns it): no session.end in 20 min, events keep flowing', async () => {
     const b = fakeBody();
     await vi.advanceTimersByTimeAsync(1_200_000);
     expect(b.of('session.end')).toHaveLength(0);
@@ -152,7 +152,7 @@ describe('жизненный цикл', () => {
     expect(b.of('tool.knock').length).toBeGreaterThan(0);
   });
 
-  it('человек ушёл > 60 с → конец; вернулся — нет', async () => {
+  it('human left > 60 s → end; came back → no end', async () => {
     const b = fakeBody();
     const h = { participantId: 'p', name: 'h', moderator: false };
     void b.send({ t: 'human.joined', ...h });
@@ -167,11 +167,11 @@ describe('жизненный цикл', () => {
   });
 });
 
-describe('плитка Switchboard: строки инструментов', () => {
+describe('Switchboard tile: tool rows', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('Mute и unmute Switchboard сразу меняют mode на плитке', async () => {
+  it('Mute and unmute Switchboard change mode on the tile right away', async () => {
     const b = fakeBody();
     const mode = () => (b.tiles().filter((t) => t.key === 'switchboard').at(-1)!.props as { mode: string }).mode;
     void b.send({ t: 'engine.ready', sessionId: 's' });
@@ -183,7 +183,7 @@ describe('плитка Switchboard: строки инструментов', () =
     expect(mode()).toBe('paid');
   });
 
-  it('engine.ready → плитка оператора; после run — строка tool/capability/state/priceUsd/costUsd/ms', async () => {
+  it('engine.ready → operator tile; after a run, a tool/capability/state/priceUsd/costUsd/ms row', async () => {
     const b = fakeBody();
     void b.send({ t: 'engine.ready', sessionId: 's' });
     await settle();
@@ -202,13 +202,13 @@ describe('плитка Switchboard: строки инструментов', () =
   });
 });
 
-describe('лимит запросов', () => {
+describe('request limit', () => {
   const chatEv = (text: string) => ({ ts: 0, t: 'chat.received' as const, text, from: 'human' as const });
   const make = (extra: { maxRequests?: number }) => {
     const log: BrainToBody[] = [];
     const session = createSession({
       emit: (m) => log.push(m),
-      plan: async () => ({ domain: 'other' }) as never, // запрос «не понят»: считается в лимит, стуков нет
+      plan: async () => ({ domain: 'other' }) as never, // request "not understood": counts toward the limit, no knocks
       generate: async function* () {},
       makeLobby: () => ({}) as never,
       makeHost: () => ({}) as never,
@@ -220,30 +220,30 @@ describe('лимит запросов', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('запрос сверх maxRequests → один session.end «limit»', async () => {
+  it('a request over maxRequests → one session.end "limit"', async () => {
     const { log, session } = make({ maxRequests: 2 });
-    for (const q of ['раз', 'два']) { void session.onEvent(chatEv(q)); await settle(); }
+    for (const q of ['one', 'two']) { void session.onEvent(chatEv(q)); await settle(); }
     expect(log.filter((m) => m.t === 'session.end')).toEqual([]);
-    void session.onEvent(chatEv('три'));
+    void session.onEvent(chatEv('three'));
     await settle();
     expect(log.filter((m) => m.t === 'session.end')).toMatchObject([{ reason: 'limit' }]);
-    void session.onEvent(chatEv('четыре'));
-    await vi.advanceTimersByTimeAsync(600_001); // повторного session.end нет
+    void session.onEvent(chatEv('four'));
+    await vi.advanceTimersByTimeAsync(600_001); // no second session.end
     expect(log.filter((m) => m.t === 'session.end')).toHaveLength(1);
   });
 
-  it('по времени brain сам не завершается (TTL — server/sessions)', async () => {
+  it('brain does not end itself on time (TTL lives in server/sessions)', async () => {
     const { log } = make({});
     await vi.advanceTimersByTimeAsync(1_200_000);
     expect(log.filter((m) => m.t === 'session.end')).toEqual([]);
   });
 });
 
-describe('конец сессии во время генерации', () => {
+describe('session end during generation', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('TTL посреди generate (server/sessions.ts зовёт dispose): host.push больше не зовётся', async () => {
+  it('TTL in the middle of generate (server/sessions.ts calls dispose): host.push is not called anymore', async () => {
     const { createSession } = await import('../../src/modules/brain/session.ts');
     const pushed: string[] = [];
     let hostEnds = 0;
@@ -262,7 +262,7 @@ describe('конец сессии во время генерации', () => {
     s.onEvent({ t: 'chat.received', ts: 0, text: QUERY, from: 'human' } as BodyToBrain);
     await vi.advanceTimersByTimeAsync(500);
     expect(pushed).toEqual(['a']);
-    s.dispose(); // TTL сервера (sessions.ts:23)
+    s.dispose(); // server TTL (sessions.ts:23)
     release();
     await vi.advanceTimersByTimeAsync(10);
     expect(pushed).toEqual(['a']);
@@ -270,7 +270,7 @@ describe('конец сессии во время генерации', () => {
   });
 });
 
-describe('привязанный и транзитные инструменты (R-13, §5.7)', () => {
+describe('bound and transit tools (R-13, §5.7)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
@@ -292,22 +292,22 @@ describe('привязанный и транзитные инструменты 
     return { out, knock, admit, lobbyLeave: (id: string, badge = 'done') => emitLobby({ t: 'tool.leave', toolId: id, badge } as never) };
   };
 
-  it('привязанный инструмент после done не получает tool.leave', async () => {
+  it('a bound tool gets no tool.leave after done', async () => {
     const b = mk(true);
     b.knock('t1'); await b.admit('t1');
-    expect(b.out.some((m) => m.t === 'tool.bind')).toBe(false); // bind шлёт host; здесь он замокан
+    expect(b.out.some((m) => m.t === 'tool.bind')).toBe(false); // host sends bind; it is mocked here
     b.lobbyLeave('t1');
     expect(b.out.filter((m) => m.t === 'tool.leave')).toEqual([]);
   });
 
-  it('привязанный инструмент, заблокированный cap, получает tool.leave', async () => {
+  it('a bound tool blocked by the cap gets tool.leave', async () => {
     const b = mk(true);
     b.knock('t1'); await b.admit('t1');
     b.lobbyLeave('t1', '$0.00 · blocked by cap');
     expect(b.out.filter((m) => m.t === 'tool.leave')).toMatchObject([{ toolId: 't1' }]);
   });
 
-  it('второй впущенный без хоста уходит сразу после Admit, первый транзитный остаётся', async () => {
+  it('the second admitted tool without a host leaves right after Admit, the first transit one stays', async () => {
     const b = mk(false);
     b.knock('t1'); b.knock('t2');
     await b.admit('t1');
@@ -317,14 +317,14 @@ describe('привязанный и транзитные инструменты 
   });
 });
 
-describe('llmTokensLastAction на Switchboard', () => {
+describe('llmTokensLastAction on Switchboard', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('после запроса > 0 (usage провайдера), после Mute/Kick — 0', async () => {
+  it('> 0 after a request (provider usage), 0 after Mute/Kick', async () => {
     const log: BrainToBody[] = [];
     const fake = createFakeLlm();
-    const llm: typeof fake = { stream: (r) => { r.onUsage?.(100); return fake.stream(r); } }; // фейк провайдера отдаёт usage
+    const llm: typeof fake = { stream: (r) => { r.onUsage?.(100); return fake.stream(r); } }; // the fake provider reports usage
     const monid = createFakeMonid();
     const s = brainFor(llm, monid).create((m) => log.push(m));
     const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
@@ -342,7 +342,7 @@ describe('llmTokensLastAction на Switchboard', () => {
   });
 });
 
-describe('AC-28: 🔥 и приватное сообщение плитке → action → запрос-патч', () => {
+describe('AC-28: 🔥 and a private message to a tile → action → patch request', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
   const PROGRAM = (action: boolean) => `root = Call([verdict])\nverdict = VerdictBanner("Sony wins", "$40", "saved"${action ? ', "Find cheaper alternatives"' : ''})\n`;
@@ -358,39 +358,39 @@ describe('AC-28: 🔥 и приватное сообщение плитке → 
       makeHost: (o) => createHost({ library, ...o }),
     });
     const send = (e: { t: BodyToBrain['t'] } & Record<string, unknown>) => s.onEvent({ ts: Date.now(), ...e } as BodyToBrain);
-    void send({ t: 'chat.received', text: 'Сравни', from: 'h' });
+    void send({ t: 'chat.received', text: 'Compare', from: 'h' });
     await settle();
     const verdict = log.find((m) => m.t === 'tile.upsert' && m.tile.kind === 'VerdictBanner');
     const key = verdict && verdict.t === 'tile.upsert' ? verdict.tile.key : '';
     return { queries, send, key };
   }
 
-  it('🔥 при VerdictBanner с action → generate(query = action)', async () => {
+  it('🔥 on a VerdictBanner with an action → generate(query = action)', async () => {
     const { queries, send } = await setup(true);
     void send({ t: 'reaction', emoji: '🔥', from: 'h' });
     await settle();
-    expect(queries).toEqual(['Сравни', 'Find cheaper alternatives']);
+    expect(queries).toEqual(['Compare', 'Find cheaper alternatives']);
   });
 
-  it('🔥 без action и 👏 → generate не вызван', async () => {
+  it('🔥 without an action and 👏 → generate is not called', async () => {
     const none = await setup(false);
     void none.send({ t: 'reaction', emoji: '🔥', from: 'h' });
     await settle();
-    expect(none.queries).toEqual(['Сравни']);
+    expect(none.queries).toEqual(['Compare']);
     const clap = await setup(true);
     void clap.send({ t: 'reaction', emoji: '👏', from: 'h' });
     await settle();
-    expect(clap.queries).toEqual(['Сравни']);
+    expect(clap.queries).toEqual(['Compare']);
   });
 
-  it('приватное сообщение плитке: с action → generate; «on» без action → нет', async () => {
+  it('private message to a tile: with an action → generate; "on" without an action → no', async () => {
     const a = await setup(true);
-    void a.send({ t: 'chat.received', text: 'что угодно', from: 'h', toKey: a.key });
+    void a.send({ t: 'chat.received', text: 'anything', from: 'h', toKey: a.key });
     await settle();
-    expect(a.queries).toEqual(['Сравни', 'Find cheaper alternatives']);
+    expect(a.queries).toEqual(['Compare', 'Find cheaper alternatives']);
     const b = await setup(false);
     void b.send({ t: 'chat.received', text: 'on', from: 'h', toKey: b.key });
     await settle();
-    expect(b.queries).toEqual(['Сравни']);
+    expect(b.queries).toEqual(['Compare']);
   });
 });

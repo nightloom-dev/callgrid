@@ -1,5 +1,5 @@
-// Серверный вход: связывание модулей (порты — src/contracts/ports.ts, структурные типы — brain/session.ts).
-// `npm run dev -- --fake-llm --fake-monid` — сессия на записях; `--replay <сценарий>` — только Body по фикстуре.
+// Server entry: module wiring (ports in src/contracts/ports.ts, structural types in brain/session.ts).
+// `npm run dev -- --fake-llm --fake-monid`: a session on recordings; `--replay <scenario>`: Body only, from a fixture.
 import { createSession } from './modules/brain/session.ts';
 import { createVoice } from './modules/brain/voice.ts';
 import { llmFromEnv } from './modules/llm/fake.ts';
@@ -21,34 +21,34 @@ import type { Hub } from './modules/server/server.ts';
 import type { LlmProvider } from './modules/llm/provider.ts';
 import type { Monid } from './modules/monid/client.ts';
 
-const TTS_EST_USD = 0.001; // запас над фактом (run-tts ≈ 0.0002): TTS идёт через canSpend/hold как любой run (§5.4)
+const TTS_EST_USD = 0.001; // margin over the actual cost (run-tts ≈ 0.0002): TTS goes through canSpend/hold like any run (§5.4)
 
 export function brainFor(base: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv = {}) {
   const limits = limitsFromEnv(env);
   const synth = createSynth(monid);
-  const daily = createDaily(); // суточный счётчик общий на процесс
-  const voices: ReturnType<typeof createVoice>[] = []; // ponytail: клипы живут до конца процесса (как раньше); чистить по session.end, если память подожмёт
+  const daily = createDaily(); // one daily counter per process
+  const voices: ReturnType<typeof createVoice>[] = []; // ponytail: clips live until the process ends (as before); clean up on session.end if memory gets tight
   const create = (emit: Parameters<typeof createSession>[0]['emit']) => {
     const spend = createSpend(limits, daily);
-    let llmTokens = 0; // токены LLM этой сессии (плитка Switchboard)
+    let llmTokens = 0; // this session's LLM tokens (Switchboard tile)
     const llm = { stream: (r: Parameters<LlmProvider['stream']>[0]) => base.stream({ ...r, onUsage: (n) => { llmTokens += n; r.onUsage?.(n); } }) };
-    const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // сбой → «Something went wrong» / сбой запроса в лобби
+    const call = () => { if (!spend.llmCall()) throw new Error('llm limit'); }; // failure → "Something went wrong" / failed lobby request
     const v = createVoice({ synth, onCost: (c) => { spend.settle(0, c.costUsd); session.ledger(c.label, c.costUsd); } });
     voices.push(v);
     const session = createSession({
     emit,
-    // $0-only: реплика субтитром, TTS не зовём (AC-15)
+    // $0-only: the line goes out as a subtitle, no TTS call (AC-15)
     voice: { speak: async (key, text) => {
       if (!spend.ttsAllowed() || !spend.canSpend(TTS_EST_USD)) return { type: 'subtitle', key, text } as const;
       spend.hold(TTS_EST_USD);
-      try { return await v.speak(key, text); } finally { spend.settle(TTS_EST_USD, 0); } // факт цены — onCost
+      try { return await v.speak(key, text); } finally { spend.settle(TTS_EST_USD, 0); } // the actual price comes via onCost
     } },
     maxRequests: limits.maxPrompts,
     setZeroOnly: (on) => spend.setMuted(on), // Mute Switchboard → $0-only
     board: spend.board,
     llmTokens: () => llmTokens,
     plan: (q, names) => { call(); return plan(llm, q, names); },
-    // brain о статусе впуска не знает в момент generate — все способности pending
+    // brain doesn't know the admit status at generate time: all capabilities are pending
     generate: ({ query, plan: p, program, patch }) => { call(); return generateUi(llm, {
       system: buildSystemPrompt([...new Set(p.needs.map((n) => n.capability))], patch),
       query,
@@ -68,13 +68,13 @@ export function brainFor(base: LlmProvider, monid: Monid, env: NodeJS.ProcessEnv
   return { create, limits, audio: (id: string) => voices.reduce<ReturnType<ReturnType<typeof createVoice>['audio']>>((r, x) => r ?? x.audio(id), undefined) };
 }
 
-/** Связывание сервера; env вынесен параметром ради теста. */
+/** Server wiring; env is a parameter for the tests. */
 export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
   if (env.NODE_ENV === 'production' && (!env.JWT_APP_SECRET || env.JWT_APP_SECRET === 'change-me')) {
-    throw new Error('JWT_APP_SECRET не задан или равен дефолту «change-me»: в проде запрещено');
+    throw new Error('JWT_APP_SECRET is not set or equals the default "change-me": not allowed in production');
   }
   const llm = llmFromEnv(argv, env);
-  if (!argv.includes('--fake-llm')) void warmPlanner(llm); // фейк считают e2e по вызовам
+  if (!argv.includes('--fake-llm')) void warmPlanner(llm); // e2e counts calls to the fake
   const { create, audio } = brainFor(llm, monidFromEnv(argv, env), env);
   const jitsiUrl = env.JITSI_URL || 'http://localhost:8000';
   const domain = env.JITSI_DOMAIN || new URL(jitsiUrl).host;
@@ -84,7 +84,7 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
     makeBrain: (emit) => create(emit), send: (id, m) => hub().send(id, m),
     max: maxSessions, ttlMs: Number(env.SESSION_TTL_S || 600) * 1000,
   });
-  // ENGINE_MODE=chromium: лаунчер на `/` + Chromium на сессию; иначе — manual (ссылки в консоль, см. onStart).
+  // ENGINE_MODE=chromium: launcher on `/` + Chromium per session; otherwise manual (links to the console, see onStart).
   const host = env.ENGINE_MODE === 'chromium'
     ? createPlaywrightHost({ max: maxSessions, executablePath: env.CHROMIUM_PATH, onGone: (id) => sessions.end(id, 'engine gone') }) : undefined;
   const launcher = env.ENGINE_MODE === 'chromium' ? createLauncher({
@@ -102,9 +102,9 @@ export function wire(argv: string[], env: NodeJS.ProcessEnv, hub: () => Hub) {
       if (h) for (const m of bootstrap(h, auth, { domain, jitsiUrl })) hub().send(id, m);
       sessions.connect(id);
     },
-    // ENGINE_MODE=manual (SPEC §6.5): без лаунчера сессию заводим на старте и печатаем ссылки.
+    // ENGINE_MODE=manual (SPEC §6.5): no launcher, so the session is created at startup and the links are printed.
     onStart(h: Hub) {
-      if (launcher) { void host?.warm().catch((e) => console.error('launcher: Chromium не стартовал:', e)); console.log(`launcher: http://localhost:${h.port}/`); return; }
+      if (launcher) { void host?.warm().catch((e) => console.error('launcher: Chromium failed to start:', e)); console.log(`launcher: http://localhost:${h.port}/`); return; }
       const s = sessions.create({ ip: 'dev' });
       console.log(`engine: http://localhost:${h.port}/engine.html?session=${s.id}&token=${s.engineToken}`);
       console.log(`human:  ${jitsiUrl.replace(/\/$/, '')}/${s.room}?jwt=${auth.mint(s.room, 'human', 'You')}#config.prejoinConfig.enabled=false`);

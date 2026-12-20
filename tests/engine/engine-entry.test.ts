@@ -1,5 +1,5 @@
-// src/engine.ts: пул соединений — пометка dead по CONNECTION_FAILED/DISCONNECTED и запасной вход при сбое соединения из пула.
-// Модули входа подменены (настоящий Jitsi не нужен); проверяется склейка в engine.ts.
+// src/engine.ts: connection pool, marking dead on CONNECTION_FAILED/DISCONNECTED and a fallback join when a pooled connection fails.
+// Join modules are stubbed (no real Jitsi needed); this checks the wiring in engine.ts.
 import { EventEmitter } from 'node:events';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -31,7 +31,7 @@ beforeEach(async () => {
 });
 const join = () => (h.opts as Opts).join({ init, spec, canvas: {} });
 
-it.each(['cf', 'cd'])('соединение, упавшее в простое (%s), пропускается и закрывается', async (event) => {
+it.each(['cf', 'cd'])('a connection that died while idle (%s) is skipped and closed', async (event) => {
   conns[0]!.emit(event);
   await join();
   expect(conns[0]!.disconnect).toHaveBeenCalled();
@@ -39,7 +39,7 @@ it.each(['cf', 'cd'])('соединение, упавшее в простое (%
   expect(await h.join.mock.calls[0]![0].conn).toBe(conns[1]);
 });
 
-it('сбой входа через соединение из пула — один запасной вход с новым соединением', async () => {
+it('a join failure on a pooled connection gives one fallback join with a new connection', async () => {
   h.join.mockImplementationOnce(async () => { throw new Error('pooled failed'); });
   const bot = await join() as { fresh: boolean };
   expect(h.join).toHaveBeenCalledTimes(2);

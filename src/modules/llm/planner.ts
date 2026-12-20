@@ -1,4 +1,4 @@
-// Planner (SPEC §5.2): один вызов LLM_MODEL_FAST со structured output; невалидный ответ → один повтор.
+// Planner (SPEC §5.2): one LLM_MODEL_FAST call with structured output; an invalid answer → one retry.
 import { type Capability, type CapabilityArgs, type Plan, parsePlan } from '../../contracts/index.ts';
 import type { LlmProvider } from './provider.ts';
 import { queryLang } from './ui.ts';
@@ -9,8 +9,8 @@ const CAPABILITIES = ['prices', 'opinions', 'weather', 'places', 'search'] as co
 
 const str = { type: 'string' };
 const strs = { type: 'array', items: str };
-// args по способности — входы SPEC §5.5
-// ключи args привязаны к CapabilityArgs типом: дрейф контракта не скомпилируется
+// args per capability — SPEC §5.5 inputs
+// args keys are tied to CapabilityArgs by type: contract drift will not compile
 const ARGS: { [C in Capability]: Record<keyof CapabilityArgs[C], object> } = {
   prices: { items: strs },
   opinions: { items: strs, source: { enum: ['reddit', 'youtube', 'web'] } },
@@ -44,28 +44,28 @@ const PLAN_SCHEMA = {
 };
 
 const DESCRIPTIONS: Record<Capability, string> = {
-  prices: 'цены товаров; args {items}',
-  opinions: 'отзывы и жалобы; args {items, source: reddit|youtube|web}',
-  weather: 'погода; args {city, days}',
-  places: 'места города; args {city, kinds[] — food, museums, nightlife…}',
-  search: 'общий веб-поиск; args {q}',
+  prices: 'product prices; args {items}',
+  opinions: 'reviews and complaints; args {items, source: reddit|youtube|web}',
+  weather: 'weather; args {city, days}',
+  places: 'city places; args {city, kinds[] — food, museums, nightlife…}',
+  search: 'general web search; args {q}',
 };
 
-const SYSTEM = `Ты планировщик голосового ассистента. По запросу пользователя верни JSON плана.
-mode: "new" — новая программа, "patch" — правка текущей (по именам плиток). domain: compare (сравнение товаров),
-plan (поездка/планирование), other (не понял/не по теме; needs пустой). title — заголовок ≤4 слова.
-needs — минимум способностей (≤3) для ответа, без дублей; discover — английская фраза ≤4 слова для поиска инструмента в каталоге
-(например "reddit search posts comments", цены товаров — "google shopping prices"); в discover без брендов и названий товаров — с ними каталог отдаёт чужие инструменты (биржи, отели); why — зачем, ≤4 слова. title и why — на языке запроса пользователя. items — канонические названия сущностей запроса.
-Способности:
+const SYSTEM = `You are the planner of a voice agent. Return a JSON plan for the user's request.
+mode: "new" — a new program, "patch" — an edit of the current one (by tile names). domain: compare (product comparison),
+plan (trip/planning), other (not understood/off-topic; needs empty). title — a heading of ≤4 words.
+needs — the minimum capabilities (≤3) to answer, no duplicates; discover — an English phrase of ≤4 words to find a tool in the catalog
+(e.g. "reddit search posts comments", product prices — "google shopping prices"); no brands or product names in discover — with them the catalog returns unrelated tools (exchanges, hotels); why — the reason, ≤4 words. title and why — in the language of the user's request. items — canonical names of the request's entities.
+Capabilities:
 ${CAPABILITIES.map((c) => `- ${c}: ${DESCRIPTIONS[c]}`).join('\n')}`;
 
 export const planRequest = (query: string, tileNames: string[] = []) => ({
   system: SYSTEM,
-  user: `Запрос: ${query}\nLanguage of title and why: ${queryLang(query)}\nТекущие плитки: ${tileNames.length ? tileNames.join(', ') : 'нет'}`,
+  user: `Request: ${query}\nLanguage of title and why: ${queryLang(query)}\nCurrent tiles: ${tileNames.length ? tileNames.join(', ') : 'none'}`,
   schema: PLAN_SCHEMA,
 });
 
-/** null — не понял после повтора (вызывающий шлёт `chat.send` «не понял, переформулируйте»). */
+/** null — not understood after the retry (the caller sends `chat.send` "didn't get that, please rephrase"). */
 export async function plan(llm: LlmProvider, query: string, tileNames: string[] = []): Promise<Plan | null> {
   const req = planRequest(query, tileNames);
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -75,22 +75,22 @@ export async function plan(llm: LlmProvider, query: string, tileNames: string[] 
       const r = parsePlan(JSON.parse(text));
       if (r.ok) return r.msg;
     } catch {
-      // повтор
+      // retry
     }
   }
   return null;
 }
 
-/** Прогрев на старте: TCP/TLS и компиляция схемы structured output на стороне API — первый «живой» запрос не платит за холодный старт (kqg.33). Ошибки глотаем. */
+/** Warm-up at start: TCP/TLS and the API-side structured-output schema compilation — the first live request does not pay for a cold start (kqg.33). Errors are swallowed. */
 export async function warmPlanner(llm: LlmProvider): Promise<void> {
   try {
-    const it = llm.stream({ ...planRequest('прогрев'), maxTokens: 1 })[Symbol.asyncIterator]();
+    const it = llm.stream({ ...planRequest('warm-up'), maxTokens: 1 })[Symbol.asyncIterator]();
     try {
       await it.next();
     } finally {
-      await it.return?.(); // закрыть поток, не ждать конца ответа
+      await it.return?.(); // close the stream, do not wait for the end of the answer
     }
   } catch {
-    // прогрев — best effort
+    // warm-up is best effort
   }
 }

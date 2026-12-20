@@ -33,7 +33,7 @@ const open = (url: string) => new Promise<WebSocket>((res, rej) => {
   ws.on('open', () => res(ws));
   ws.on('error', rej);
 });
-const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); }; // vi.waitFor двигает фейковое время
+const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); }; // vi.waitFor advances fake time
 const ready = '{"t":"engine.ready","ts":1,"sessionId":"s1"}';
 
 it('replays fixture in order, each message at its `at` offset', async () => {
@@ -41,7 +41,7 @@ it('replays fixture in order, each message at its `at` offset', async () => {
   const ws = await open(`ws://${host}/ws?session=s1&token=x`);
   const got: string[] = [];
   ws.on('message', (d) => got.push(JSON.parse(d.toString()).t));
-  ws.send(ready); // ответ в журнале = сервер уже завёл таймеры replay
+  ws.send(ready); // a reply in the log = the server has already set the replay timers
   await flush();
   expect(journal).toHaveLength(1);
   let now = 0;
@@ -117,7 +117,7 @@ it('survives a protocol error on a client socket (unmasked frame)', async () => 
     sock.write(`GET /ws?session=s1&token=x HTTP/1.1\r\nHost: ${host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n`
       + 'Sec-WebSocket-Key: ' + randomBytes(16).toString('base64') + '\r\nSec-WebSocket-Version: 13\r\n\r\n');
   });
-  sock.write(Buffer.from([0x81, 0x02, 0x68, 0x69])); // клиентские кадры обязаны быть маскированы
+  sock.write(Buffer.from([0x81, 0x02, 0x68, 0x69])); // client frames must be masked
   await flush();
   sock.destroy();
   expect((await fetch(`http://${host}/`)).status).toBe(200);
@@ -135,7 +135,7 @@ it('onConnect: engine gets session.init with three JWTs first, only (the Switchb
     onConnect: (s) => { for (const m of bootstrap(handle, auth, { domain: 'j.test', jitsiUrl: 'http://j.test/' })) hub.send(s, m); },
   });
   const got: { t: string; [k: string]: unknown }[] = [];
-  const ws = new WebSocket(`ws://${host}/ws?session=s1&token=ok`); // слушатель до open: сообщения приходят вместе с апгрейдом
+  const ws = new WebSocket(`ws://${host}/ws?session=s1&token=ok`); // listener before open: messages arrive together with the upgrade
   ws.on('message', (d) => got.push(JSON.parse(d.toString())));
   await vi.waitFor(() => expect(got).toHaveLength(1));
   expect(got[0]).toMatchObject({ t: 'session.init', jitsi: { domain: 'j.test', room: 'cg-abc', libUrl: 'http://j.test/libs/lib-jitsi-meet.min.js' },

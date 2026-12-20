@@ -1,4 +1,4 @@
-// Браузерный вход движка: `engine.html?session=<id>&token=<engineToken>[&mirror=1]` (SPEC §6.1).
+// Engine browser entry: `engine.html?session=<id>&token=<engineToken>[&mirror=1]` (SPEC §6.1).
 import { tileRenderers, loadFonts, startExit, forget } from './modules/tiles/index.ts';
 import { startEngine } from './modules/engine/core.ts';
 import type { Bot } from './modules/engine/core.ts';
@@ -13,21 +13,21 @@ declare const JitsiMeetJS: any;
 
 const q = new URLSearchParams(location.search);
 const mirror = q.get('mirror') === '1';
-// mirror=1 открывают руками без параметров (AC-0.1): сервер в --replay/--fake принимает любые непустые session/token
+// mirror=1 is opened by hand without params (AC-0.1): the server in --replay/--fake accepts any non-empty session/token
 const sessionId = q.get('session') ?? (mirror ? 'local' : '');
 const token = q.get('token') ?? (mirror ? 'local' : '');
 
 const container = document.body.appendChild(document.createElement('main'));
-// mirror — сетка на странице; иначе canvases живут вне экрана (captureStream не требует показа).
+// mirror: grid on the page; otherwise canvases live off-screen (captureStream does not need them shown).
 container.style.cssText = mirror
   ? 'display:grid;grid-template-columns:repeat(auto-fill,320px);gap:8px;background:#000'
   : 'position:fixed;left:-9999px';
 
-// шрифты не обязательны для работы: без них — sans-serif
+// fonts are optional: without them, sans-serif
 await loadFonts().catch(() => undefined);
 
-const POOL_SIZE = 8; // view-боты (SPEC §6.1)
-const dead = new WeakSet<object>(); // соединения пула, упавшие в простое
+const POOL_SIZE = 8; // view bots (SPEC §6.1)
+const dead = new WeakSet<object>(); // pool connections that died while idle
 let pool: ReturnType<typeof createPool> | undefined;
 
 startEngine({
@@ -56,7 +56,7 @@ startEngine({
       const jwt = operator ? init.tokens.operator : init.tokens.view;
       const pooled = operator ? undefined : await pool?.take();
       const args = { ...cfg, room: init.jitsi.room, jwt, name: spec.displayName, canvas, lobby: operator };
-      // сбой на соединении из пула — одна попытка с новым (joinAsCanvasBot уже закрыл упавшее)
+      // failure on a pooled connection: one retry with a fresh one (joinAsCanvasBot already closed the failed one)
       const { conf, conn, voice } = pooled
         ? await joinAsCanvasBot({ ...args, conn: Promise.resolve(pooled) }).catch(() => joinAsCanvasBot(args))
         : await joinAsCanvasBot(args);

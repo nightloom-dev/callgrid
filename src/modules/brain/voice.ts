@@ -1,9 +1,9 @@
-// Голос эксперта (SPEC §5.9, §6.4): TTS через Monid → кэш в памяти → speak {audioUrl: /api/audio/<id>}.
-// Кандидат выбирается раз на сессию, без стука в Lobby (R-14); стоимость — отдельной строкой в ledger (onCost).
+// Expert voice (SPEC §5.9, §6.4): TTS via Monid → in-memory cache → speak {audioUrl: /api/audio/<id>}.
+// The candidate is picked once per session, without knocking in the Lobby (R-14); the cost is a separate ledger line (onCost).
 
 import { randomUUID } from 'node:crypto';
 
-/** Инъекция (реализация — monid/tts.ts, связывание в main.ts). */
+/** Injection (implementation in monid/tts.ts, wiring in main.ts). */
 export type Synth = (text: string, signal?: AbortSignal) =>
   Promise<{ audio?: Uint8Array; mime?: string; costUsd?: number; label?: string } | null>;
 
@@ -13,15 +13,15 @@ type Clip = { bytes: Buffer; mime: string; durationMs: number };
 
 const MAX_TEXT = 60, SHORT_TEXT = 50, MAX_MS = 3500;
 
-/** Длительность: WAV — по заголовку; иначе (mp3) — оценка по 128 кбит/с. */
+/** Duration: WAV from the header; otherwise (mp3) an estimate at 128 kbit/s. */
 export function durationMs(b: Buffer): number {
   if (b.toString('ascii', 0, 4) === 'RIFF' && b.length >= 44) return Math.round((b.readUInt32LE(40) / b.readUInt32LE(28)) * 1000);
-  return Math.round((b.length * 8) / 128); // ponytail: 128 kbps вместо разбора кадров mp3
+  return Math.round((b.length * 8) / 128); // ponytail: 128 kbps instead of parsing mp3 frames
 }
 
 export function createVoice(o: { synth: Synth; onCost?: (c: { label: string; costUsd: number }) => void }) {
-  const clips = new Map<string, Clip>(); // id → аудио (раздаёт /api/audio/<id>)
-  const byText = new Map<string, string>(); // текст → id (кэш повторов)
+  const clips = new Map<string, Clip>(); // id → audio (served by /api/audio/<id>)
+  const byText = new Map<string, string>(); // text → id (repeat cache)
 
   const fetchClip = async (text: string): Promise<Clip | undefined> => {
     const r = await o.synth(text);
@@ -40,7 +40,7 @@ export function createVoice(o: { synth: Synth; onCost?: (c: { label: string; cos
   };
 
   return {
-    /** Сбой TTS → субтитр без звука. Слишком длинное аудио → 50 символов и один повтор. */
+    /** TTS failure → silent subtitle. Audio too long → 50 chars and one retry. */
     async speak(key: string, speech: string): Promise<Speak | Subtitle> {
       const sub: Subtitle = { type: 'subtitle', key, text: speech };
       let text = speech.slice(0, MAX_TEXT);
@@ -56,7 +56,7 @@ export function createVoice(o: { synth: Synth; onCost?: (c: { label: string; cos
           if (durationMs <= MAX_MS || attempt) return { type: 'speak', key, audioUrl: `/api/audio/${id}`, text, durationMs };
           text = text.slice(0, SHORT_TEXT);
         }
-      } catch { /* TTS не критичен: субтитр */ }
+      } catch { /* TTS is not critical: subtitle */ }
       return sub;
     },
     /** GET /api/audio/:id */

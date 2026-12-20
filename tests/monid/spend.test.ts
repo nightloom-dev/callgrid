@@ -5,7 +5,7 @@ import { createDaily, createSpend, DEFAULT_LIMITS, limitsFromEnv } from '../../s
 
 const L = { ...DEFAULT_LIMITS };
 describe('spend cap (AC-15)', () => {
-  it('env: значения и мусор → default', () => {
+  it('env: values and garbage → default', () => {
     expect(limitsFromEnv({ SESSION_CAP_USD: '0.002', MAX_PROMPTS_PER_SESSION: 'x' })).toMatchObject({ sessionCapUsd: 0.002, maxPrompts: 8 });
   });
   it('spent + held + estimate ≤ cap', () => {
@@ -19,14 +19,14 @@ describe('spend cap (AC-15)', () => {
     expect(s.canSpend(0)).toBe(true);
   });
   it('per-run max', () => expect(createSpend(L, createDaily()).canSpend(0.02)).toBe(false));
-  it('Mute → $0-only, unmute → paid; TTS выключен в $0-only', () => {
+  it('Mute → $0-only, unmute → paid; TTS is off in $0-only', () => {
     const s = createSpend(L, createDaily());
     s.setMuted(true);
     expect([s.mode(), s.canSpend(0.001), s.canSpend(0), s.ttsAllowed()]).toEqual(['$0-only', false, true, false]);
     s.setMuted(false);
     expect([s.mode(), s.canSpend(0.001), s.ttsAllowed()]).toEqual(['paid', true, true]);
   });
-  it('глобальный cap → все сессии $0-only, unmute не помогает; новые сутки сбрасывают', () => {
+  it('global cap → all sessions $0-only, unmute does not help; a new day resets it', () => {
     let now = Date.UTC(2026, 11, 19, 23, 0);
     const daily = createDaily(() => now);
     const lim = { ...L, globalDailyCapUsd: 0.005 };
@@ -38,7 +38,7 @@ describe('spend cap (AC-15)', () => {
     now += 2 * 3600_000;
     expect(b.mode()).toBe('paid');
   });
-  it('холд одной сессии учитывается глобальным cap других', () => {
+  it("one session's hold counts toward the global cap of the others", () => {
     const daily = createDaily();
     const lim = { ...L, globalDailyCapUsd: 0.01 };
     const a = createSpend(lim, daily), b = createSpend(lim, daily);
@@ -48,14 +48,14 @@ describe('spend cap (AC-15)', () => {
     expect(b.canSpend(0.006)).toBe(true);
     expect(b.canSpend(0.007)).toBe(false);
   });
-  it('лимиты LLM', () => {
+  it('LLM limits', () => {
     const daily = createDaily();
     const s = createSpend({ ...L, maxLlmCalls: 3, globalDailyLlmCalls: 4 }, daily);
     expect([s.llmCall(), s.llmCall(), s.llmCall(), s.llmCall()]).toEqual([true, true, true, false]);
     const t = createSpend({ ...L, globalDailyLlmCalls: 4 }, daily);
     expect([t.llmCall(), t.llmCall()]).toEqual([true, false]);
   });
-  it('board: режим, потолок, сумма', () => {
+  it('board: mode, ceiling, total', () => {
     const s = createSpend(L, createDaily());
     s.settle(0, 0.004);
     expect(s.board()).toEqual({ mode: 'paid', capUsd: 0.03, spentUsd: 0.004 });
@@ -70,7 +70,7 @@ describe('lobby + spend', () => {
       hold: (e) => spend.hold(e), settle: (e, c) => spend.settle(e, c), zeroOnly: () => spend.mode() === '$0-only', perRunMaxUsd: spend.limits.perRunMaxUsd });
     return { lobby, sent };
   };
-  it('cap сессии 0.0001: run не стартует — «blocked by cap $0.00»', async () => {
+  it('session cap 0.0001: the run does not start, "blocked by cap $0.00"', async () => {
     const spend = createSpend({ ...L, sessionCapUsd: 0.0001 }, createDaily());
     const { lobby, sent } = mk(spend);
     void lobby.need('weather', { city: 'Lisbon', days: 3 }, 'weather forecast');
@@ -79,7 +79,7 @@ describe('lobby + spend', () => {
     expect(sent.find((m) => m.t === 'tool.leave')?.badge).toBe('$0.00 · blocked by cap');
     expect(spend.spent()).toBe(0);
   });
-  it('$0-only: платные не стучатся; paid-run учитывается и холд снимается', async () => {
+  it('$0-only: paid tools do not knock; a paid run is recorded and the hold released', async () => {
     const spend = createSpend(L, createDaily());
     const { lobby, sent } = mk(spend);
     spend.setMuted(true);
@@ -93,7 +93,7 @@ describe('lobby + spend', () => {
     expect(spend.spent()).toBeGreaterThan(0);
     expect(spend.held()).toBe(0);
   });
-  it('$0-only: бесплатный кандидат стучится и запускается', async () => {
+  it('$0-only: a free candidate knocks and runs', async () => {
     const spend = createSpend(L, createDaily());
     spend.setMuted(true);
     const base = createFakeMonid();

@@ -9,14 +9,14 @@ const lum = (hex: string): number => {
 };
 const ratio = (a: string, b: string): number => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
-describe('AC-18 контраст текстовых цветов к фону', () => {
+describe('AC-18 contrast of text colours against the background', () => {
   it.each(['text', 'leader', 'neutral', 'outsiderText'] as const)('%s ≥ 7:1', (k) => {
     expect(ratio(C[k], C.bg)).toBeGreaterThanOrEqual(7);
   });
   it.each(Object.entries(STATE_COLOR))('STATE_COLOR %s ≥ 7:1', (_state, fill) => {
     expect(ratio(fill, C.bg)).toBeGreaterThanOrEqual(7);
   });
-  it('#FF5370 не годится для текста (6.1:1) — поэтому отдельный outsiderText', () => {
+  it('#FF5370 is not fit for text (6.1:1) — hence a separate outsiderText', () => {
     expect(ratio(C.outsider, C.bg)).toBeLessThan(7);
   });
 });

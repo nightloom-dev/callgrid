@@ -1,5 +1,5 @@
-// Ядро движка против настоящего server (--replay scenario-a, время сжато): боты — в Chromium с фейком входа вместо Jitsi,
-// mirror — настоящий dist/engine.html. Тесты в Chromium без него пропускаются (путь — CHROMIUM_PATH); проверки статики идут и без него.
+// Engine core against the real server (--replay scenario-a, time compressed): bots run in Chromium with a fake join instead of Jitsi,
+// mirror is the real dist/engine.html. Chromium tests are skipped without it (path in CHROMIUM_PATH); static checks run without it.
 import { request } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ const fast = parseReplay(readFileSync(`${root}src/contracts/fixtures/scenario-a.
 const removeAt = fast.at(-1)!.at + 100;
 fast.push({ at: removeAt, msg: { t: 'tile.remove', ts: 1, key: 'sony', reason: 'program' } });
 
-// опросы: vibe — нативный создаётся, vibe2 — createPoll падает (запасной план: подсказка в чате)
+// polls: vibe is created natively, vibe2 has createPoll fail (fallback: hint in chat)
 fast.push({ at: removeAt + 50, msg: { t: 'poll.open', ts: 1, pollKey: 'vibe', question: 'Vibe?', options: ['Food', 'Museums'] } });
 fast.push({ at: removeAt + 60, msg: { t: 'poll.open', ts: 1, pollKey: 'vibe2', question: 'Fail?', options: ['Yes', 'No'] } });
 
@@ -31,11 +31,11 @@ const mirrorEvents: BodyToBrain[] = [];
 beforeAll(async () => {
   writeFileSync(join(out, 'engine.html'), '<!doctype html><script type="module" src="/engine.js"></script>');
   hub = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => events.push(m) });
-  // настоящий бандл: dist/engine.html из scripts/build.mjs
+  // real bundle: dist/engine.html from scripts/build.mjs
   execFileSync('node', ['scripts/build.mjs'], { cwd: root });
   realHub = await startServer({ port: 0, staticDir: `${root}dist`, assetsDir: `${root}assets`, replay: fast, journal: () => undefined, onEvent: (_s, m) => mirrorEvents.push(m) });
   try { browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH }); } catch (e) { if (process.env.CI) throw e; return; }
-  // тестовая страница: ядро + фейковый вход, пишущий журнал входов/выходов в window.log; kick(key) — как KICKED от Jitsi
+  // test page: core + fake join that logs joins/leaves to window.log; kick(key) acts like KICKED from Jitsi
   await build({
     stdin: { resolveDir: root, contents: `
       import { startEngine, LobbyDenied } from './src/modules/engine/core.ts';
@@ -59,7 +59,7 @@ beforeAll(async () => {
         onKicked: (cb) => { (hooks[id] ??= {}).kick = cb; }, onMuted: (cb) => { (hooks[id] ??= {}).mute = cb; },
         onChat: (cb) => { (hooks[id] ??= {}).chat = cb; } });
       startEngine({ url: 'ws://' + location.host + '/ws?session=s1&token=t', sessionId: 's1',
-        // ?static: рендерер сообщает «кадр статичный» (false) и считает отрисовки плиток в DOM (камеры tool-ботов рисуются каждый тик); без ?static — Tool и BarChart (заливка: сравнение камеры бота с плиткой)
+        // ?static: the renderer reports "frame is static" (false) and counts tile draws in the DOM (tool-bot cameras are drawn every tick); without ?static: Tool and BarChart (fill: compare the bot camera with the tile)
         renderers: location.search.includes('static') ? new Proxy({}, { get: () => ({ draw: (c) => { if (c.canvas.isConnected) window.draws++; return false; } }) })
           : { Tool: { draw: (_c, s) => { (window.states ??= {})[s.key] = s.props.state; } }, BarChart: { draw: (c) => { c.fillStyle = '#246'; c.fillRect(0, 0, c.canvas.width, c.canvas.height); } } },
         container: document.body.appendChild(document.createElement('main')),
@@ -83,46 +83,46 @@ afterAll(async () => { await hub?.close(); await realHub?.close(); await browser
 
 const logOf = (page: import('@playwright/test').Page) => page.evaluate(() => (window as unknown as { log: string[] }).log);
 
-it('боты входят по tile.upsert, уходят по remove, kick одного не трогает остальных', async (ctx) => {
+it('bots join on tile.upsert, leave on remove, kicking one leaves the others alone', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   await page.goto(`http://localhost:${hub.port}/engine.html`);
-  // view/operator-плитки scenario-a; tool-роль (U3b) ботов не создаёт
+  // view/operator tiles of scenario-a; the tool role (U3b) creates no bots
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5), { timeout: 10_000 });
   const joined = (await logOf(page)).filter((l) => l.startsWith('join'));
   expect(joined[0]).toBe('join switchboard');
   expect(joined.slice(1).sort()).toEqual(['join airpods', 'join bose', 'join sony', 'join verdict']);
-  // фикстура убирает airpods (kicked), тест добавляет remove sony
+  // the fixture removes airpods (kicked), the test adds remove sony
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave')).sort()).toEqual(['leave airpods', 'leave sony']), { timeout: 10_000 });
   await vi.waitFor(() => expect(events.filter((e) => e.t === 'bot.left').map((e) => e.t === 'bot.left' && e.key).sort()).toEqual(['airpods', 'sony']));
-  // Kick не ждёт leave: тяжёлый синхронный leave бота не стоит между событием и кадром с ответом brain (AC-8)
+  // Kick doesn't wait for leave: the bot's heavy synchronous leave doesn't sit between the event and the frame with brain's response (AC-8)
   expect(await page.evaluate(() => { (window as unknown as { kick(k: string): void }).kick('bose'); return (window as unknown as { log: string[] }).log.includes('leave bose'); })).toBe(false);
   await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
-  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
-  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose'), { timeout: 5_000 }); // нет кадра-ответа — leave по запасному сроку
-  expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool-плитки рисуются тоже
+  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // nobody reconnected
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose'), { timeout: 5_000 }); // no response frame: leave on the fallback deadline
+  expect(await page.locator('canvas').count()).toBeGreaterThan(5); // tool tiles are drawn too
   expect(events.some((e) => e.t === 'engine.ready')).toBe(true);
-  // §5.8: Kick Switchboard — оператор возвращается через ~2 с
+  // §5.8: Kick Switchboard, the operator comes back after ~2 s
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(2), { timeout: 5000 });
   await page.close();
 }, 20_000);
 
-it('статичная плитка (draw → false) не перерисовывается каждый тик (§6.1)', async (ctx) => {
+it('a static tile (draw → false) is not redrawn every tick (§6.1)', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   await page.goto(`http://localhost:${hub.port}/engine.html?static`);
   const draws = () => page.evaluate(() => (window as unknown as { draws: number }).draws);
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toHaveLength(2), { timeout: 10_000 });
-  await page.waitForTimeout(700); // дорисовать последние upsert'ы и выходы
+  await page.waitForTimeout(700); // let the last upserts and exits finish drawing
   const before = await draws();
   expect(before).toBeGreaterThan(0);
-  await page.waitForTimeout(700); // ≈10 тиков: без изменений — ни одной отрисовки
+  await page.waitForTimeout(700); // ≈10 ticks: no changes, no draws
   expect(await draws()).toBe(before);
   await page.close();
 });
 
-it('tile.remove оператора после Kick Switchboard отменяет перезаход (§5.8)', async (ctx) => {
+it('operator tile.remove after Kick Switchboard cancels the rejoin (§5.8)', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const op = fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!;
@@ -132,12 +132,12 @@ it('tile.remove оператора после Kick Switchboard отменяет 
   await page.goto(`http://localhost:${h.port}/engine.html`);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
-  await page.waitForTimeout(3000); // REJOIN_MS = 2000 в реальном времени: remove на 1 с отменил таймер
+  await page.waitForTimeout(3000); // REJOIN_MS = 2000 in real time: remove at 1 s cancelled the timer
   expect((await logOf(page)).filter((l) => l === 'join switchboard')).toHaveLength(1);
   await page.close(); await h.close();
 }, 20_000);
 
-it('session.end раньше leave (нет кадра с ответом) отменяет отложенный leave кикнутого бота', async (ctx) => {
+it('session.end before leave (no response frame) cancels the deferred leave of a kicked bot', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
@@ -147,12 +147,12 @@ it('session.end раньше leave (нет кадра с ответом) отм�
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   h.send('s1', { t: 'session.end', ts: 1, reason: 'test' });
-  await page.waitForTimeout(600); // запасной KICK_LEAVE_MS = 2000 ещё не истёк, кадра-ответа нет
-  expect((await logOf(page)).filter((l) => l === 'leave switchboard')).toHaveLength(0); // кикнутого сервер уже выкинул, leave не нужен
+  await page.waitForTimeout(600); // fallback KICK_LEAVE_MS = 2000 has not expired yet, no response frame
+  expect((await logOf(page)).filter((l) => l === 'leave switchboard')).toHaveLength(0); // the server already threw out the kicked bot, no leave needed
   await page.close(); await h.close();
 }, 20_000);
 
-it('leave кикнутого уходит сразу после кадра с ответом brain, не дожидаясь запасного срока', async (ctx) => {
+it('a kicked bot leaves right after the frame with the brain response, without waiting for the fallback deadline', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
@@ -163,20 +163,20 @@ it('leave кикнутого уходит сразу после кадра с о
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('switchboard'));
   await page.waitForTimeout(300);
-  expect(await logOf(page)).not.toContain('leave switchboard'); // кадра-ответа ещё нет
+  expect(await logOf(page)).not.toContain('leave switchboard'); // no response frame yet
   h.send('s1', { ...(reply as object), ts: 1 } as never);
-  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave switchboard'), { timeout: 1_500 }); // < 2000 мс запасного срока
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('leave switchboard'), { timeout: 1_500 }); // < 2000 ms fallback deadline
   await page.close(); await h.close();
 }, 20_000);
 
-it('speak, пришедший раньше входа бота, играет после входа (ждёт промис бота)', async (ctx) => {
+it('speak that arrives before the bot joins plays after the join (waits for the bot promise)', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const replay = [fast.find((r) => msg(r).t === 'session.init')!, fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay, journal: () => undefined, onEvent: () => undefined });
   const page = await browser.newPage();
   await page.goto(`http://localhost:${h.port}/engine.html?hold=switchboard`);
-  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 }); // join завис: бота ещё нет
+  await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 }); // join is stuck: no bot yet
   h.send('s1', { t: 'speak', ts: 1, key: 'switchboard', audioUrl: '/api/audio/a1', text: 'hi', durationMs: 1000 });
   await page.waitForTimeout(300);
   expect((await logOf(page)).some((l) => l.startsWith('speak'))).toBe(false);
@@ -185,7 +185,7 @@ it('speak, пришедший раньше входа бота, играет п�
   await page.close(); await h.close();
 }, 20_000);
 
-it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mute/Kick/чат → события протокола', async (ctx) => {
+it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mute/Kick/chat → protocol events', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   const evs: BodyToBrain[] = [];
@@ -195,13 +195,13 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.denied')).toBe(true), { timeout: 10_000 });
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'lobby.denied').length).toBeGreaterThanOrEqual(2), { timeout: 10_000 });
   const denied = evs.filter((e) => e.t === 'lobby.denied') as { toolId: string; by?: string }[];
-  expect(denied.find((e) => e.toolId === 'reddit-1')?.by).toBe('moderator'); // Deny человека
-  expect(denied.find((e) => e.toolId === 'youtube-1')).toEqual(expect.not.objectContaining({ by: expect.anything() })); // сбой входа — без by
+  expect(denied.find((e) => e.toolId === 'reddit-1')?.by).toBe('moderator'); // human Deny
+  expect(denied.find((e) => e.toolId === 'youtube-1')).toEqual(expect.not.objectContaining({ by: expect.anything() })); // join failure: no by
   expect(evs.some((e) => e.t === 'lobby.admitted' && e.toolId === 'prices-1')).toBe(true);
   expect(evs.some((e) => e.t === 'bot.joined' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect((await logOf(page)).some((l) => l === 'knock reddit-1 💬 Reddit Search · $0.0010 · ~1.2s')).toBe(true);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join bose'));
-  // tool.bind prices-1 → bars: камера бота рисуется в цикле кадра тем же кадром, что плитка bars; бот переименован, входа нет
+  // tool.bind prices-1 → bars: the bot camera is drawn in the frame loop in the same frame as the bars tile; the bot is renamed, no join
   await vi.waitFor(async () => expect(await logOf(page)).toContain('rename prices-1 Value score'), { timeout: 10_000 });
   expect(await page.evaluate(() => (window as unknown as { cams: Record<string, HTMLCanvasElement> }).cams['prices-1']!.toDataURL()))
     .toBe(await page.evaluate(() => document.querySelector<HTMLCanvasElement>('canvas[data-key=bars]')!.toDataURL()));
@@ -209,8 +209,8 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await call('mute', 'prices-1', true);
   await call('kick', 'prices-1');
   await call('mute', 'switchboard', true);
-  expect(await logOf(page)).toContain('voice.stop switchboard'); // Mute обрывает речь (§6.4)
-  // speak / speak.stop доходят до голоса бота, (случай «раньше входа» — отдельный тест выше)
+  expect(await logOf(page)).toContain('voice.stop switchboard'); // Mute cuts off speech (§6.4)
+  // speak / speak.stop reach the bot voice (the "before join" case is a separate test above)
   h.send('s1', { t: 'speak', ts: 1, key: 'switchboard', audioUrl: '/api/audio/a1', text: 'hi', durationMs: 1000 });
   await vi.waitFor(async () => expect(await logOf(page)).toContain('speak switchboard /api/audio/a1'));
   const stops = (await logOf(page)).filter((l) => l === 'voice.stop switchboard').length;
@@ -219,12 +219,12 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await call('chat', 'switchboard', 'compare headphones', false);
   await call('chat', 'bose', 'off', true);
   await call('chat', 'prices-1', 'psst', true);
-  await call('chat', 'bose', 'hi everyone', false); // публичное — только от оператора
+  await call('chat', 'bose', 'hi everyone', false); // public chat only from the operator
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'chat.received')).toHaveLength(3));
   expect(evs.filter((e) => e.t === 'tile.muted').map((e) => e.t === 'tile.muted' && [(e as { toolId?: string; key?: string }).toolId ?? (e as { key?: string }).key, e.muted, e.by])).toEqual([['prices-1', true, 'moderator'], ['switchboard', true, 'moderator']]);
   expect(evs.some((e) => e.t === 'tile.kicked' && 'toolId' in e && e.toolId === 'prices-1')).toBe(true);
   expect(evs.filter((e) => e.t === 'chat.received')).toMatchObject([{ text: 'compare headphones', from: 'human' }, { text: 'off', toKey: 'bose' }, { text: 'psst', toKey: 'bars' }]);
-  // ADR-0008: «on» после Mute — unmute и tile.muted false без chat.received; «on» невыключенной плитке — тишина
+  // ADR-0008: "on" after Mute unmutes and sends tile.muted false without chat.received; "on" to an unmuted tile does nothing
   await call('chat', 'bose', 'on', true);
   await call('chat', 'switchboard', ' ON ', true);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('unmute switchboard'));
@@ -234,7 +234,7 @@ it('tool.knock: Admit → lobby.admitted + bot.joined, Deny → lobby.denied; Mu
   await page.close(); await h.close();
 }, 20_000);
 
-it('K4: замер lastEventToFrameMs идёт от Mute бота, а не от следующего upsert', async (ctx) => {
+it('K4: lastEventToFrameMs is measured from the bot Mute, not from the next upsert', async (ctx) => {
   if (!browser) return ctx.skip();
   const msg = (r: { msg: unknown }) => r.msg as { t: string; tile?: { key: string } };
   const op = fast.find((r) => msg(r).t === 'tile.upsert' && msg(r).tile?.key === 'switchboard')!;
@@ -245,12 +245,12 @@ it('K4: замер lastEventToFrameMs идёт от Mute бота, а не от 
   await page.goto(`http://localhost:${h.port}/engine.html`);
   await vi.waitFor(async () => expect(await logOf(page)).toContain('join switchboard'), { timeout: 10_000 });
   await page.evaluate(() => (window as unknown as { mute(k: string, m: boolean): void }).mute('switchboard', true));
-  // второй upsert приходит ≥2 с спустя: от него одного замер был бы ~кадром, от Mute — секундами
+  // the second upsert arrives ≥2 s later: measured from it alone it would be ~one frame, from Mute it is seconds
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'metrics' && (e.lastEventToFrameMs ?? 0) >= 1000)).toBe(true), { timeout: 15_000 });
   await page.close(); await h.close();
 }, 20_000);
 
-it('оператор не вошёл (enableLobby упал): ни один tool-бот не стучится, все стуки — lobby.denied без by, engine.ready нет', async (ctx) => {
+it('operator did not join (enableLobby failed): no tool bot knocks, all knocks are lobby.denied without by, no engine.ready', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   const evs: BodyToBrain[] = [];
@@ -263,7 +263,7 @@ it('оператор не вошёл (enableLobby упал): ни один tool-
   await page.close(); await h.close();
 }, 20_000);
 
-it('обрыв WS → переподключение без потери плиток и ботов, события за время обрыва доходят', async (ctx) => {
+it('WS drop → reconnect without losing tiles or bots, events from the outage are delivered', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
   const keep = fast.filter((r) => { const m = r.msg as BrainToBody; return m.t === 'session.init' || (m.t === 'tile.upsert' && m.tile.role !== 'tool'); });
@@ -275,12 +275,12 @@ it('обрыв WS → переподключение без потери пли�
   await page.evaluate(() => {
     const w = window as unknown as { sockets: WebSocket[]; chat(k: string, t: string, p: boolean): void };
     w.sockets.at(-1)!.close();
-    w.chat('switchboard', 'during outage', false); // уходит в буфер, не теряется
+    w.chat('switchboard', 'during outage', false); // goes to the buffer, not lost
   });
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'chat.received' && e.text === 'during outage')).toBe(true), { timeout: 10_000 });
   expect(await page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length)).toBe(2);
-  expect(evs.filter((e) => e.t === 'engine.ready').length).toBeGreaterThanOrEqual(2); // после повторного init
-  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // боты не пересоздавались
+  expect(evs.filter((e) => e.t === 'engine.ready').length).toBeGreaterThanOrEqual(2); // after the repeated init
+  expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // bots were not recreated
   expect(await page.locator('canvas').count()).toBe(canvases);
   expect(evs.filter((e) => e.t === 'bot.left')).toEqual([]);
   await page.close(); await h.close();
@@ -290,7 +290,7 @@ const toolTile = (state: 'running'): BrainToBody => ({ t: 'tile.upsert' as const
   props: { name: 'T1', capability: 'c', priceUsd: 0.001, state } } });
 const init = fast.find((r) => (r.msg as BrainToBody).t === 'session.init')!.msg as BrainToBody;
 
-it('tool.status доходит до плитки tool:<id> и после tool.bind', async (ctx) => {
+it('tool.status reaches the tool:<id> tile and, after tool.bind, the bound tile', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
@@ -307,7 +307,7 @@ it('tool.status доходит до плитки tool:<id> и после tool.bi
   await page.close(); await h.close();
 }, 20_000);
 
-it('повторный tool.knock, пока стук идёт, не даёт второго бота', async (ctx) => {
+it('a repeated tool.knock while a knock is pending does not create a second bot', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
@@ -317,12 +317,12 @@ it('повторный tool.knock, пока стук идёт, не даёт в�
   const knock = { t: 'tool.knock', ts: 1, toolId: 't1', capability: 'c', displayName: 'T1 · $0.0010', priceUsd: 0.001, p50Ms: 1 } as const;
   h.send('s1', knock); h.send('s1', knock);
   await vi.waitFor(() => expect(evs.some((e) => e.t === 'lobby.admitted')).toBe(true));
-  await page.waitForTimeout(500); // реальное время: второй стук мог бы дойти
+  await page.waitForTimeout(500); // real time: a second knock could have arrived
   expect(evs.filter((e) => e.t === 'lobby.admitted' || e.t === 'lobby.denied')).toHaveLength(1);
   await page.close(); await h.close();
 }, 20_000);
 
-it('tool.bind к ключу с view-ботом: view-бот уходит, участник ключа один (R-13)', async (ctx) => {
+it('tool.bind to a key with a view bot: the view bot leaves, one participant per key (R-13)', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
@@ -336,7 +336,7 @@ it('tool.bind к ключу с view-ботом: view-бот уходит, уча
   h.send('s1', { t: 'tool.bind', ts: 1, toolId: 't1', key: 'host1' });
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave'))).toEqual(['leave host1']));
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ key: 'host1' }]));
-  // голос и события ключа идут через бота инструмента: speak → его голос, Mute/Kick несут key и toolId
+  // the key's voice and events go through the tool's bot: speak → its voice, Mute/Kick carry key and toolId
   h.send('s1', { t: 'speak', ts: 1, key: 'host1', audioUrl: '/api/audio/h1', text: 'hi', durationMs: 1000 });
   await vi.waitFor(async () => expect(await logOf(page)).toContain('speak t1 /api/audio/h1'));
   h.send('s1', { t: 'speak.stop', ts: 1, key: 'host1' });
@@ -347,12 +347,12 @@ it('tool.bind к ключу с view-ботом: view-бот уходит, уча
   await page.close(); await h.close();
 }, 20_000);
 
-it('tile.remove привязанной плитки и tool.leave выводят tool-бота; metrics несёт frameMs', async (ctx) => {
+it('tile.remove of a bound tile and tool.leave remove the tool bot; metrics carries frameMs', async (ctx) => {
   if (!browser) return ctx.skip();
   const evs: BodyToBrain[] = [];
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined, onEvent: (_s, m) => evs.push(m) });
   const page = await browser.newPage();
-  await page.clock.install(); // фейковые часы страницы: BADGE_MS проверяем перемоткой, не ожиданием
+  await page.clock.install(); // fake page clock: BADGE_MS is checked by fast-forwarding, not waiting
   await page.goto(`http://localhost:${h.port}/engine.html`);
   await vi.waitFor(() => expect(h.send('s1', init)).toBe(true));
   const knock = (id: string) => h.send('s1', { t: 'tool.knock', ts: 1, toolId: id, capability: 'c', displayName: `${id} · $0.0010`, priceUsd: 0.001, p50Ms: 1 });
@@ -365,11 +365,11 @@ it('tile.remove привязанной плитки и tool.leave выводят
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'bot.left')).toMatchObject([{ toolId: 't1' }]));
   h.send('s1', { t: 'tool.leave', ts: 1, toolId: 't2', badge: '$0.00 · empty' });
   const leaves = async () => (await logOf(page)).filter((l) => l.startsWith('leave'));
-  await logOf(page); // круг до страницы: tool.leave по локальному сокету уже обработан
+  await logOf(page); // round trip to the page: tool.leave over the local socket is already handled
   await page.clock.fastForward(1400);
-  expect(await leaves()).toEqual(['leave t1']); // бейдж показывается, бот ещё на месте
+  expect(await leaves()).toEqual(['leave t1']); // the badge is shown, the bot is still there
   await page.clock.fastForward(200);
-  await vi.waitFor(async () => expect(await leaves()).toEqual(['leave t1', 'leave t2'])); // и уходит через 1,5 с (≤ 2 с)
+  await vi.waitFor(async () => expect(await leaves()).toEqual(['leave t1', 'leave t2'])); // and leaves after 1.5 s (≤ 2 s)
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'metrics').length).toBeGreaterThan(0), { timeout: 5000 });
   const m = evs.find((e) => e.t === 'metrics') as { frameMs?: number };
   expect(m.frameMs).toBeGreaterThanOrEqual(0);
@@ -377,22 +377,22 @@ it('tile.remove привязанной плитки и tool.leave выводят
   await page.close(); await h.close();
 }, 20_000);
 
-it('сокет закрыт кодом 4000 replaced → клиент не переподключается', async (ctx) => {
+it('socket closed with code 4000 replaced → the client does not reconnect', async (ctx) => {
   if (!browser) return ctx.skip();
   const h = await startServer({ port: 0, staticDir: out, assetsDir: `${root}assets`, replay: [], journal: () => undefined });
   const page = await browser.newPage();
   await page.goto(`http://localhost:${h.port}/engine.html`);
   const count = () => page.evaluate(() => (window as unknown as { sockets: unknown[] }).sockets.length);
   await vi.waitFor(async () => expect(await count()).toBe(1));
-  // второй клиент только после OPEN первого: иначе сервер мог бы зарегистрировать их в другом порядке
+  // second client only after the first is OPEN: otherwise the server could register them in another order
   await vi.waitFor(async () => expect(await page.evaluate(() => (window as unknown as { sockets: WebSocket[] }).sockets[0]?.readyState)).toBe(WebSocket.OPEN));
-  await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // второй клиент вытесняет первого
-  await page.waitForTimeout(1200); // реальное время: пауза первой попытки 250 мс
+  await page.evaluate(() => { new WebSocket(`ws://${location.host}/ws?session=s1&token=t`); }); // the second client replaces the first
+  await page.waitForTimeout(1200); // real time: the first retry delay is 250 ms
   expect(await count()).toBe(2);
   await page.close(); await h.close();
 }, 20_000);
 
-it('оператор: приветствие, опрос (нативный и запасной), ответы, реакции, human join/left без ботов', async (ctx) => {
+it('operator: greeting, poll (native and fallback), answers, reactions, human join/left without bots', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   const evs: BodyToBrain[] = [];
@@ -405,12 +405,12 @@ it('оператор: приветствие, опрос (нативный и з
   expect(log.filter((l) => l.startsWith('say switchboard') && !l.includes('Tip:'))).toEqual([
     'say switchboard Type what you want to compare or plan. Admit or deny tools in the lobby. Mute a filter, kick a card.',
     'say switchboard Fail? Create a poll with options Yes / No, or just type one.']);
-  await call('poll', 'switchboard', 'Museums'); // нативный ответ
-  await call('chat', 'switchboard', 'no', false); // слово в чате при открытом vibe2
-  await call('chat', 'switchboard', 'compare headphones', false); // не вариант — запрос
+  await call('poll', 'switchboard', 'Museums'); // native answer
+  await call('chat', 'switchboard', 'no', false); // a word in chat while vibe2 is open
+  await call('chat', 'switchboard', 'compare headphones', false); // not an option: a query
   await call('react', 'switchboard', '🔥');
   await call('part', 'switchboard', true, 'Alex');
-  await call('part', 'switchboard', true, 'Bose QC Ultra'); // имя нашей плитки — не человек
+  await call('part', 'switchboard', true, 'Bose QC Ultra'); // our tile name is not a human
   await call('part', 'switchboard', false, 'Alex');
   await vi.waitFor(() => expect(evs.filter((e) => e.t === 'human.left')).toHaveLength(1));
   expect(evs.filter((e) => e.t === 'poll.answered')).toMatchObject([{ pollKey: 'vibe', option: 'Museums', by: 'human' }, { pollKey: 'vibe2', option: 'No' }]);
@@ -420,7 +420,7 @@ it('оператор: приветствие, опрос (нативный и з
   await page.close(); await h.close();
 }, 20_000);
 
-it('mirror: настоящий dist/engine.html?mirror=1 без session показывает плитки и не входит ботами', async (ctx) => {
+it('mirror: the real dist/engine.html?mirror=1 without session shows tiles and joins no bots', async (ctx) => {
   if (!browser) return ctx.skip();
   const page = await browser.newPage();
   await page.goto(`http://localhost:${realHub.port}/engine.html?mirror=1`);
@@ -430,16 +430,16 @@ it('mirror: настоящий dist/engine.html?mirror=1 без session пока
   await page.close();
 }, 15_000);
 
-it('шрифты плиток отдаются сервером по пути loadFonts как font/woff2', async () => {
+it('tile fonts are served at the loadFonts path as font/woff2', async () => {
   const r = await fetch(`http://localhost:${hub.port}/assets/fonts/inter-latin-700-normal.woff2`);
   expect([r.status, r.headers.get('content-type')]).toEqual([200, 'font/woff2']);
 });
 
-// сырой http.request: fetch сам нормализует `..` и скрыл бы обход
+// raw http.request: fetch normalizes `..` itself and would hide the traversal
 const rawStatus = (path: string) => new Promise<number>((ok, fail) => {
   request({ port: hub.port, path }, (r) => { r.resume(); ok(r.statusCode ?? 0); }).on('error', fail).end();
 });
-it('/assets/ не выпускает за пределы каталога', async () => {
+it('/assets/ does not allow escaping the directory', async () => {
   expect(await rawStatus('/assets/..%2feslint.config.js')).toBe(404);
   expect(await rawStatus('/assets/../eslint.config.js')).toBe(404);
 });

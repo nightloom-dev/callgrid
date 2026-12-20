@@ -1,4 +1,4 @@
-// Конференция lib-jitsi-meet → Bot ядра: Kick, remote Mute, чат. Без глобалов: J (JitsiMeetJS) приходит снаружи.
+// lib-jitsi-meet conference → core Bot: Kick, remote Mute, chat. No globals: J (JitsiMeetJS) is passed in.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Bot } from './core.ts';
 import type { Voice } from './audio.ts';
@@ -11,10 +11,10 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
   return {
     participantId: conf.myUserId(),
     ...(voice ? { voice } : {}),
-    // leave без disconnect оставляет XMPP-соединение висеть (0fi.37/0fi.41)
+    // leave without disconnect leaves the XMPP connection hanging (0fi.37/0fi.41)
     leave: async () => { try { await conf.leave(); } finally { voice?.close(); await conn?.disconnect(); } },
     onKicked: (cb) => conf.on(ev.KICKED, (actor: any) => cb(name(actor))),
-    // Mute чужой рукой: у трека есть актор. Своё включение/выключение (актора нет) — не событие.
+    // Mute by someone else: the track has an actor. Our own mute/unmute (no actor) is not an event.
     onMuted: (cb) => conf.on(ev.TRACK_MUTE_CHANGED, (track: any, actor: any) => {
       if (actor && track.isLocal() && track.getType() === 'audio') cb(track.isMuted(), name(actor));
     }),
@@ -26,8 +26,8 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
     },
     say: (text) => conf.sendTextMessage(text),
     rename: (n) => conf.setDisplayName(n),
-    // Проверено вживую (kqg.46): createPoll(id, вопрос, [{name}]); POLL_RECEIVED(poll) приходит и автору;
-    // POLL_ANSWER_RECEIVED({pollId, answers: boolean[] по порядку вариантов, senderName}).
+    // Verified live (kqg.46): createPoll(id, question, [{name}]); POLL_RECEIVED(poll) also reaches the author;
+    // POLL_ANSWER_RECEIVED({pollId, answers: boolean[] in option order, senderName}).
     createPoll: async (p) => { conf.getPolls().createPoll(p.pollKey, p.question, p.options.map((name) => ({ name }))); },
     onPollAnswer: (cb) => {
       const options = new Map<string, string[]>();
@@ -45,7 +45,7 @@ export function wrapConference(J: any, conf: any, conn?: any, voice?: Voice): Bo
       const f = (joined: boolean) => (id: string, u: any) => cb(joined, { participantId: id, name: name(u), moderator: !!u?.isModerator?.() });
       conf.on(ev.USER_JOINED, f(true));
       conf.on(ev.USER_LEFT, f(false));
-      for (const p of conf.getParticipants()) f(true)(p.getId(), p); // вошедшие до подписки (человек раньше оператора)
+      for (const p of conf.getParticipants()) f(true)(p.getId(), p); // joined before we subscribed (human before operator)
     },
   };
 }

@@ -1,4 +1,4 @@
-// Robot-модератор и пул соединений на фейковой конференции (живого Jitsi нет).
+// Robot moderator and connection pool on a fake conference (no live Jitsi).
 import { EventEmitter } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { makeRobot } from '../../src/modules/engine/robot.ts';
@@ -15,7 +15,7 @@ function fake() {
   return { conf, robot: makeRobot(J, conf) };
 }
 
-it('Admit/Deny по подстроке имени стука; впущенный уходит из списка', async () => {
+it('Admit/Deny by knock name substring; an admitted one leaves the list', async () => {
   const { conf, robot } = fake();
   conf.emit('lj', 'k1', 'Reddit · $0.0010 · ~1.2s'); conf.emit('lj', 'k2', 'Price Scout · $0.0012');
   expect(robot.knocking()).toHaveLength(2);
@@ -25,26 +25,26 @@ it('Admit/Deny по подстроке имени стука; впущенный
   expect(conf.lobbyApproveAccess).toHaveBeenCalledWith('k2');
   expect(conf.lobbyDenyAccess).toHaveBeenCalledWith('k1');
   expect(robot.knocking()).toEqual(['Reddit · $0.0010 · ~1.2s']);
-  await expect(robot.admit('Nobody')).rejects.toThrow('в лобби нет');
+  await expect(robot.admit('Nobody')).rejects.toThrow('in the lobby');
 });
 
-it('Mute (аудио) и Kick по имени участника', async () => {
+it('Mute (audio) and Kick by participant name', async () => {
   const { conf, robot } = fake();
   await robot.mute('Bose');
   await robot.kick('Switch');
   expect(conf.muteParticipant).toHaveBeenCalledWith('p1', 'audio');
   expect(conf.kickParticipant).toHaveBeenCalledWith('p2', 'robot');
-  await expect(robot.kick('Nobody')).rejects.toThrow('в комнате нет');
+  await expect(robot.kick('Nobody')).rejects.toThrow('in the room');
 });
 
-it('say шлёт в общий чат, members — id и имя участников', () => {
+it('say sends to the public chat, members gives participant ids and names', () => {
   const { conf, robot } = fake();
-  robot.say('Сравни Sony и Bose');
-  expect(conf.sendTextMessage).toHaveBeenCalledWith('Сравни Sony и Bose');
+  robot.say('Compare Sony and Bose');
+  expect(conf.sendTextMessage).toHaveBeenCalledWith('Compare Sony and Bose');
   expect(robot.members()).toEqual([{ id: 'p1', name: 'Bose · view' }, { id: 'p2', name: 'Switchboard' }]);
 });
 
-it('пул: открывается заранее size раз, отдаёт по одному, упавшее пропускается, лишнее — undefined', async () => {
+it('pool: opens size times in advance, hands out one at a time, skips failed ones, extra gives undefined', async () => {
   let n = 0;
   const open = vi.fn(async () => { if (++n === 2) throw new Error('down'); return n; });
   const pool = createPool(open, 3);
@@ -52,7 +52,7 @@ it('пул: открывается заранее size раз, отдаёт по
   expect([await pool.take(), await pool.take(), await pool.take(), await pool.take()]).toEqual([1, 3, undefined, undefined]);
 });
 
-it('пул: умершее в простое пропускается и закрывается, closeAll закрывает нетронутое', async () => {
+it('pool: one that died while idle is skipped and closed, closeAll closes the untouched ones', async () => {
   const closed: number[] = [];
   let n = 0;
   const pool = createPool(async () => ++n, 3, (c) => { closed.push(c); }, (c) => c !== 1);
@@ -63,16 +63,16 @@ it('пул: умершее в простое пропускается и зак�
   expect(await pool.take()).toBeUndefined();
 });
 
-it('answer: отвечает на последний опрос выбранным вариантом', async () => {
+it('answer: answers the latest poll with the chosen option', async () => {
   const { conf, robot } = fake();
-  await expect(robot.answer('food')).rejects.toThrow('опроса нет');
+  await expect(robot.answer('food')).rejects.toThrow('no poll');
   conf.emit('pr', { pollId: 'p1', answers: [{ name: 'food' }, { name: 'museums' }] });
   await robot.answer('mus');
   expect(answerPoll).toHaveBeenCalledWith('p1', [false, true]);
-  await expect(robot.answer('zzz')).rejects.toThrow('в опросе нет');
+  await expect(robot.answer('zzz')).rejects.toThrow('in the poll');
 });
 
-it('answer: форма poll.answers как в jitsi-meet ({name, voters}) и голый список строк', async () => {
+it('answer: poll.answers shaped as in jitsi-meet ({name, voters}) and as a bare string list', async () => {
   const { conf, robot } = fake();
   conf.emit('pr', { pollId: 'p2', answers: [{ name: 'food', voters: [] }, { name: 'museums', voters: ['a'] }] });
   await robot.answer('food');

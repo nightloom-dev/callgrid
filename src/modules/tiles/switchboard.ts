@@ -5,20 +5,20 @@ import type { Box } from './frame.ts';
 import { fitText } from './frame.ts';
 import { STATE_COLOR, spinner, usd } from './tool.ts';
 
-const SLOTS = 6; // строк по 30 px; при переполнении — SLOTS-1 строк и «+N» с суммой скрытых (итог сходится)
+const SLOTS = 6; // rows of 30 px; on overflow — SLOTS-1 rows and "+N" with the sum of the hidden ones (the total adds up)
 const STEP = 30;
 
 export function switchboardBody(ctx: CanvasRenderingContext2D, b: Box, now: number, p: TileProps['MonidSwitchboard'], key: string): void {
   const spent = tween(`${key}\0spent`, p.spentUsd, now);
   const frac = tween(`${key}\0cap`, p.capUsd > 0 ? Math.min(1, p.spentUsd / p.capUsd) : 0, now);
   const lw = 300;
-  // слева: итог (72 px Inter Bold ≈ 290 px), полоска cap, режим, токены
+  // left: total (72 px Inter Bold ≈ 290 px), cap bar, mode, tokens
   fitText(ctx, usd(spent), b.x, b.y + 56, lw, 72, 700, C.leader);
   ctx.fillStyle = '#1B2236'; ctx.beginPath(); ctx.roundRect(b.x, b.y + 72, lw, 12, 6); ctx.fill();
   ctx.fillStyle = frac > 0.8 ? C.outsider : C.leader; ctx.beginPath(); ctx.roundRect(b.x, b.y + 72, Math.max(12, lw * frac), 12, 6); ctx.fill();
   fitText(ctx, p.mode === 'paid' ? 'PAID' : '$0-ONLY', b.x, b.y + 118, lw, MIN_PX, 700, p.mode === 'paid' ? C.neutral : C.leader);
   fitText(ctx, `${p.llmTokensLastAction} LLM tokens`, b.x, b.y + 150, lw, MIN_PX, 400, C.text);
-  // справа: строки инструментов (значение — 112 px: «2050 ms», «$0.0800»)
+  // right: tool rows (value — 112 px: "2050 ms", "$0.0800")
   const rx = b.x + lw + 16;
   const rw = W - SAFE - rx;
   const vw = 112;
@@ -40,7 +40,7 @@ export function switchboardBody(ctx: CanvasRenderingContext2D, b: Box, now: numb
     const hidden = p.rows.slice(SLOTS - 1);
     row(SLOTS - 1, `+${hidden.length} more`, usd(hidden.reduce((s, r) => s + (r.costUsd ?? 0), 0)));
   }
-  // тикер программы — последняя строка, моноширинный (AC-11)
+  // program ticker — the last line, monospaced (AC-11)
   const last = p.ticker.at(-1);
   if (last) fitText(ctx, last, b.x, b.y + 214, b.w, MIN_PX, 400, C.neutral, 'left', MONO);
 }

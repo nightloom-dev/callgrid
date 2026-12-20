@@ -6,7 +6,7 @@ const auth = createJitsiAuth({ appId: 'callgrid', secret: 's3cret', domain: 'loc
 const decode = (p: string) => JSON.parse(Buffer.from(p, 'base64url').toString());
 
 describe('JitsiAuth.mint', () => {
-  it('подписывает HS256 и кладёт claims room/moderator/exp', () => {
+  it('signs HS256 and sets the room/moderator/exp claims', () => {
     const [h, p, sig] = auth.mint('cg-abc123', 'operator', 'Operator').split('.') as [string, string, string];
     expect(decode(h)).toEqual({ alg: 'HS256', typ: 'JWT' });
     expect(sig).toBe(createHmac('sha256', 's3cret').update(`${h}.${p}`).digest('base64url'));
@@ -20,7 +20,7 @@ describe('JitsiAuth.mint', () => {
     });
   });
 
-  it('moderator: human/operator/view да, tool нет', () => {
+  it('moderator: human/operator/view yes, tool no', () => {
     const mod = (r: 'human' | 'operator' | 'view' | 'tool') =>
       decode(auth.mint('r', r, 'n').split('.')[1]!).context.user.moderator;
     expect([mod('human'), mod('operator'), mod('view'), mod('tool')]).toEqual([true, true, true, false]);

@@ -1,12 +1,12 @@
-// Реестр сессий и порт Sessions (SPEC §4.3, §5.1): id/room/engineToken, лимит, TTL, конец по `session.end`.
-// brain приходит структурно (INV-6); связывает main.ts.
+// Session registry and the Sessions port (SPEC §4.3, §5.1): id/room/engineToken, limit, TTL, end on `session.end`.
+// brain comes in structurally (INV-6); main.ts wires it.
 import { randomBytes } from 'node:crypto';
 import type { BodyToBrain, BrainToBody, SessionHandle, Sessions } from '../../contracts/index.ts';
 
 export interface SessionsOpts {
-  /** Новая сессия brain; `emit` — Brain→Body этой сессии. */
+  /** A new brain session; `emit` is this session's Brain→Body. */
   makeBrain(emit: (m: BrainToBody) => void): { onEvent(e: BodyToBrain): Promise<void>; connected?(): void; dispose?(): void };
-  /** Отправка в сокет движка (Hub.send). */
+  /** Send to the engine socket (Hub.send). */
   send(id: string, m: BrainToBody): boolean;
   max: number;          // MAX_SESSIONS
   ttlMs: number;        // SESSION_TTL_S
@@ -43,11 +43,11 @@ export function createSessions(o: SessionsOpts) {
 
   return {
     ...port,
-    /** Для ServerOpts.auth. */
+    /** For ServerOpts.auth. */
     auth: (id: string, token: string) => live.get(id)?.token === token,
-    /** После session.init на подключении движка: brain шлёт начальную плитку. */
+    /** After session.init on engine connect: brain sends the initial tile. */
     connect(id: string): void { live.get(id)?.brain.connected?.(); },
-    /** Для ServerOpts.onEvent. */
+    /** For ServerOpts.onEvent. */
     onEvent(id: string, e: BodyToBrain): void {
       const s = live.get(id);
       if (!s) return;
