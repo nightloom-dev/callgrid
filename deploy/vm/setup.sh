@@ -79,6 +79,9 @@ prepare_jitsi() {
   mkdir -p "$JDIR/config/web/nginx-custom"
   local ng=$JDIR/config/web/nginx-custom/callgrid.conf
   cmp -s "$REPO/deploy/vm/callgrid.nginx.conf" "$ng" || { [ -f "$ng" ] && WEB_RESTART=1; cp "$REPO/deploy/vm/callgrid.nginx.conf" "$ng"; } # первый выпуск: web ещё не поднят с этим файлом, рестарт не нужен
+  # свой модуль Prosody (ADR-0004): без него модератор по JWT висит в лобби
+  mkdir -p "$JDIR/config/prosody/prosody-plugins-custom"
+  cp "$REPO"/deploy/jitsi/prosody-plugins-custom/*.lua "$JDIR/config/prosody/prosody-plugins-custom/"
   chmod 600 "$envf"
 }
 
@@ -120,6 +123,11 @@ smoke() {
   # XMPP websocket (нужен клиенту и роботу)
   [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
     "$url/xmpp-websocket")" != 404 ] && ok "xmpp-websocket" || bad "xmpp-websocket"
+  # свой модуль Prosody на месте и не ругнулся в логе (ADR-0004)
+  [ -f "$JDIR/config/prosody/prosody-plugins-custom/mod_callgrid_lobby_bypass.lua" ] || bad "prosody: нет mod_callgrid_lobby_bypass.lua"
+  if (cd "$JDIR" && docker compose logs prosody 2>&1) | grep -qiE 'callgrid_lobby_bypass.*(not found|error)|(not found|error).*callgrid_lobby_bypass'; then
+    bad "prosody: callgrid_lobby_bypass не загружен"
+  else ok "prosody module callgrid_lobby_bypass"; fi
   # контейнеры Jitsi и приложение запущены
   [ -z "$(cd "$JDIR" && docker compose ps --status exited --status restarting -q)" ] && ok "jitsi containers" || bad "jitsi containers"
   [ -n "$(cd "$REPO/deploy/vm" && APP_ENV=$APPENV docker compose ps --status running -q)" ] && ok "app container" || bad "app container"

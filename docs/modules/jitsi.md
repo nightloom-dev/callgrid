@@ -5,7 +5,7 @@
 - Связанные ADR: ADR-0004 (лобби и polls в конфиге стенда); R-2 в CONFLICTS
 
 ## Назначение
-Стоковые образы docker-jitsi-meet, меняем только `.env` (R-2). S0, AC-0.2.
+Стоковые образы docker-jitsi-meet, меняем `.env` (R-2) и добавляем свой модуль Prosody `callgrid_lobby_bypass` (ADR-0004, `deploy/jitsi/prosody-plugins-custom/*.lua`; копируют `jitsi-dev.sh` и `vm/setup.sh`). S0, AC-0.2.
 
 ## Публичный API
 - `npm run jitsi:dev` (= `bash deploy/jitsi-dev.sh`, по умолчанию up) (также `down`, `status`). Нужны docker и openssl.
