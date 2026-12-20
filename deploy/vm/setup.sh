@@ -83,6 +83,9 @@ prepare_jitsi() {
   mkdir -p "$JDIR/config/prosody/prosody-plugins-custom"
   cp "$REPO"/deploy/jitsi/prosody-plugins-custom/*.lua "$JDIR/config/prosody/prosody-plugins-custom/"
   chmod 600 "$envf"
+  # каталоги томов заранее и владельцем uid 1000: созданные демоном (root) web и prosody писать не могут ("/storage is not writable")
+  grep -oE '\$\{CONFIG\}[^:]+' "$JDIR/docker-compose.yml" | sed "s#\${CONFIG}#$JDIR/config#" | xargs mkdir -p
+  chown -R 1000:1000 "$JDIR/config"
 }
 
 prepare_app() {
