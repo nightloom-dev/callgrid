@@ -96,6 +96,18 @@ it('engine.ready не пришёл за readyMs — 502, сессия закры
   expect(t.killed).toEqual(['s1']);
 });
 
+it('сбой старта не съедает лимит IP: после 502 следующий POST не 429', async () => {
+  const t = await setup({ neverReady: true, readyMs: 30, ipPerHour: 1 });
+  expect((await t.post()).status).toBe(502);
+  expect((await t.post()).status).toBe(502);
+});
+
+it('страница различает 429 (лимит, без автоповтора) и 503 (занято, ретрай)', () => {
+  expect(PAGE).toContain('Limit: 3 calls per hour');
+  expect(PAGE).toMatch(/status === 429\) \{[^}]*return;/);
+  expect(PAGE).toContain('All rooms are busy');
+});
+
 it('страница ходит на относительный api/sessions (прод под /callgrid/)', () => {
   expect(PAGE).toContain("fetch('api/sessions'");
   expect(PAGE).not.toMatch(/fetch\(\s*['"`]\//);

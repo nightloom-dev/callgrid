@@ -65,6 +65,7 @@ export function createLauncher(o: LauncherOpts) {
         .finally(() => clearTimeout(t));
     } catch (e) {
       stop(h.id, 'spawn failed');
+      hits.set(ip, recent); // неудачный старт не съедает лимит IP
       console.error(`launcher: ${h.id}:`, e);
       return json(res, 502, { error: 'engine failed' });
     }
