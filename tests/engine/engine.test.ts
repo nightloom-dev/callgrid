@@ -99,7 +99,8 @@ it('боты входят по tile.upsert, уходят по remove, kick од�
   // фикстура убирает airpods (kicked), тест добавляет remove sony
   await vi.waitFor(async () => expect((await logOf(page)).filter((l) => l.startsWith('leave')).sort()).toEqual(['leave airpods', 'leave sony']), { timeout: 10_000 });
   expect(events.filter((e) => e.t === 'bot.left').map((e) => e.t === 'bot.left' && e.key).sort()).toEqual(['airpods', 'sony']);
-  await page.evaluate(() => (window as unknown as { kick(k: string): void }).kick('bose'));
+  // Kick не ждёт leave: тяжёлый синхронный leave бота не стоит между событием и кадром с ответом brain (AC-8)
+  expect(await page.evaluate(() => { (window as unknown as { kick(k: string): void }).kick('bose'); return (window as unknown as { log: string[] }).log.includes('leave bose'); })).toBe(false);
   await vi.waitFor(() => expect(events.some((e) => e.t === 'tile.kicked' && e.key === 'bose')).toBe(true));
   expect((await logOf(page)).filter((l) => l.startsWith('join'))).toHaveLength(5); // никто не переподключался
   await vi.waitFor(async () => expect(await logOf(page)).toContain('leave bose')); // выгнанный бот закрывает соединение
