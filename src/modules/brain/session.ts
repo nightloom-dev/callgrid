@@ -148,7 +148,7 @@ export function createSession(d: SessionDeps) {
     state = 'planning';
     try {
       const plan = await d.plan(query, [...names.values()]);
-      if (!plan || plan.domain === 'other') return chat("Sorry, I didn't get that — please rephrase");
+      if (!plan || plan.domain === 'other') return chat('Try asking to compare products or plan a trip — e.g. "Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra" or "Plan 3 days in Lisbon under $1,200".');
       const patch = plan.mode === 'patch';
       if (!patch) { host.newProgram(); needs.clear(); spoken.clear(); }
       state = 'knocking';

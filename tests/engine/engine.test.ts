@@ -403,7 +403,7 @@ it('operator: greeting, poll (native and fallback), answers, reactions, human jo
   await vi.waitFor(async () => expect((await logOf(page)).some((l) => l.includes('Create a poll'))).toBe(true));
   const log = await logOf(page);
   expect(log.filter((l) => l.startsWith('say switchboard') && !l.includes('Tip:'))).toEqual([
-    'say switchboard Type what you want to compare or plan. Admit or deny tools in the lobby. Mute a filter, kick a card.',
+    'say switchboard Type what you want to compare or plan — e.g. "Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra" or "Plan 3 days in Lisbon under $1,200". Admit or deny tools in the lobby. Mute a filter, kick a card.',
     'say switchboard Fail? Create a poll with options Yes / No, or just type one.']);
   await call('poll', 'switchboard', 'Museums'); // native answer
   await call('chat', 'switchboard', 'no', false); // a word in chat while vibe2 is open

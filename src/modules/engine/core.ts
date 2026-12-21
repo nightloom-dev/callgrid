@@ -40,7 +40,7 @@ export class LobbyDenied extends Error {
   readonly by = 'moderator';
 }
 
-const GREETING = 'Type what you want to compare or plan. Admit or deny tools in the lobby. Mute a filter, kick a card.';
+const GREETING = 'Type what you want to compare or plan — e.g. "Compare Sony WH-1000XM5, AirPods Max and Bose QC Ultra" or "Plan 3 days in Lisbon under $1,200". Admit or deny tools in the lobby. Mute a filter, kick a card.';
 type Knock = Extract<BrainToBody, { t: 'tool.knock' }>;
 export interface EngineDeps {
   url: string;
